@@ -7,7 +7,7 @@
 //! Run: `cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture`
 //! (`LUMEN_WRITE_EVAL=1` also writes `corpus/eval-report.md`).
 
-use crate::{equation_symbols, select, suggest, Choice};
+use crate::{equation_symbols, generate_auto, select, suggest, Choice};
 use lumen_core::graph::{ConceptGraph, NodeKind};
 use lumen_core::spec::Locator;
 use serde_json::Value;
@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
-struct Row { prov_ok: usize, prov_total: usize, file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
+struct Row { session: Result<(), String>, prov_ok: usize, prov_total: usize, file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
 
 fn chosen_archetype(c: &Choice) -> String {
     match c {
@@ -37,6 +37,9 @@ pub fn run(root: &Path) -> String {
         let t = Instant::now();
         let ingested = match lumen_ingest::ingest_path(&path) { Ok(i) => i, Err(e) => { failed.push(format!("{file}: {e}")); continue; } };
         let chosen = chosen_archetype(&select(&ingested.graph));
+        // The whole pipeline must end in a session that builds (PRD 15.1: a document never ends in an error).
+        let session = generate_auto(&ingested.graph).map_err(|e| e.to_string())
+            .and_then(|(spec, _)| lumen_core::build(&spec, &lumen_core::defaults(&spec)).map(|_| ()).map_err(|e| e.to_string()));
         let top = suggest(&ingested.graph);
         let best = top.first().map(|t| format!("{} {:.2}", t.archetype, t.score)).unwrap_or_default();
         let ms = t.elapsed().as_secs_f64() * 1e3;
@@ -53,7 +56,7 @@ pub fn run(root: &Path) -> String {
             ingested.graph.of_kind(NodeKind::Variable).any(|n| n.variable.as_ref().is_some_and(|vi| vi.symbol.split('_').next() == Some(sym) && vi.value.is_some_and(|x| (x - want).abs() <= 0.01 * want.abs())))
         }).count();
         let (prov_ok, prov_total) = provenance_check(&path, &ingested.graph, ingested.tables.first().map_or(1, |t| t.header_line));
-        rows.push(Row { prov_ok, prov_total, file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
+        rows.push(Row { session, prov_ok, prov_total, file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
             chosen, best, eq_found, eq_total: eqs.len(), val_found, val_total: vals.len(), ms, missed });
     }
     report(&rows, &skipped, &failed, docs.len())
@@ -136,6 +139,7 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
     let mut s = String::from("# Eval corpus report\n\n");
     s += &format!("{} documents labelled; {} evaluated, {} skipped (file not fetched), {} failed to ingest.\n\n", total, rows.len(), skipped.len(), failed.len());
     s += "## Summary\n\n| Measure | Result |\n|---|---|\n";
+    s += &format!("| Documents that become a working session (generate + build) | {} |\n", pct(rows.iter().filter(|r| r.session.is_ok()).count(), rows.len() + failed.len()));
     s += &format!("| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | {} |\n", pct(rows.iter().filter(|r| ok(r)).count(), rows.len() + failed.len()));
     s += &format!("| Selector accuracy, strict (exactly the expected archetype) | {} |\n", pct(rows.iter().filter(|r| r.chosen == r.expected).count(), rows.len() + failed.len()));
     for f in ["md", "pdf", "csv"] {
@@ -179,6 +183,8 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
             if r.also.is_empty() { String::new() } else { format!(" (or {})", r.also.join(", ")) }, r.chosen, r.best, r.eq_found, r.eq_total, r.val_found, r.val_total,
             r.missed.iter().map(|m| format!("`{m}`")).collect::<Vec<_>>().join(", "));
     }
+    let broken: Vec<&Row> = rows.iter().filter(|r| r.session.is_err()).collect();
+    if !broken.is_empty() { s += "\n## Sessions that fail to build\n\n"; for r in broken { s += &format!("- {} ({}): {}\n", r.file, r.chosen, r.session.as_ref().unwrap_err()); } }
     if !failed.is_empty() { s += "\n## Ingest failures\n\n"; for f in failed { s += &format!("- {f}\n"); } }
     if !skipped.is_empty() { s += &format!("\n## Skipped (run corpus/tools/fetch_all.sh)\n\n{}\n", skipped.join(", ")); }
     s

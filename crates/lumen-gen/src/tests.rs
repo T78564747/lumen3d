@@ -197,3 +197,12 @@ fn the_projectile_ball_stays_on_the_floor() {
     let p = s.world.body(s.handle("ball").unwrap()).transform.position;
     assert!(p.y > 0.0, "still on the floor after 10 s: {p:?}");
 }
+
+/// Stated values outside a template's slider range widen the range (corpus: Wikipedia's v0 = 0, n = 4).
+#[test]
+fn stated_values_outside_slider_ranges_widen_them() {
+    let g = md("# Refraction\n\nSnell's law $n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2$ where n2 = 4 for germanium.\n");
+    let spec = generate(&g, "waves").unwrap();
+    assert!(spec.params.iter().any(|p| matches!(p, lumen_core::spec::Param::Slider { name, range: (_, hi), default, .. } if name == "n2" && *default == 4.0 && *hi >= 4.0)), "{:?}", spec.params);
+    lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
+}

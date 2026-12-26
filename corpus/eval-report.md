@@ -6,6 +6,7 @@
 
 | Measure | Result |
 |---|---|
+| Documents that become a working session (generate + build) | 100% (70/70) |
 | Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 91% (64/70) |
 | Selector accuracy, strict (exactly the expected archetype) | 90% (63/70) |
 | Selector accuracy, dev md | 100% (34/34) |
@@ -18,7 +19,7 @@
 | Provenance accuracy (sampled citations), md | 99% (324/328) |
 | Provenance accuracy (sampled citations), pdf | 95% (246/258) |
 | Provenance accuracy (sampled citations), csv | 100% (45/45) |
-| Ingest + select time, median / max | 9 ms / 246 ms |
+| Ingest + select time, median / max | 11 ms / 244 ms |
 
 ## Precision per chosen archetype
 

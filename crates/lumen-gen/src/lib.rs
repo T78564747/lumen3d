@@ -13,7 +13,7 @@ mod waves;
 
 use lumen_core::expr::Expr;
 use lumen_core::graph::{ConceptGraph, DType, NodeKind};
-use lumen_core::spec::Session;
+use lumen_core::spec::{Param, Session};
 use lumen_core::units::Dimension;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -175,19 +175,32 @@ impl std::fmt::Display for GenError {
 
 /// Build the Spec for an archetype, and check it with the Validator.
 pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> {
-    let spec = match archetype {
+    let mut spec = match archetype {
         "mechanics" => mechanics(g),
         "concept_map" => concept_map(g),
         "waves" => waves(g),
         "data_landscape" if data_landscape::can_build(g) => data_landscape(g),
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
+    fit_slider_ranges(&mut spec);
     let v = lumen_core::validate(&spec);
     if !v.is_ok() { return Err(GenError::Invalid(v.errors.iter().map(|i| format!("{}: {}", i.path, i.message)).collect())); }
     Ok(spec)
 }
 
-/// Select, then generate. With an Offer, the top suggestion is used.
+/// A value taken from the document may lie outside a template's slider range (a stated v0 = 0, an index of 4):
+/// the range grows to include it rather than the value being dropped.
+fn fit_slider_ranges(spec: &mut Session) {
+    for p in &mut spec.params {
+        if let Param::Slider { range: (lo, hi), default, .. } = p && default.is_finite() {
+            *lo = lo.min(*default);
+            *hi = hi.max(*default);
+        }
+    }
+}
+
+/// Select, then generate. With an Offer, the top suggestion is used. If that archetype's Spec still fails
+/// validation, the Concept Map is generated instead: a document never ends in an error (PRD §15.1).
 pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
     let choice = select(g);
     let archetype = match &choice {
@@ -195,7 +208,14 @@ pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
         Choice::Offer(list) => list[0].archetype.clone(),
         Choice::ConceptMap => "concept_map".to_string(),
     };
-    Ok((generate(g, &archetype)?, choice))
+    match generate(g, &archetype) {
+        Ok(spec) => Ok((spec, choice)),
+        Err(GenError::Invalid(why)) if archetype != "concept_map" => {
+            let _ = why; // the archetype's builder could not make a valid scene from this document
+            Ok((generate(g, "concept_map")?, Choice::ConceptMap))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 #[cfg(test)]

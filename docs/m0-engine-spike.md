@@ -67,6 +67,8 @@ Same machine and method as above, after adding PDF ingest, waves, data landscape
 | Frame time, 200 moving objects (mean / p99) | — | 2.12 / 9.19 ms | ≤ 16 ms |
 | Frame time, 1000 moving objects (mean / p99) | 6.46 / 24.8 ms | 2.15 / 10.37 ms | 60 fps |
 | 1M-row CSV: open to first frame | — | about 1.4 s (window shown), 2,240 bins | — |
+| Cold start (launch to window, sandbox) | — | 0.77 s first launch, 0.24 s warm | < 1.5 s |
+| Session RAM, 8 corpus documents (md, pdf, csv), paused | — | 115–223 MB, median about 120 MB | < 500 MB typical |
 
 Frame times are uncapped (`LUMEN_BENCH`, no vsync); p99 includes macOS compositor spikes. The M1 frame times are lower than M0's on the same machine. The cause was not investigated, so treat it as run-to-run variation rather than a measured speed-up.
 
