@@ -6,7 +6,8 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
-use lumen_core::spec::{Label, Locator, Param, Session, SolverChoice, Trust, WaveSetup};
+use lumen_core::spec::{Entity, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
+use std::sync::{Arc, Mutex};
 
 mod landscape;
 mod map;
@@ -29,6 +30,21 @@ pub fn load_spec(path: Option<&str>) -> Result<Session, String> {
 struct Bench { objects: usize, last: Option<Instant>, frames: Vec<f64>, physics: Vec<f64> }
 const BENCH_WARMUP: usize = 120;
 const BENCH_FRAMES: usize = 600;
+
+/// The simulation at one rendered frame, for the timeline (PRD §6.3.2 scrub).
+struct Snapshot {
+    time: f64,
+    bodies: Vec<(Transform, Vec3, Vec3)>,
+    waves: Vec<lumen_core::build::WaveRun>,
+    particles: Vec<lumen_core::build::ParticleRun>,
+}
+
+/// The timeline keeps at most this many numbers (about 32 MB), so big particle clouds get a shorter history.
+const HISTORY_BUDGET: usize = 4_000_000;
+
+/// An object being moved with the pointer: plane depth along the camera's forward axis, grab offset, and
+/// the last two positions (for the release velocity).
+struct Grab { object: usize, depth: f64, offset: Vec3, last: Vec3, velocity: Vec3 }
 
 /// One object in the scene, as the viewer knows it.
 struct Object { handle: BodyHandle, name: String, color: Color32 }
@@ -58,6 +74,19 @@ pub struct Viewer {
     focused_param: usize,
     /// Guided mode shows the Spec's steps; Free Explore hides them (PRD §6.3.3).
     pub guided: bool,
+    grab: Option<Grab>,
+    /// Scroll over the selected object, in points, not yet turned into parameter steps.
+    scroll_acc: f32,
+    history: std::collections::VecDeque<Snapshot>,
+    sim_time: f64,
+    /// Where Save session and screenshots go (the app sets it next to the opened file).
+    pub save_path: std::path::PathBuf,
+    /// Last save / screenshot message, filled in by the screenshot callback too.
+    status: Arc<Mutex<String>>,
+    /// Accessibility (PRD §6.6): text size factor, high contrast, start paused.
+    text_size: f32,
+    high_contrast: bool,
+    reduced_motion: bool,
     alpha: f64,
     gpu: bool,
     /// Where the 3D view was drawn last frame (used by interaction tests to aim at objects).
@@ -73,7 +102,8 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), sim_time: 0.0,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v.landscape = v.spec.entities.iter().find_map(|e| match e {
@@ -115,6 +145,146 @@ impl Viewer {
         self.objects = self.scene.bodies.iter().map(|(id, h)| Object { handle: *h, name: id.clone(), color: material_color(id, materials.get(id.as_str()).copied().unwrap_or("")) }).collect();
         self.selected = None;
         self.alpha = 0.0;
+        self.grab = None;
+        self.history.clear();
+        self.sim_time = 0.0;
+        if self.reduced_motion { self.paused = true; }
+    }
+
+    /// Rebuild with new param values, keeping the same object selected.
+    fn reset_keeping_selection(&mut self) {
+        let name = self.selected.map(|i| self.objects[i].name.clone());
+        self.reset();
+        self.selected = name.and_then(|n| self.objects.iter().position(|o| o.name == n));
+    }
+
+    /// The slider bound to this object (e.g. `ball.launch_speed`), else the focused slider.
+    fn param_for(&self, object: usize) -> Option<usize> {
+        let prefix = format!("{}.", self.objects[object].name);
+        let slider = |k: &usize| matches!(self.spec.params[*k], Param::Slider { .. });
+        (0..self.spec.params.len()).filter(slider).find(|&k| self.spec.bindings.get(self.spec.params[k].name()).is_some_and(|p| p.starts_with(&prefix)))
+            .or(Some(self.focused_param).filter(|k| *k < self.spec.params.len() && slider(k)))
+    }
+
+    /// Move slider `k` by `steps` of its step size and rebuild.
+    fn nudge_param(&mut self, k: usize, steps: f64) {
+        if let Param::Slider { name, range: (lo, hi), step, .. } = &self.spec.params[k] {
+            let inc = if *step > 0.0 { *step } else { (hi - lo) / 50.0 };
+            if let Some(ParamValue::Number(x)) = self.params.get_mut(name) { *x = (*x + inc * steps).clamp(*lo, *hi); }
+            self.focused_param = k;
+            self.reset_keeping_selection();
+        }
+    }
+
+    /// Record the current frame on the timeline.
+    fn record(&mut self) {
+        let snap = Snapshot {
+            time: self.sim_time,
+            bodies: self.objects.iter().map(|o| { let b = self.scene.world.body(o.handle); (b.transform, b.linear_velocity, b.angular_velocity) }).collect(),
+            waves: self.scene.waves.clone(),
+            particles: self.scene.particles.clone(),
+        };
+        let size = 20 * snap.bodies.len() + snap.waves.iter().map(|w| w.string.as_ref().map_or(4, |s| 2 * s.displacement().len())).sum::<usize>()
+            + 6 * snap.particles.iter().map(|p| p.positions.len()).sum::<usize>() + 1;
+        let cap = (HISTORY_BUDGET / size).clamp(60, 3600);
+        if self.history.front().is_some_and(|f| f.bodies.len() != snap.bodies.len()) { self.history.clear(); } // objects were added
+        while self.history.len() >= cap { self.history.pop_front(); }
+        self.history.push_back(snap);
+    }
+
+    /// Put the simulation back to timeline frame `k` and drop the frames after it.
+    fn rewind(&mut self, k: usize) {
+        let Some(snap) = self.history.get(k) else { return };
+        for (o, (t, v, w)) in self.objects.iter().zip(&snap.bodies) {
+            let b = self.scene.world.body_mut(o.handle);
+            b.teleport(*t);
+            b.linear_velocity = *v;
+            b.angular_velocity = *w;
+        }
+        self.scene.waves = snap.waves.clone();
+        self.scene.particles = snap.particles.clone();
+        self.sim_time = snap.time;
+        self.alpha = 1.0;
+        self.history.truncate(k + 1);
+    }
+
+    /// The Spec with what the user changed: param values become defaults, and the world and object
+    /// switches, fields and gravity are written into it (PRD §6.8: settings are saved in the Spec).
+    pub fn current_spec(&self) -> Session {
+        let mut s = self.spec.clone();
+        for p in &mut s.params {
+            let value = self.params.get(p.name()).copied();
+            match (p, value) {
+                (Param::Slider { default, .. }, Some(ParamValue::Number(x))) => *default = x,
+                (Param::Toggle { default, .. }, Some(ParamValue::Switch(on))) => *default = on,
+                _ => {}
+            }
+        }
+        let w = &self.scene.world;
+        let ws = w.settings;
+        // A toggle bound to a switch saves the switch's current state (it may have been changed in the panel).
+        for p in &mut s.params {
+            let Param::Toggle { name, default } = p else { continue };
+            let Some(path) = self.spec.bindings.get(name.as_str()) else { continue };
+            *default = match lumen_core::validate::parse_target(path, &self.spec) {
+                Ok(lumen_core::validate::Target::World(lumen_core::validate::WorldProp::Switch(sw))) => match sw.as_str() {
+                    "gravity" => ws.gravity, "drag" => ws.drag, "damping" => ws.damping, "collisions" => ws.collisions, _ => ws.electromagnetism,
+                },
+                Ok(lumen_core::validate::Target::Body { id, prop: lumen_core::validate::BodyProp::Switch(sw) }) => {
+                    let Some(o) = self.objects.iter().find(|o| o.name == id) else { continue };
+                    let st = w.body(o.handle).settings;
+                    match sw.as_str() {
+                        "simulate" => st.simulate, "gravity" => st.gravity, "drag" => st.drag, "damping" => st.damping, "rotation" => st.rotation,
+                        "gyroscopic" => st.gyroscopic, "external_forces" => st.external_forces, "collisions" => st.collisions, _ => st.electromagnetism,
+                    }
+                }
+                _ => continue,
+            };
+        }
+        s.physics.settings = Some(lumen_core::spec::WorldSwitches { gravity: ws.gravity, drag: ws.drag, damping: ws.damping, collisions: ws.collisions, electromagnetism: ws.electromagnetism });
+        let f3 = |v: Vec3| [v.x, v.y, v.z];
+        s.physics.fields = Some(lumen_core::spec::Fields { electric: f3(w.electric_field), magnetic: f3(w.magnetic_field) });
+        if !self.gravity_is_a_param() {
+            let g = -w.gravity.y;
+            match s.rules.iter_mut().find(|r| matches!(r, Rule::Gravity(_))) { Some(r) => *r = Rule::Gravity(g), None => s.rules.push(Rule::Gravity(g)) }
+        }
+        for e in &mut s.entities {
+            let Entity::Body(b) = e else { continue };
+            let Some(o) = self.objects.iter().find(|o| o.name == b.id) else { continue };
+            let body = w.body(o.handle);
+            let st = body.settings;
+            b.settings = Some(lumen_core::spec::BodySwitches { simulate: st.simulate, gravity: st.gravity, drag: st.drag, damping: st.damping, rotation: st.rotation,
+                gyroscopic: st.gyroscopic, external_forces: st.external_forces, collisions: st.collisions, electromagnetism: st.electromagnetism });
+            if !b.fixed { b.restitution = Some(body.restitution); b.friction = Some(body.friction); b.charge = body.charge; }
+        }
+        s
+    }
+
+    /// A param already drives world gravity, so the World panel must not offer a second slider.
+    fn gravity_is_a_param(&self) -> bool { self.spec.bindings.values().any(|p| p == "world.gravity") }
+
+    fn save_session(&mut self) {
+        let msg = match std::fs::write(&self.save_path, self.current_spec().to_ron()) {
+            Ok(()) => format!("Saved {}", self.save_path.display()),
+            Err(e) => format!("Could not save {}: {e}", self.save_path.display()),
+        };
+        *self.status.lock().expect("status lock") = msg;
+    }
+
+    /// Save the 3D view as a PNG next to the session file (PRD §6.3.5).
+    fn screenshot(&self, ctx: &egui::Context) {
+        let dir = self.save_path.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let path = dir.join(format!("lumen-screenshot-{secs}.png"));
+        let (rect, ppp, status) = (self.view_rect, ctx.pixels_per_point(), self.status.clone());
+        ctx.request_screenshot(move |image| {
+            let msg = match write_png(&path, &image.region(&rect, Some(ppp))) {
+                Ok(()) => format!("Screenshot saved: {}", path.display()),
+                Err(e) => format!("Screenshot failed: {e}"),
+            };
+            *status.lock().expect("status lock") = msg;
+        });
+        ctx.request_repaint();
     }
 
     /// Show a guided step: apply its param values, rebuild, and select what it highlights.
@@ -181,27 +351,85 @@ impl Viewer {
 
         // Camera: drag on empty space (or right-drag anywhere) orbits; scroll zooms.
         // A drag is only recognised after the pointer has moved a little, so pick where the press began.
-        let pressed_at = ui.ctx().input(|i| i.pointer.press_origin());
-        let on_object = pressed_at.and_then(|p| self.pick(p, rect));
+        let (pressed_at, shift) = ui.ctx().input(|i| (i.pointer.press_origin(), i.modifiers.shift));
+        let on_object = pressed_at.and_then(|p| self.pick(p, rect)).filter(|_| !shift);
         if response.drag_started_by(egui::PointerButton::Primary) {
             if on_object.is_some() { self.selected = on_object; }
-            self.throw_drag = on_object.map(|_| egui::Vec2::ZERO);
+            match on_object {
+                // Spec `Drag(id)` objects follow the pointer; others are thrown (`DragToThrow`, sandbox).
+                Some(i) if self.spec.interactions.iter().any(|x| matches!(x, Interaction::Drag(id) if *id == self.objects[i].name)) => {
+                    let p = self.scene.world.body(self.objects[i].handle).transform.position;
+                    let (_, _, f) = self.camera.basis();
+                    let (o, d) = self.camera.ray(pressed_at.expect("pressed"), rect);
+                    let depth = (p - o).dot(f);
+                    let hit = o + d * (depth / d.dot(f));
+                    self.grab = Some(Grab { object: i, depth, offset: p - hit, last: p, velocity: Vec3::ZERO });
+                }
+                Some(_) => self.throw_drag = Some(egui::Vec2::ZERO),
+                None => {}
+            }
         }
-        if let Some(acc) = self.throw_drag.as_mut() { *acc += response.drag_delta(); }
-        else if response.dragged() {
+        let pan = |cam: &mut Camera, d: egui::Vec2| {
+            let (r, u, _) = cam.basis();
+            let k = cam.distance as f64 * 0.0015;
+            cam.target = cam.target - r * (d.x as f64 * k) + u * (d.y as f64 * k);
+        };
+        if let Some(g) = self.grab.as_mut() {
+            if let Some(s) = response.interact_pointer_pos() {
+                let (_, _, f) = self.camera.basis();
+                let (o, d) = self.camera.ray(s, rect);
+                let target = o + d * (g.depth / d.dot(f)) + g.offset;
+                let dt = ui.ctx().input(|i| i.stable_dt).max(1e-3) as f64;
+                // Held still, the speed fades; moving, it follows the pointer.
+                g.velocity = if (target - g.last).length() > 1e-9 { (target - g.last) * (1.0 / dt) } else { g.velocity * 0.5 };
+                g.last = target;
+                let b = self.scene.world.body_mut(self.objects[g.object].handle);
+                b.teleport(Transform { position: target, orientation: b.transform.orientation });
+                b.linear_velocity = Vec3::ZERO;
+                b.angular_velocity = Vec3::ZERO;
+            }
+        } else if let Some(acc) = self.throw_drag.as_mut() { *acc += response.drag_delta(); }
+        else if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) || (response.dragged() && shift) {
+            pan(&mut self.camera, response.drag_delta());
+        } else if response.dragged() {
             let d = response.drag_delta();
             self.camera.yaw -= d.x * 0.008;
             self.camera.pitch = (self.camera.pitch + d.y * 0.008).clamp(0.05, 1.5);
         }
-        if response.drag_stopped() && let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) { self.throw(i, drag); }
+        if response.drag_stopped() {
+            if let Some(g) = self.grab.take() {
+                // Let go with the speed it was moving at (capped), so a dragged pendulum swings on.
+                let v = g.velocity;
+                self.scene.world.body_mut(self.objects[g.object].handle).linear_velocity = if v.length() > 20.0 { v * (20.0 / v.length()) } else { v };
+            }
+            if let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) { self.throw(i, drag); }
+        }
         if response.clicked() {
             let at = response.interact_pointer_pos();
             self.selected = at.and_then(|p| self.pick(p, rect));
             self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
         }
         if response.hovered() {
-            let scroll = ui.ctx().input(|i| i.smooth_scroll_delta().y);
-            self.camera.distance = (self.camera.distance * (1.0 - scroll * 0.002)).clamp(3.0, 60.0);
+            // Pinch (or Ctrl/Cmd+scroll) zooms; a mouse wheel zooms; two fingers on a trackpad pan;
+            // scrolling over the selected object changes its parameter (PRD §6.3.2).
+            let (events, zoom) = ui.ctx().input(|i| (i.events.clone(), i.zoom_delta()));
+            if zoom != 1.0 { self.camera.distance = (self.camera.distance / zoom).clamp(3.0, 60.0); }
+            let over_selected = self.selected.filter(|&i| response.hover_pos().and_then(|p| self.pick(p, rect)) == Some(i));
+            for e in events {
+                let egui::Event::MouseWheel { unit, delta, source, modifiers, .. } = e else { continue };
+                if modifiers.ctrl || modifiers.command { continue; } // already counted in zoom_delta
+                let px = match unit { egui::MouseWheelUnit::Point => delta, egui::MouseWheelUnit::Line => delta * 40.0, egui::MouseWheelUnit::Page => delta * 400.0 };
+                if let Some(k) = over_selected.and_then(|i| self.param_for(i)) {
+                    self.scroll_acc += px.y;
+                    let steps = (self.scroll_acc / 40.0).trunc();
+                    if steps != 0.0 { self.scroll_acc -= steps * 40.0; self.nudge_param(k, steps as f64); }
+                    continue;
+                }
+                let finger = matches!(source, egui::MouseWheelSource::Trackpad | egui::MouseWheelSource::Momentum)
+                    || (source == egui::MouseWheelSource::Unknown && unit == egui::MouseWheelUnit::Point);
+                if finger { pan(&mut self.camera, px); }
+                else { self.camera.distance = (self.camera.distance * (1.0 - px.y * 0.002)).clamp(3.0, 60.0); }
+            }
         }
 
         let items = self.drawables();
@@ -313,7 +541,7 @@ impl Viewer {
                 let d = Vec3::new(dx as f64, (pgup as i32 - pgdn as i32) as f64, dy as f64) * 0.25;
                 if d.length() > 0.0 {
                     let body = self.scene.world.body_mut(self.objects[i].handle);
-                    body.transform.position = body.transform.position + d;
+                    body.teleport(Transform { position: body.transform.position + d, orientation: body.transform.orientation });
                     body.linear_velocity = Vec3::ZERO;
                     body.angular_velocity = Vec3::ZERO;
                 }
@@ -331,15 +559,7 @@ impl Viewer {
         if !sliders.is_empty() {
             if p { self.focused_param = sliders[(sliders.iter().position(|&k| k == self.focused_param).map_or(0, |x| x + 1)) % sliders.len()]; }
             if !sliders.contains(&self.focused_param) { self.focused_param = sliders[0]; }
-            if open || close {
-                if let Param::Slider { name, range: (lo, hi), step, .. } = &self.spec.params[self.focused_param] {
-                    let inc = if *step > 0.0 { *step } else { (hi - lo) / 50.0 };
-                    if let Some(ParamValue::Number(x)) = self.params.get_mut(name) {
-                        *x = (*x + if close { inc } else { -inc }).clamp(*lo, *hi);
-                    }
-                }
-                self.reset();
-            }
+            if open || close { self.nudge_param(self.focused_param, if close { 1.0 } else { -1.0 }); }
         }
     }
 
@@ -356,6 +576,15 @@ impl Viewer {
             color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
         }));
         for w in &self.scene.waves { out.extend(wave_drawables(w)); }
+        for r in &self.spec.rules {
+            let Rule::Rod { a, b, .. } = r else { continue };
+            let pos = |id: &str| self.objects.iter().find(|o| o.name == id).map(|o| self.scene.world.interpolated_transform(o.handle, self.alpha).position);
+            if let (Some(pa), Some(pb)) = (pos(a), pos(b)) { out.push(segment(pa, pb, 0.015, Color32::from_gray(200))); }
+        }
+        for p in &self.scene.particles {
+            let r = if p.positions.len() > 2000 { 0.03 } else { 0.05 };
+            out.extend(p.positions.iter().map(|x| ball(*x, r, Color32::from_rgb(86, 180, 233))));
+        }
         if let Some(l) = &self.landscape {
             let (lo, hi) = (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, if l.surface { 4.0 } else { 6.0 }, 4.0));
             for end in [Vec3::new(hi.x, lo.y, lo.z), Vec3::new(lo.x, hi.y, lo.z), Vec3::new(lo.x, lo.y, hi.z)] { out.push(segment(lo, end, 0.02, Color32::from_gray(170))); }
@@ -441,12 +670,33 @@ impl Viewer {
             ui.label(&l.summary);
             ui.label(egui::RichText::new("Hover a point to see its values.").small().weak());
         }
+        ui.separator();
+        ui.horizontal(|ui| {
+            if ui.button("Screenshot (PNG)").on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
+            if ui.button("Save session").on_hover_text(format!("Writes {} with your parameter values and switches", self.save_path.display())).clicked() { self.save_session(); }
+        });
+        let status = self.status.lock().expect("status lock").clone();
+        if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
+        egui::CollapsingHeader::new("Display").show(ui, |ui| {
+            ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text("text size"));
+            ui.checkbox(&mut self.high_contrast, "High contrast");
+            ui.checkbox(&mut self.reduced_motion, "Reduced motion (start paused)");
+        });
+        if !self.objects.is_empty() || !self.scene.waves.is_empty() || !self.scene.particles.is_empty() {
+            // Always laid out (disabled until there is history) so the panel doesn't jump when it appears.
+            ui.separator();
+            let last = self.history.len().max(1) - 1;
+            let mut k = last;
+            let span = self.history.back().zip(self.history.front()).map_or(0.0, |(b, f)| b.time - f.time);
+            let slider = egui::Slider::new(&mut k, 0..=last.max(1)).show_value(false).text(format!("timeline: t = {:.2} s (last {span:.1} s kept)", self.sim_time));
+            if ui.add_enabled(self.history.len() > 1, slider).changed() { self.paused = true; self.rewind(k.min(last)); }
+        }
         if self.objects.is_empty() { return; } // nothing more to show (a Concept Map or a wave demo)
         ui.separator();
         ui.heading("Simulation");
         ui.horizontal(|ui| {
             if ui.button(if self.paused { "Run" } else { "Pause" }).clicked() { self.paused = !self.paused; }
-            if ui.button("Step").clicked() { { let dt = self.scene.world.fixed_dt; self.scene.step(dt) }; self.alpha = 1.0; }
+            if ui.button("Step").clicked() { let dt = self.scene.world.fixed_dt; self.scene.step(dt); self.sim_time += dt; self.alpha = 1.0; self.record(); }
             if ui.button("Reset").clicked() { self.reset(); }
         });
         ui.horizontal(|ui| {
@@ -482,9 +732,11 @@ impl Viewer {
         ui.checkbox(&mut s.damping, "Damping");
         ui.checkbox(&mut s.collisions, "Collisions");
         ui.checkbox(&mut s.electromagnetism, "Electromagnetism");
-        let mut g = -self.scene.world.gravity.y;
-        ui.add(egui::Slider::new(&mut g, 0.0..=25.0).text("gravity m/s²"));
-        self.scene.world.gravity.y = -g;
+        if !self.gravity_is_a_param() { // otherwise the Parameters slider owns gravity
+            let mut g = -self.scene.world.gravity.y;
+            ui.add(egui::Slider::new(&mut g, 0.0..=25.0).text("gravity m/s²"));
+            self.scene.world.gravity.y = -g;
+        }
         ui.add(egui::Slider::new(&mut self.scene.world.magnetic_field.y, -20.0..=20.0).text("magnetic field By (T)"));
         ui.add(egui::Slider::new(&mut self.scene.world.electric_field.x, -50.0..=50.0).text("electric field Ex (V/m)"));
         ui.separator();
@@ -656,10 +908,16 @@ fn why_lines(label: Option<&Label>) -> Vec<String> {
 impl eframe::App for Viewer {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.keyboard(ui.ctx());
+        let ctx = ui.ctx().clone();
+        if ctx.zoom_factor() != self.text_size { ctx.set_zoom_factor(self.text_size); }
+        ctx.set_visuals(if self.high_contrast { high_contrast() } else { egui::Visuals::dark() });
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F12)) { self.screenshot(&ctx); }
         if !self.paused {
             let dt = ui.ctx().input(|i| i.stable_dt).min(0.1) as f64;
             let started = Instant::now();
             self.alpha = self.scene.advance(dt);
+            self.sim_time += dt;
+            if self.bench.is_none() { self.record(); }
             let physics = started.elapsed().as_secs_f64();
             ui.ctx().request_repaint(); // render on demand: no repaint while paused (PRD §7.4)
             if let Some(b) = self.bench.as_mut() {
@@ -683,7 +941,7 @@ impl eframe::App for Viewer {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 self.panel(ui);
                 ui.separator();
-                ui.label("Drag empty space: orbit · Scroll: zoom\nClick: select · Drag an object: throw it");
+                ui.label("Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom\nClick: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter");
                 ui.label(egui::RichText::new("Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · N/B step · +/- zoom · Esc deselect").small().weak());
             });
         });
@@ -691,15 +949,36 @@ impl eframe::App for Viewer {
     }
 }
 
+/// Dark theme with pure white text and brighter outlines (PRD §6.6 contrast option).
+fn high_contrast() -> egui::Visuals {
+    let mut v = egui::Visuals::dark();
+    v.override_text_color = Some(Color32::WHITE);
+    v.panel_fill = Color32::BLACK;
+    v.window_fill = Color32::BLACK;
+    for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active] { w.bg_stroke = Stroke::new(1.5, Color32::WHITE); }
+    v
+}
+
+/// Write an RGBA image as a PNG.
+fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
+    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), image.resolution()[0] as u32, image.resolution()[1] as u32);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut w = enc.write_header().map_err(|e| e.to_string())?;
+    w.write_image_data(image.as_raw()).map_err(|e| e.to_string())
+}
+
 /// Display colour for a body, from its Spec material name (or its id when unnamed).
 fn material_color(id: &str, material: &str) -> Color32 {
     match material {
         "ground" => Color32::from_rgb(70, 78, 88),
         "wood" => Color32::from_rgb(196, 140, 80),
-        "red" => Color32::from_rgb(220, 70, 70),
-        "blue" => Color32::from_rgb(70, 110, 200),
-        "yellow" => Color32::from_rgb(240, 200, 60),
-        "green" => Color32::from_rgb(90, 180, 120),
+        // Okabe-Ito colours: distinguishable with the common colour-vision deficiencies (PRD §6.6).
+        "red" => Color32::from_rgb(213, 94, 0),
+        "blue" => Color32::from_rgb(0, 114, 178),
+        "yellow" => Color32::from_rgb(240, 228, 66),
+        "green" => Color32::from_rgb(0, 158, 115),
         "steel" => Color32::from_rgb(170, 175, 185),
         _ => {
             let h = id.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
@@ -1037,3 +1316,157 @@ mod wave_view_tests {
     }
 }
 
+
+#[cfg(test)]
+mod m1_interaction_tests {
+    //! Pan, trackpad, scroll-to-parameter, drag-to-move, timeline, save and screenshot (PRD §6.3).
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    fn harness(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+    fn generated(text: &str) -> Session {
+        lumen_gen::generate_auto(&lumen_ingest::ingest_markdown("n.md", text).unwrap().graph).unwrap().0
+    }
+    fn pos(h: &Harness<'_, Viewer>, name: &str) -> (usize, Pos2) {
+        let v = h.state();
+        let i = v.objects.iter().position(|o| o.name == name).unwrap();
+        (i, v.camera.project(v.scene.world.body(v.objects[i].handle).transform.position, v.view_rect).unwrap().0)
+    }
+    fn wheel(h: &mut Harness<'_, Viewer>, at: Pos2, unit: egui::MouseWheelUnit, delta: egui::Vec2, source: egui::MouseWheelSource) {
+        h.hover_at(at);
+        h.step();
+        h.event(egui::Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Move, source, modifiers: egui::Modifiers::NONE });
+        h.step();
+    }
+
+    #[test]
+    fn shift_drag_and_two_fingers_pan_while_wheel_and_pinch_zoom() {
+        let mut h = harness(load_spec(None).unwrap());
+        let start = h.state().view_rect.left_top() + egui::vec2(40.0, 40.0);
+        let (yaw, target) = (h.state().camera.yaw, h.state().camera.target);
+        h.hover_at(start); h.step();
+        h.event_modifiers(egui::Event::PointerButton { pos: start, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::SHIFT }, egui::Modifiers::SHIFT);
+        h.step();
+        for k in 1..=5 { h.event_modifiers(egui::Event::PointerMoved(start + egui::vec2(20.0 * k as f32, 0.0)), egui::Modifiers::SHIFT); h.step(); }
+        h.event_modifiers(egui::Event::PointerButton { pos: start + egui::vec2(100.0, 0.0), button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::SHIFT }, egui::Modifiers::SHIFT);
+        h.step();
+        assert_eq!(h.state().camera.yaw, yaw, "shift-drag does not orbit");
+        assert!((h.state().camera.target - target).length() > 0.5, "shift-drag pans");
+
+        let target = h.state().camera.target;
+        wheel(&mut h, start, egui::MouseWheelUnit::Point, egui::vec2(0.0, 80.0), egui::MouseWheelSource::Trackpad);
+        assert!((h.state().camera.target - target).length() > 0.3, "two fingers pan");
+        let d = h.state().camera.distance;
+        wheel(&mut h, start, egui::MouseWheelUnit::Line, egui::vec2(0.0, 3.0), egui::MouseWheelSource::Wheel);
+        assert!(h.state().camera.distance < d, "a mouse wheel zooms in");
+        let d = h.state().camera.distance;
+        h.event(egui::Event::Zoom(0.5)); h.step();
+        assert!(h.state().camera.distance > d * 1.5, "pinching out zooms out: {d} -> {}", h.state().camera.distance);
+    }
+
+    #[test]
+    fn scrolling_over_the_selected_ball_changes_its_launch_speed() {
+        let lesson = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut h = harness(lesson);
+        let (i, at) = pos(&h, "ball");
+        h.state_mut().selected = Some(i);
+        let name = h.state().param_for(i).map(|k| h.state().spec.params[k].name().to_string()).unwrap();
+        let before = h.state().params[&name];
+        wheel(&mut h, at, egui::MouseWheelUnit::Line, egui::vec2(0.0, 2.0), egui::MouseWheelSource::Wheel);
+        assert_ne!(h.state().params[&name], before, "scroll changed {name}");
+        assert!(h.state().spec.bindings[&name].starts_with("ball."), "the slider bound to the ball");
+        assert_eq!(h.state().selected.map(|i| h.state().objects[i].name.clone()).as_deref(), Some("ball"), "still selected after the rebuild");
+    }
+
+    #[test]
+    fn dragging_a_pendulum_bob_moves_it_and_it_swings_on_from_the_release() {
+        let mut h = harness(generated("# Pendulum\n\nA pendulum of length L = 2 m swings with $T = 2\\pi\\sqrt{\\frac{L}{g}}$.\n"));
+        let (i, from) = pos(&h, "bob");
+        h.hover_at(from); h.step();
+        h.drag_at(from); h.step();
+        for k in 1..=6 { h.hover_at(from + egui::vec2(-25.0 * k as f32, 0.0)); h.step(); }
+        let held = h.state().scene.world.body(h.state().objects[i].handle).transform.position;
+        let (now_i, now) = pos(&h, "bob");
+        assert_eq!(now_i, i);
+        assert!((now.x - (from.x - 150.0)).abs() < 2.0, "the bob follows the pointer: {from:?} -> {now:?}");
+        h.drop_at(from + egui::vec2(-150.0, 0.0)); h.step();
+        assert!(h.state().scene.world.body(h.state().objects[i].handle).linear_velocity.length() > 0.1, "released with the drag's speed");
+        h.state_mut().paused = false;
+        for _ in 0..30 { h.step(); }
+        let later = h.state().scene.world.body(h.state().objects[i].handle).transform.position;
+        assert!((later - held).length() > 0.05, "it swings after release");
+        let pivot = h.state().objects.iter().find(|o| o.name == "pivot").map(|o| h.state().scene.world.body(o.handle).transform.position).unwrap();
+        assert!(((later - pivot).length() - 2.0).abs() < 0.01, "the rod still holds it at 2 m");
+    }
+
+    #[test]
+    fn the_timeline_rewinds_to_an_earlier_moment() {
+        let mut v = Viewer::new(load_spec(None).unwrap(), false);
+        for _ in 0..30 { v.alpha = v.scene.advance(1.0 / 60.0); v.sim_time += 1.0 / 60.0; v.record(); }
+        let early = v.scene.world.body(v.objects[1].handle).transform.position;
+        let hash_at_10 = { let mut w = Viewer::new(load_spec(None).unwrap(), false); for _ in 0..10 { w.scene.advance(1.0 / 60.0); } w.scene.state_hash() };
+        for _ in 0..60 { v.scene.advance(1.0 / 60.0); v.sim_time += 1.0 / 60.0; v.record(); }
+        v.rewind(9);
+        assert_eq!(v.scene.state_hash(), hash_at_10, "frame 10 restored exactly");
+        assert_eq!(v.history.len(), 10, "later frames dropped");
+        assert!((v.sim_time - 10.0 / 60.0).abs() < 1e-9);
+        let _ = early;
+    }
+
+    #[test]
+    fn saved_specs_keep_param_values_and_switches_and_load_back() {
+        let lesson = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut v = Viewer::new(lesson, false);
+        let k = v.spec.params.iter().position(|p| matches!(p, Param::Slider { .. })).unwrap();
+        v.nudge_param(k, 3.0);
+        v.scene.world.settings.drag = false;
+        let ball = v.objects.iter().position(|o| o.name == "ball").unwrap();
+        v.scene.world.body_mut(v.objects[ball].handle).settings.rotation = false;
+        let saved = Session::from_ron(&v.current_spec().to_ron()).expect("saved RON loads");
+        let name = v.spec.params[k].name();
+        assert!(matches!(&saved.params[k], Param::Slider { default, .. } if ParamValue::Number(*default) == v.params[name]));
+        assert!(!saved.physics.settings.unwrap().drag);
+        let Some(Entity::Body(b)) = saved.entities.iter().find(|e| e.id() == "ball") else { panic!() };
+        assert!(!b.settings.unwrap().rotation);
+        let rebuilt = build(&saved, &defaults(&saved)).unwrap();
+        assert!(!rebuilt.world.settings.drag, "the saved switch is applied on load");
+        assert_eq!(saved, Session::from_ron(&saved.to_ron()).unwrap(), "RON round trip");
+    }
+
+    #[test]
+    fn only_one_gravity_slider_when_a_param_drives_gravity() {
+        let mut h = harness(generated("# Free fall\n\nA ball dropped from height h = 5 m falls under gravity, $h = \\frac{1}{2} g t^2$.\n"));
+        assert!(h.state().gravity_is_a_param());
+        assert!(h.query_by_label_contains("gravity m/s²").is_none(), "the World panel slider is hidden");
+        h.step();
+    }
+
+    #[test]
+    fn png_files_are_written() {
+        let dir = std::env::temp_dir().join(format!("lumen-png-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.png");
+        write_png(&path, &egui::ColorImage::new([3, 2], vec![Color32::RED; 6])).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(u32::from_be_bytes(bytes[16..20].try_into().unwrap()), 3, "width in the IHDR chunk");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn particles_and_rods_are_drawn() {
+        let s = Session::from_ron(r#"Session(version: 1, seed: 1, title: "P", archetype: "mechanics", level: Intro,
+            entities: [Particles(id: "spray", count: 300, emitter: Point(0, 0.5, 0)),
+                       Body(id: "pivot", shape: Sphere(0.05), mass: 1, fixed: true, position: (0, 3, 0)), Body(id: "bob", shape: Sphere(0.1), mass: 1, position: (1, 3, 0))],
+            rules: [Gravity(9.81), Rod(a: "pivot", b: "bob", length: 1.0)])"#).unwrap();
+        let v = Viewer::new(s, false);
+        let items = v.drawables();
+        assert!(items.len() > 300 + 2, "{} drawables", items.len());
+        assert!(items.iter().any(|d| matches!(d.shape, Shape::Capsule { half_height, .. } if (half_height - 0.5).abs() < 1e-9)), "a 1 m rod");
+    }
+}

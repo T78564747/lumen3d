@@ -8,6 +8,7 @@ eframe = "0.38.1"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
 lumen-render = { version = "0.1.0", path = "../lumen-render" }
 lumen-sim = { version = "0.1.0", path = "../lumen-sim" }
+png = "0.18"
 
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["eframe"] }

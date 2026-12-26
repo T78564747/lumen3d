@@ -325,6 +325,12 @@ impl Session {
             .map_err(ParseError::Ron)
     }
     pub fn to_json(&self) -> String { serde_json::to_string_pretty(self).expect("a Session always serialises") }
+    /// RON in the same dialect `from_ron` reads.
+    pub fn to_ron(&self) -> String {
+        let ext = ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES;
+        ron::Options::default().with_default_extension(ext)
+            .to_string_pretty(self, ron::ser::PrettyConfig::new().extensions(ext)).expect("a Session always serialises")
+    }
 }
 
 /// The published JSON Schema for the Spec (PRD §6.4.1, §8.6).

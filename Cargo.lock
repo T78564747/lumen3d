@@ -2285,6 +2285,7 @@ dependencies = [
  "lumen-ingest",
  "lumen-render",
  "lumen-sim",
+ "png",
 ]
 
 [[package]]

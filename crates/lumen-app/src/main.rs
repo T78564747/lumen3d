@@ -46,7 +46,12 @@ fn open(path: Option<&str>) -> Result<(Session, Option<lumen_ingest::Table>), St
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
-    let (spec, table) = match open(std::env::args().nth(1).as_deref()) {
+    let arg = std::env::args().nth(1);
+    // Save session writes beside the opened file under a new name, never over it.
+    let save_path = arg.as_deref().map(std::path::Path::new).map_or_else(|| "lumen-session.ron".into(), |p| {
+        p.with_file_name(format!("{}.session.ron", p.file_stem().map(|s| s.to_string_lossy()).unwrap_or_default().trim_end_matches(".session")))
+    });
+    let (spec, table) = match open(arg.as_deref()) {
         Ok(s) => s,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
     };
@@ -69,6 +74,7 @@ fn main() -> eframe::Result {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
         let source = spec.source.first().map(|p| p.doc.clone()).unwrap_or_default();
         let mut v = Viewer::new(spec, gpu);
+        v.save_path = save_path;
         if let Some(t) = &table && let Err(e) = v.set_table(&source, &t.columns, &t.rows) { eprintln!("lumen-app: {e}"); }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
