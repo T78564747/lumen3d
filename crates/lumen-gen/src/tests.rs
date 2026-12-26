@@ -186,3 +186,14 @@ fn pendulum_notes_build_a_rod_pendulum_with_the_stated_length() {
     let bob = scene.world.body(scene.handle("bob").unwrap()).transform.position;
     assert!((bob.x - 2.0 * 30f64.to_radians().sin()).abs() < 1e-9, "amplitude slider sets the starting angle: {bob:?}");
 }
+
+/// Rolling balls never stop (no rolling resistance), so a wall keeps the ball on the floor after it lands.
+#[test]
+fn the_projectile_ball_stays_on_the_floor() {
+    let g = md(include_str!("../../../examples/projectile-notes.md"));
+    let (spec, _) = generate_auto(&g).unwrap();
+    let mut s = lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
+    for _ in 0..600 { s.advance(1.0 / 60.0); }
+    let p = s.world.body(s.handle("ball").unwrap()).transform.position;
+    assert!(p.y > 0.0, "still on the floor after 10 s: {p:?}");
+}

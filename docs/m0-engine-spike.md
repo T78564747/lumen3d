@@ -53,3 +53,20 @@ LUMEN_BENCH=1000 ./target/release/lumen-app
 LUMEN_BENCH=1000 ./spikes/bevy-viewer/target/release/bevy-viewer
 # Idle: start with LUMEN_PAUSED=1, keep the mouse off the window, and read CPU time with `ps -o time=` before and after 60 s.
 ```
+
+## Re-measured after M1 features (2026-12-27, Option B build)
+
+Same machine and method as above, after adding PDF ingest, waves, data landscapes, the timeline, Fluent strings and the other M1 features.
+
+| Measure | M0 (B) | After M1 | Target |
+|---|---|---|---|
+| Binary size (as built) | 17.0 MB | 21.0 MB | < 60 MB |
+| Idle CPU, sandbox / projectile notes | — | 0.03 % / 0.03 % | < 1 % |
+| Idle RAM, sandbox / projectile notes | 116–125 MB | 118 MB / 118 MB | < 150 MB |
+| Idle, 1M-row CSV data landscape | — | 0.38 % CPU, 295 MB | < 500 MB session RAM (§7) |
+| Frame time, 200 moving objects (mean / p99) | — | 2.12 / 9.19 ms | ≤ 16 ms |
+| Frame time, 1000 moving objects (mean / p99) | 6.46 / 24.8 ms | 2.15 / 10.37 ms | 60 fps |
+| 1M-row CSV: open to first frame | — | about 1.4 s (window shown), 2,240 bins | — |
+
+Frame times are uncapped (`LUMEN_BENCH`, no vsync); p99 includes macOS compositor spikes. The M1 frame times are lower than M0's on the same machine; the renderer did not change, so treat the difference as run-to-run variation plus the shadow/instance batching in `gpu.rs`, not a measured speed-up.
+

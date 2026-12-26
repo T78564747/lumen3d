@@ -1,0 +1,113 @@
+# Lumen3D viewer UI strings (PRD §6.6: Fluent from M1; English only in v1).
+# Numbers arrive already formatted, so translations keep the same precision.
+
+## Panel: lesson
+guided-steps = Guided steps (off = free explore)
+step-of = Step { $k } of { $n }
+previous = Previous
+next = Next
+parameters = Parameters
+param-keys-hint = Keys [ and ] change this; P picks another
+selected-idea = Selected idea
+click-a-node = Click a node to see where it came from.
+why = Why?
+
+## Panel: simulation
+waves = Waves
+simulation = Simulation
+run = Run
+pause = Pause
+step = Step
+reset = Reset
+add-ball = + Ball
+add-crate = + Crate
+ball-name = Ball { $n }
+crate-name = Crate { $n }
+grade-verified = Verified engineering
+grade-preview = Simplified preview
+physics-grade = Physics grade: { $grade }
+physics-grade-solver = Physics grade: { $grade } · solver: { $solver }
+numbers-source = Where the numbers come from
+timeline = timeline: t = { $t } s (last { $span } s kept)
+
+## Panel: data
+surface = Surface
+data-landscape = Data landscape
+hover-point = Hover a point to see its values.
+
+## Panel: output and display
+screenshot = Screenshot (PNG)
+save-session = Save session
+save-session-hint = Writes { $path } with your parameter values and switches
+saved = Saved { $path }
+save-failed = Could not save { $path }: { $error }
+screenshot-saved = Screenshot saved: { $path }
+screenshot-failed = Screenshot failed: { $error }
+display = Display
+text-size = text size
+high-contrast = High contrast
+reduced-motion = Reduced motion (start paused)
+
+## Panel: physics switches
+world-switches = World switches
+selected-object = Selected object
+click-an-object = Click an object to select it.
+sw-simulate = Simulate (off = frozen)
+sw-gravity = Gravity
+sw-drag = Air drag
+sw-damping = Damping
+sw-rotation = Rotation
+sw-gyroscopic = Gyroscopic torque
+sw-external = External forces (throws)
+sw-collisions = Collisions
+sw-em = Electromagnetism
+gravity-slider = gravity m/s²
+magnetic-slider = magnetic field By (T)
+electric-slider = electric field Ex (V/m)
+bounciness = bounciness
+friction = friction
+charge = charge (C)
+linear-damping = linear damping
+mass-readout = mass { $kg } kg
+position-readout = position ({ $x }, { $y }, { $z }) m
+speed-readout = speed { $v } m/s
+
+## Waves and optics readouts
+wave-string = Mode { $mode }: wavelength 2L/n = { $lambda } m, frequency n·c/(2L) = { $f } Hz, { $nodes } node(s) between the ends
+wave-fringes = Fringe spacing λL/d = { $spacing } mm (λ = { $lambda } nm, d = { $d } mm, L = { $screen } m)
+wave-tir = θ1 = { $angle }° is past the critical angle { $critical }°: total internal reflection
+wave-snell = Snell: { $n1 } sin { $angle }° = { $n2 } sin θ2, so θ2 = { $out }°
+total-internal-reflection = total internal reflection
+
+## Trust labels and sources ("Why?")
+trust-sourced = Sourced
+trust-template = Template
+trust-assumed = Assumed
+trust-ai = AI-generated, verify
+why-none = No source recorded for this element.
+why-template = A default from the template, not from the document.
+why-assumed = Assumed by the generator; the document does not state it.
+why-no-passage = No passage recorded.
+loc-line = line { $line }
+loc-line-path = line { $line } ({ $path })
+loc-page = page { $n }
+loc-file-line = { $file }, line { $line }
+loc-cell = cell { $idx }, line { $line }
+loc-row = row { $row }
+loc-row-col = row { $row }, column { $col }
+
+## Data landscapes
+surface-summary = { $latex } on x, y in [-2, 2]; z from { $lo } to { $hi }
+landscape-summary = { $used } of { $total } rows{ $bins }: across = { $x }, up = { $y }, deep = { $z }{ $colour }
+landscape-bins = { " " }in { $n } bins
+landscape-colour = , colour = { $name }
+log-axis = { $name } (log)
+row-info = { $source } row { $row } (line { $line }): { $values }
+bin-info = { $n } rows here; e.g. { $source } row { $row } (line { $line }): { $values }
+need-3-columns = { $source }: a data landscape needs 3 numeric columns, found { $n }
+no-finite-values = { $latex } has no finite values on [-2, 2]²
+
+## Help
+help-mouse = Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom
+    Click: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter
+help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · N/B step · +/- zoom · F12 screenshot · Esc deselect

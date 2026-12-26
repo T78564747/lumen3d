@@ -5,8 +5,10 @@ use eframe::egui::Color32;
 use lumen_sim::Vec3;
 use std::collections::BTreeMap;
 
-/// shortcut: draws at most this many rows; decimate or bin (PRD §6.2.3 LOD) when datasets grow past it.
+/// Up to this many rows are drawn one point per row; bigger tables are binned (PRD §6.2.3 LOD).
 pub const MAX_POINTS: usize = 20_000;
+/// Bins per axis for big tables (at most 40³ = 64,000 cells, most of them empty in real data).
+const BINS: usize = 40;
 const GRID: usize = 41;
 
 pub struct Point { pub pos: Vec3, pub color: Color32, pub info: String }
@@ -41,13 +43,13 @@ pub fn from_expr(latex: &str) -> Result<Landscape, String> {
             if z.is_finite() { samples.push((x, y, z)); }
         }
     }
-    if samples.is_empty() { return Err(format!("{latex} has no finite values on [-2, 2]²")); }
+    if samples.is_empty() { return Err(tr!("no-finite-values", latex = latex)); }
     let (lo, hi) = span(samples.iter().map(|s| s.2));
     let points = samples.into_iter().map(|(x, y, z)| {
         let t = (z - lo) / (hi - lo);
         Point { pos: Vec3::new(x * 2.0, t * 4.0, y * 2.0), color: ramp(t), info: format!("x = {x:.2}, y = {y:.2}, z = {z:.3}") }
     }).collect();
-    Ok(Landscape { points, axes: ["x".into(), "z".into(), "y".into()], summary: format!("${latex}$ on x, y in [-2, 2]; z from {lo:.3} to {hi:.3}"), surface: true })
+    Ok(Landscape { points, axes: ["x".into(), "z".into(), "y".into()], summary: tr!("surface-summary", latex = format!("${latex}$"), lo = format!("{lo:.3}"), hi = format!("{hi:.3}")), surface: true })
 }
 
 /// `source` names the file in hover text; rows are numbered from 1 after the header (file line = row + 1).
@@ -56,25 +58,48 @@ pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>]) -> Res
         let mut any = false;
         rows.iter().all(|r| match r.get(c).map(|s| s.trim()) { None | Some("") => true, Some(s) => { any = true; s.parse::<f64>().is_ok() } }) && any
     }).collect();
-    if numeric.len() < 3 { return Err(format!("{source}: a data landscape needs 3 numeric columns, found {}", numeric.len())); }
+    if numeric.len() < 3 { return Err(tr!("need-3-columns", source = source, n = numeric.len())); }
     let cell = |r: &Vec<String>, c: usize| r.get(c).and_then(|s| s.trim().parse::<f64>().ok());
-    let used: Vec<(usize, &Vec<String>)> = rows.iter().enumerate().filter(|(_, r)| numeric[..3].iter().all(|&c| cell(r, c).is_some())).take(MAX_POINTS).collect();
+    let used: Vec<(usize, &Vec<String>)> = rows.iter().enumerate().filter(|(_, r)| numeric[..3].iter().all(|&c| cell(r, c).is_some())).collect();
     // A positive column spanning more than 100x is drawn on a log axis, so small values don't collapse into one corner.
     let log: Vec<bool> = numeric.iter().map(|&c| { let (lo, hi) = span(used.iter().filter_map(|(_, r)| cell(r, c))); lo > 0.0 && hi / lo > 100.0 }).collect();
     let val = |k: usize, r: &Vec<String>| cell(r, numeric[k]).map(|v| if log[k] { v.log10() } else { v });
     let ranges: Vec<(f64, f64)> = (0..numeric.len()).map(|k| span(used.iter().filter_map(|(_, r)| val(k, r)))).collect();
     let norm = |k: usize, r: &Vec<String>| val(k, r).map(|v| (v - ranges[k].0) / (ranges[k].1 - ranges[k].0));
-    let name = |k: usize| if log[k] { format!("{} (log)", columns[numeric[k]]) } else { columns[numeric[k]].clone() };
-    let points = used.iter().map(|&(i, r)| {
+    let name = |k: usize| if log[k] { tr!("log-axis", name = columns[numeric[k]]) } else { columns[numeric[k]].clone() };
+    let values = |r: &Vec<String>| numeric.iter().map(|&c| format!("{} = {}", columns[c], r[c].trim())).collect::<Vec<_>>().join(", ");
+    let unit = |r: &Vec<String>| {
         let (x, y, z) = (norm(0, r).expect("filtered"), norm(1, r).expect("filtered"), norm(2, r).expect("filtered"));
-        let shade = if numeric.len() > 3 { norm(3, r).unwrap_or(0.0) } else { y };
-        let values = numeric.iter().map(|&c| format!("{} = {}", columns[c], r[c].trim())).collect::<Vec<_>>().join(", ");
-        Point { pos: Vec3::new(x * 8.0 - 4.0, y * 6.0, z * 8.0 - 4.0), color: ramp(shade), info: format!("{source} row {} (line {}): {values}", i + 1, i + 2) }
-    }).collect();
-    let colour = if numeric.len() > 3 { format!(", colour = {}", name(3)) } else { String::new() };
+        (x, y, z, if numeric.len() > 3 { norm(3, r).unwrap_or(0.0) } else { y })
+    };
+    let at = |x: f64, y: f64, z: f64| Vec3::new(x * 8.0 - 4.0, y * 6.0, z * 8.0 - 4.0);
+    let binned = used.len() > MAX_POINTS;
+    let points: Vec<Point> = if !binned {
+        used.iter().map(|&(i, r)| {
+            let (x, y, z, shade) = unit(r);
+            Point { pos: at(x, y, z), color: ramp(shade), info: tr!("row-info", source = source, row = i + 1, line = i + 2, values = values(r)) }
+        }).collect()
+    } else {
+        // One point per occupied cell, at the mean of its rows; hover names the count and a sample row.
+        let bin = |t: f64| ((t * BINS as f64) as usize).min(BINS - 1);
+        let mut cells: BTreeMap<usize, (usize, [f64; 4], usize)> = BTreeMap::new();
+        for &(i, r) in &used {
+            let (x, y, z, shade) = unit(r);
+            let c = cells.entry((bin(x) * BINS + bin(y)) * BINS + bin(z)).or_insert((0, [0.0; 4], i));
+            c.0 += 1;
+            for (s, v) in c.1.iter_mut().zip([x, y, z, shade]) { *s += v; }
+        }
+        cells.into_values().map(|(n, sum, first)| {
+            let m = sum.map(|v| v / n as f64);
+            Point { pos: at(m[0], m[1], m[2]), color: ramp(m[3]), info: tr!("bin-info", n = n, source = source, row = first + 1, line = first + 2, values = values(rows[first].as_ref())) }
+        }).collect()
+    };
+    let n_points = points.len();
+    let colour = if numeric.len() > 3 { tr!("landscape-colour", name = name(3)) } else { String::new() };
     Ok(Landscape {
         points, axes: [name(0), name(1), name(2)],
-        summary: format!("{} of {} rows: across = {}, up = {}, deep = {}{colour}", used.len(), rows.len(), name(0), name(1), name(2)),
+        summary: tr!("landscape-summary", used = used.len(), total = rows.len(), bins = if binned { tr!("landscape-bins", n = n_points) } else { String::new() },
+            x = name(0), y = name(1), z = name(2), colour = colour),
         surface: false,
     })
 }
@@ -82,6 +107,35 @@ pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>]) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rows_of(n: usize) -> (Vec<String>, Vec<Vec<String>>) {
+        let cols = ["x", "y", "z", "w"].iter().map(|s| s.to_string()).collect();
+        let mut rng = lumen_sim::Rng::new(3);
+        let rows = (0..n).map(|_| { let (x, z) = (rng.uniform() * 4.0 - 2.0, rng.uniform() * 4.0 - 2.0); vec![format!("{x:.4}"), format!("{:.4}", x * x - z * z), format!("{z:.4}"), format!("{:.3}", rng.uniform())] }).collect();
+        (cols, rows)
+    }
+
+    #[test]
+    fn big_tables_are_binned_and_every_row_counted() {
+        let (cols, rows) = rows_of(50_000);
+        let l = from_table("big.csv", &cols, &rows).unwrap();
+        assert!(l.points.len() <= BINS * BINS * BINS && l.points.len() < 50_000, "{} points", l.points.len());
+        let counted: usize = l.points.iter().map(|p| p.info.split(' ').next().unwrap().parse::<usize>().unwrap()).sum();
+        assert_eq!(counted, 50_000, "every row lands in a bin");
+        assert!(l.summary.contains("in ") && l.summary.contains("bins"));
+    }
+
+    /// PRD US3: a 1M-row CSV renders. Run with `cargo test --release -p lumen-ui -- --ignored`.
+    #[test]
+    #[ignore = "1M rows: slow in debug builds"]
+    fn a_million_rows_render_quickly() {
+        let (cols, rows) = rows_of(1_000_000);
+        let t = std::time::Instant::now();
+        let l = from_table("big.csv", &cols, &rows).unwrap();
+        let secs = t.elapsed().as_secs_f64();
+        eprintln!("1M rows -> {} points in {secs:.2} s", l.points.len());
+        assert!(secs < 5.0 && l.points.len() <= BINS * BINS * BINS);
+    }
 
     #[test]
     fn surface_samples_the_equation() {

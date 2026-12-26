@@ -108,7 +108,10 @@ pub fn mechanics(g: &ConceptGraph) -> Session {
         let mut ball = body("ball", ShapeSpec::Sphere(0.2), 0.5, [0.0, 0.2, 0.0]);
         ball.velocity = [speed.v, 0.0, 0.0];
         ball.material = Some("red".into());
-        entities = vec![Entity::Body(floor), Entity::Body(ball)];
+        let mut wall = body("wall", ShapeSpec::Box([0.4, 1.2, (reach * 0.4).max(6.0)]), 0.0, [reach * 1.35, 0.6, 0.0]);
+        wall.fixed = true;
+        wall.material = Some("ground".into());
+        entities = vec![Entity::Body(floor), Entity::Body(wall), Entity::Body(ball)];
         rules.push(Rule::Collision { restitution: 0.3, friction: 0.5 });
         let mut p = vec![
             Param::Slider { name: "angle".into(), unit: "deg".into(), range: (0.0, 90.0), default: angle_deg.round(), step: 1.0 },

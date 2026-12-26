@@ -9,6 +9,8 @@ use lumen_core::build::{build, defaults, ParamValue, Scene};
 use lumen_core::spec::{Entity, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
 use std::sync::{Arc, Mutex};
 
+#[macro_use]
+mod i18n;
 mod landscape;
 mod map;
 use lumen_sim::report::Grade;
@@ -265,8 +267,8 @@ impl Viewer {
 
     fn save_session(&mut self) {
         let msg = match std::fs::write(&self.save_path, self.current_spec().to_ron()) {
-            Ok(()) => format!("Saved {}", self.save_path.display()),
-            Err(e) => format!("Could not save {}: {e}", self.save_path.display()),
+            Ok(()) => tr!("saved", path = self.save_path.display()),
+            Err(e) => tr!("save-failed", path = self.save_path.display(), error = e),
         };
         *self.status.lock().expect("status lock") = msg;
     }
@@ -279,8 +281,8 @@ impl Viewer {
         let (rect, ppp, status) = (self.view_rect, ctx.pixels_per_point(), self.status.clone());
         ctx.request_screenshot(move |image| {
             let msg = match write_png(&path, &image.region(&rect, Some(ppp))) {
-                Ok(()) => format!("Screenshot saved: {}", path.display()),
-                Err(e) => format!("Screenshot failed: {e}"),
+                Ok(()) => tr!("screenshot-saved", path = path.display()),
+                Err(e) => tr!("screenshot-failed", error = e),
             };
             *status.lock().expect("status lock") = msg;
         });
@@ -462,7 +464,7 @@ impl Viewer {
                 let font = egui::FontId::proportional(14.0);
                 if let Some((at, _)) = self.camera.project(-inc * 2.0, rect) { painter.text(at, egui::Align2::RIGHT_CENTER, format!("θ1 = {angle_deg:.0}°  (n = {n1:.2})"), font.clone(), Color32::WHITE); }
                 if let Some((at, _)) = self.camera.project(out.0 * 2.0, rect) {
-                    let t = if out.1 { "total internal reflection".to_string() } else { format!("θ2 = {:.1}°  (n = {n2:.2})", (-out.0.y).acos().to_degrees()) };
+                    let t = if out.1 { tr!("total-internal-reflection") } else { format!("θ2 = {:.1}°  (n = {n2:.2})", (-out.0.y).acos().to_degrees()) };
                     painter.text(at, egui::Align2::LEFT_CENTER, t, font, Color32::WHITE);
                 }
             }
@@ -606,19 +608,19 @@ impl Viewer {
 
     fn panel(&mut self, ui: &mut egui::Ui) {
         ui.heading(&self.spec.title);
-        if !self.spec.steps.is_empty() { ui.checkbox(&mut self.guided, "Guided steps (off = free explore)"); }
+        if !self.spec.steps.is_empty() { ui.checkbox(&mut self.guided, tr!("guided-steps")); }
         if self.guided && !self.spec.steps.is_empty() {
             let n = self.spec.steps.len();
-            ui.label(egui::RichText::new(format!("Step {} of {n}", self.step + 1)).small());
+            ui.label(egui::RichText::new(tr!("step-of", k = self.step + 1, n = n)).small());
             ui.label(&self.spec.steps[self.step].text);
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.step > 0, egui::Button::new("Previous")).clicked() { self.go_to_step(self.step - 1); }
-                if ui.add_enabled(self.step + 1 < n, egui::Button::new("Next")).clicked() { self.go_to_step(self.step + 1); }
+                if ui.add_enabled(self.step > 0, egui::Button::new(tr!("previous"))).clicked() { self.go_to_step(self.step - 1); }
+                if ui.add_enabled(self.step + 1 < n, egui::Button::new(tr!("next"))).clicked() { self.go_to_step(self.step + 1); }
             });
         }
         if !self.spec.params.is_empty() {
             ui.separator();
-            ui.heading("Parameters");
+            ui.heading(tr!("parameters"));
             let mut changed = false;
             for (k, p) in self.spec.params.clone().into_iter().enumerate() {
                 let focused = k == self.focused_param && matches!(p, Param::Slider { .. });
@@ -630,7 +632,7 @@ impl Viewer {
                         ui.horizontal(|ui| {
                             changed |= ui.add(slider).changed();
                             trust_badge(ui, self.spec.labels.get(name));
-                            if focused { ui.label(egui::RichText::new("[ ]").small().weak()).on_hover_text("Keys [ and ] change this; P picks another"); }
+                            if focused { ui.label(egui::RichText::new("[ ]").small().weak()).on_hover_text(tr!("param-keys-hint")); }
                         });
                     }
                     (Param::Toggle { name, .. }, ParamValue::Switch(on)) => { ui.horizontal(|ui| { changed |= ui.checkbox(on, name.as_str()).changed(); trust_badge(ui, self.spec.labels.get(name)); }); }
@@ -641,46 +643,46 @@ impl Viewer {
         }
         if !self.map.nodes.is_empty() {
             ui.separator();
-            ui.heading("Selected idea");
+            ui.heading(tr!("selected-idea"));
             match self.selected_node {
-                None => { ui.label("Click a node to see where it came from."); }
+                None => { ui.label(tr!("click-a-node")); }
                 Some(i) => {
                     let n = &self.map.nodes[i];
                     ui.label(egui::RichText::new(&n.label).strong());
                     ui.label(egui::RichText::new(&n.kind).small());
-                    ui.label(egui::RichText::new("Why?").strong());
+                    ui.label(egui::RichText::new(tr!("why")).strong());
                     for line in why_lines(self.spec.labels.get(&n.id)) { ui.label(line); }
                 }
             }
         }
         if !self.scene.waves.is_empty() {
             ui.separator();
-            ui.heading("Waves");
+            ui.heading(tr!("waves"));
             ui.horizontal(|ui| {
-                if ui.button(if self.paused { "Run" } else { "Pause" }).clicked() { self.paused = !self.paused; }
-                if ui.button("Reset").clicked() { self.reset(); }
+                if ui.button(if self.paused { tr!("run") } else { tr!("pause") }).clicked() { self.paused = !self.paused; }
+                if ui.button(tr!("reset")).clicked() { self.reset(); }
             });
             for w in &self.scene.waves { ui.label(wave_readout(&w.setup)); }
-            let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
-            ui.label(format!("Physics grade: {grade}"));
+            let grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") };
+            ui.label(tr!("physics-grade", grade = grade));
         }
         if let Some(l) = &self.landscape {
             ui.separator();
-            ui.heading(if l.surface { "Surface" } else { "Data landscape" });
+            ui.heading(if l.surface { tr!("surface") } else { tr!("data-landscape") });
             ui.label(&l.summary);
-            ui.label(egui::RichText::new("Hover a point to see its values.").small().weak());
+            ui.label(egui::RichText::new(tr!("hover-point")).small().weak());
         }
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.button("Screenshot (PNG)").on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
-            if ui.button("Save session").on_hover_text(format!("Writes {} with your parameter values and switches", self.save_path.display())).clicked() { self.save_session(); }
+            if ui.button(tr!("screenshot")).on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
+            if ui.button(tr!("save-session")).on_hover_text(tr!("save-session-hint", path = self.save_path.display())).clicked() { self.save_session(); }
         });
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
-        egui::CollapsingHeader::new("Display").show(ui, |ui| {
-            ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text("text size"));
-            ui.checkbox(&mut self.high_contrast, "High contrast");
-            ui.checkbox(&mut self.reduced_motion, "Reduced motion (start paused)");
+        egui::CollapsingHeader::new(tr!("display")).show(ui, |ui| {
+            ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text(tr!("text-size")));
+            ui.checkbox(&mut self.high_contrast, tr!("high-contrast"));
+            ui.checkbox(&mut self.reduced_motion, tr!("reduced-motion"));
         });
         if !self.objects.is_empty() || !self.scene.waves.is_empty() || !self.scene.particles.is_empty() {
             // Always laid out (disabled until there is history) so the panel doesn't jump when it appears.
@@ -688,36 +690,36 @@ impl Viewer {
             let last = self.history.len().max(1) - 1;
             let mut k = last;
             let span = self.history.back().zip(self.history.front()).map_or(0.0, |(b, f)| b.time - f.time);
-            let slider = egui::Slider::new(&mut k, 0..=last.max(1)).show_value(false).text(format!("timeline: t = {:.2} s (last {span:.1} s kept)", self.sim_time));
+            let slider = egui::Slider::new(&mut k, 0..=last.max(1)).show_value(false).text(tr!("timeline", t = format!("{:.2}", self.sim_time), span = format!("{span:.1}")));
             if ui.add_enabled(self.history.len() > 1, slider).changed() { self.paused = true; self.rewind(k.min(last)); }
         }
         if self.objects.is_empty() { return; } // nothing more to show (a Concept Map or a wave demo)
         ui.separator();
-        ui.heading("Simulation");
+        ui.heading(tr!("simulation"));
         ui.horizontal(|ui| {
-            if ui.button(if self.paused { "Run" } else { "Pause" }).clicked() { self.paused = !self.paused; }
-            if ui.button("Step").clicked() { let dt = self.scene.world.fixed_dt; self.scene.step(dt); self.sim_time += dt; self.alpha = 1.0; self.record(); }
-            if ui.button("Reset").clicked() { self.reset(); }
+            if ui.button(if self.paused { tr!("run") } else { tr!("pause") }).clicked() { self.paused = !self.paused; }
+            if ui.button(tr!("step")).clicked() { let dt = self.scene.world.fixed_dt; self.scene.step(dt); self.sim_time += dt; self.alpha = 1.0; self.record(); }
+            if ui.button(tr!("reset")).clicked() { self.reset(); }
         });
         ui.horizontal(|ui| {
-            if ui.button("+ Ball").clicked() {
+            if ui.button(tr!("add-ball")).clicked() {
                 let mut b = RigidBody::with_shape(at(0.0, 6.0, 0.0), 1.0, Shape::Sphere { radius: 0.35 });
                 b.restitution = 0.5;
                 let n = self.objects.len();
-                self.selected = Some(self.add(b, &format!("Ball {n}"), Color32::from_rgb(200, 90, 200)));
+                self.selected = Some(self.add(b, &tr!("ball-name", n = n), Color32::from_rgb(200, 90, 200)));
             }
-            if ui.button("+ Crate").clicked() {
+            if ui.button(tr!("add-crate")).clicked() {
                 let b = RigidBody::with_shape(at(0.0, 6.0, 0.0), 1.0, Shape::Cuboid { half_extents: Vec3::new(0.4, 0.4, 0.4) });
                 let n = self.objects.len();
-                self.selected = Some(self.add(b, &format!("Crate {n}"), Color32::from_rgb(170, 120, 70)));
+                self.selected = Some(self.add(b, &tr!("crate-name", n = n), Color32::from_rgb(170, 120, 70)));
             }
         });
-        let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
+        let grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") };
         let solver = match &self.scene.solver { SolverChoice::Native => "native".to_string(), SolverChoice::Rapier => "rapier".to_string(), SolverChoice::Backend(b) => b.clone() };
-        ui.label(format!("Physics grade: {grade} · solver: {solver}"));
+        ui.label(tr!("physics-grade-solver", grade = grade, solver = solver));
         let rule_labels: Vec<(&String, &Label)> = self.spec.labels.iter().filter(|(k, _)| self.spec.rules.iter().any(|r| r.kind() == k.as_str())).collect();
         if !rule_labels.is_empty() {
-            ui.label(egui::RichText::new("Where the numbers come from").strong());
+            ui.label(egui::RichText::new(tr!("numbers-source")).strong());
             for (k, l) in rule_labels {
                 let first = why_lines(Some(l));
                 ui.label(format!("{k}: {}", first.join(" ")));
@@ -725,46 +727,46 @@ impl Viewer {
         }
         ui.separator();
 
-        ui.heading("World switches");
+        ui.heading(tr!("world-switches"));
         let s = &mut self.scene.world.settings;
-        ui.checkbox(&mut s.gravity, "Gravity");
-        ui.checkbox(&mut s.drag, "Air drag");
-        ui.checkbox(&mut s.damping, "Damping");
-        ui.checkbox(&mut s.collisions, "Collisions");
-        ui.checkbox(&mut s.electromagnetism, "Electromagnetism");
+        ui.checkbox(&mut s.gravity, tr!("sw-gravity"));
+        ui.checkbox(&mut s.drag, tr!("sw-drag"));
+        ui.checkbox(&mut s.damping, tr!("sw-damping"));
+        ui.checkbox(&mut s.collisions, tr!("sw-collisions"));
+        ui.checkbox(&mut s.electromagnetism, tr!("sw-em"));
         if !self.gravity_is_a_param() { // otherwise the Parameters slider owns gravity
             let mut g = -self.scene.world.gravity.y;
-            ui.add(egui::Slider::new(&mut g, 0.0..=25.0).text("gravity m/s²"));
+            ui.add(egui::Slider::new(&mut g, 0.0..=25.0).text(tr!("gravity-slider")));
             self.scene.world.gravity.y = -g;
         }
-        ui.add(egui::Slider::new(&mut self.scene.world.magnetic_field.y, -20.0..=20.0).text("magnetic field By (T)"));
-        ui.add(egui::Slider::new(&mut self.scene.world.electric_field.x, -50.0..=50.0).text("electric field Ex (V/m)"));
+        ui.add(egui::Slider::new(&mut self.scene.world.magnetic_field.y, -20.0..=20.0).text(tr!("magnetic-slider")));
+        ui.add(egui::Slider::new(&mut self.scene.world.electric_field.x, -50.0..=50.0).text(tr!("electric-slider")));
         ui.separator();
 
-        ui.heading("Selected object");
-        let Some(i) = self.selected else { ui.label("Click an object to select it."); return; };
+        ui.heading(tr!("selected-object"));
+        let Some(i) = self.selected else { ui.label(tr!("click-an-object")); return; };
         ui.label(egui::RichText::new(&self.objects[i].name).strong());
         let b = self.scene.world.body_mut(self.objects[i].handle);
         let st = &mut b.settings;
-        ui.checkbox(&mut st.simulate, "Simulate (off = frozen)");
-        ui.checkbox(&mut st.gravity, "Gravity");
-        ui.checkbox(&mut st.drag, "Air drag");
-        ui.checkbox(&mut st.damping, "Damping");
-        ui.checkbox(&mut st.rotation, "Rotation");
-        ui.checkbox(&mut st.gyroscopic, "Gyroscopic torque");
-        ui.checkbox(&mut st.external_forces, "External forces (throws)");
-        ui.checkbox(&mut st.collisions, "Collisions");
-        ui.checkbox(&mut st.electromagnetism, "Electromagnetism");
-        ui.add(egui::Slider::new(&mut b.restitution, 0.0..=1.0).text("bounciness"));
-        ui.add(egui::Slider::new(&mut b.friction, 0.0..=1.5).text("friction"));
-        ui.add(egui::Slider::new(&mut b.charge, -5.0..=5.0).text("charge (C)"));
-        ui.add(egui::Slider::new(&mut b.linear_damping, 0.0..=5.0).text("linear damping"));
+        ui.checkbox(&mut st.simulate, tr!("sw-simulate"));
+        ui.checkbox(&mut st.gravity, tr!("sw-gravity"));
+        ui.checkbox(&mut st.drag, tr!("sw-drag"));
+        ui.checkbox(&mut st.damping, tr!("sw-damping"));
+        ui.checkbox(&mut st.rotation, tr!("sw-rotation"));
+        ui.checkbox(&mut st.gyroscopic, tr!("sw-gyroscopic"));
+        ui.checkbox(&mut st.external_forces, tr!("sw-external"));
+        ui.checkbox(&mut st.collisions, tr!("sw-collisions"));
+        ui.checkbox(&mut st.electromagnetism, tr!("sw-em"));
+        ui.add(egui::Slider::new(&mut b.restitution, 0.0..=1.0).text(tr!("bounciness")));
+        ui.add(egui::Slider::new(&mut b.friction, 0.0..=1.5).text(tr!("friction")));
+        ui.add(egui::Slider::new(&mut b.charge, -5.0..=5.0).text(tr!("charge")));
+        ui.add(egui::Slider::new(&mut b.linear_damping, 0.0..=5.0).text(tr!("linear-damping")));
         let (p, v) = (b.transform.position, b.linear_velocity);
-        ui.label(format!("mass {:.2} kg", b.mass()));
-        ui.label(format!("position ({:.2}, {:.2}, {:.2}) m", p.x, p.y, p.z));
-        ui.label(format!("speed {:.2} m/s", v.length()));
+        ui.label(tr!("mass-readout", kg = format!("{:.2}", b.mass())));
+        ui.label(tr!("position-readout", x = format!("{:.2}", p.x), y = format!("{:.2}", p.y), z = format!("{:.2}", p.z)));
+        ui.label(tr!("speed-readout", v = format!("{:.2}", v.length())));
         let name = self.objects[i].name.clone();
-        ui.label(egui::RichText::new("Why?").strong());
+        ui.label(egui::RichText::new(tr!("why")).strong());
         for line in why_lines(self.spec.labels.get(&name)) { ui.label(line); }
     }
 }
@@ -772,14 +774,14 @@ impl Viewer {
 /// The numbers a learner should see for a wave setup.
 fn wave_readout(setup: &WaveSetup) -> String {
     match *setup {
-        WaveSetup::String { length, mode, speed } => format!("Mode {mode:.0}: wavelength 2L/n = {:.3} m, frequency n·c/(2L) = {:.3} Hz, {:.0} node(s) between the ends",
-            2.0 * length / mode, mode * speed / (2.0 * length), mode - 1.0),
-        WaveSetup::TwoSource { wavelength, separation, screen } => format!("Fringe spacing λL/d = {:.3} mm (λ = {:.0} nm, d = {:.3} mm, L = {screen:.2} m)",
-            wavelength * screen / separation * 1e3, wavelength * 1e9, separation * 1e3),
+        WaveSetup::String { length, mode, speed } => tr!("wave-string", mode = format!("{mode:.0}"), lambda = format!("{:.3}", 2.0 * length / mode),
+            f = format!("{:.3}", mode * speed / (2.0 * length)), nodes = format!("{:.0}", mode - 1.0)),
+        WaveSetup::TwoSource { wavelength, separation, screen } => tr!("wave-fringes", spacing = format!("{:.3}", wavelength * screen / separation * 1e3),
+            lambda = format!("{:.0}", wavelength * 1e9), d = format!("{:.3}", separation * 1e3), screen = format!("{screen:.2}")),
         WaveSetup::Refraction { n1, n2, angle_deg } => {
             let s = n1 / n2 * angle_deg.to_radians().sin();
-            if s > 1.0 { format!("θ1 = {angle_deg:.0}° is past the critical angle {:.1}°: total internal reflection", (n2 / n1).asin().to_degrees()) }
-            else { format!("Snell: {n1:.2} sin {angle_deg:.0}° = {n2:.2} sin θ2, so θ2 = {:.1}°", s.asin().to_degrees()) }
+            if s > 1.0 { tr!("wave-tir", angle = format!("{angle_deg:.0}"), critical = format!("{:.1}", (n2 / n1).asin().to_degrees())) }
+            else { tr!("wave-snell", n1 = format!("{n1:.2}"), angle = format!("{angle_deg:.0}"), n2 = format!("{n2:.2}"), out = format!("{:.1}", s.asin().to_degrees())) }
         }
     }
 }
@@ -863,8 +865,8 @@ fn rotation_from_y(d: Vec3) -> Quat {
     Quat::from_axis_angle(axis, c.clamp(-1.0, 1.0).acos())
 }
 
-fn trust_name(t: Trust) -> &'static str {
-    match t { Trust::Sourced => "Sourced", Trust::Template => "Template", Trust::Assumed => "Assumed", Trust::AiGenerated => "AI-generated, verify" }
+fn trust_name(t: Trust) -> String {
+    match t { Trust::Sourced => tr!("trust-sourced"), Trust::Template => tr!("trust-template"), Trust::Assumed => tr!("trust-assumed"), Trust::AiGenerated => tr!("trust-ai") }
 }
 
 fn trust_badge(ui: &mut egui::Ui, label: Option<&Label>) {
@@ -877,11 +879,11 @@ fn trust_badge(ui: &mut egui::Ui, label: Option<&Label>) {
 /// Where in the document a passage is.
 fn locator_text(l: &Locator) -> String {
     match l {
-        Locator::Heading { path, line } => if path.is_empty() { format!("line {line}") } else { format!("line {line} ({})", path.join(" › ")) },
-        Locator::Page { n, .. } => format!("page {n}"),
-        Locator::Line { file, line } => format!("{file}, line {line}"),
-        Locator::Cell { idx, line } => format!("cell {idx}, line {line}"),
-        Locator::Row { row, col } => if col.is_empty() { format!("row {row}") } else { format!("row {row}, column {col}") },
+        Locator::Heading { path, line } => if path.is_empty() { tr!("loc-line", line = line) } else { tr!("loc-line-path", line = line, path = path.join(" › ")) },
+        Locator::Page { n, .. } => tr!("loc-page", n = n),
+        Locator::Line { file, line } => tr!("loc-file-line", file = file, line = line),
+        Locator::Cell { idx, line } => tr!("loc-cell", idx = idx, line = line),
+        Locator::Row { row, col } => if col.is_empty() { tr!("loc-row", row = row) } else { tr!("loc-row-col", row = row, col = col) },
         Locator::Dom { path } => path.clone(),
         Locator::Pointer { json_pointer } => json_pointer.clone(),
     }
@@ -889,13 +891,13 @@ fn locator_text(l: &Locator) -> String {
 
 /// "Why?" for an element (PRD US6, offline retrieval): its trust label and the source passages behind it.
 fn why_lines(label: Option<&Label>) -> Vec<String> {
-    let Some(l) = label else { return vec!["No source recorded for this element.".into()] };
-    let mut out = vec![trust_name(l.trust).to_string()];
+    let Some(l) = label else { return vec![tr!("why-none")] };
+    let mut out = vec![trust_name(l.trust)];
     if l.provenance.is_empty() {
         out.push(match l.trust {
-            Trust::Template => "A default from the template, not from the document.".into(),
-            Trust::Assumed => "Assumed by the generator; the document does not state it.".into(),
-            _ => "No passage recorded.".into(),
+            Trust::Template => tr!("why-template"),
+            Trust::Assumed => tr!("why-assumed"),
+            _ => tr!("why-no-passage"),
         });
     }
     for p in &l.provenance {
@@ -941,8 +943,8 @@ impl eframe::App for Viewer {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 self.panel(ui);
                 ui.separator();
-                ui.label("Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom\nClick: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter");
-                ui.label(egui::RichText::new("Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · N/B step · +/- zoom · Esc deselect").small().weak());
+                ui.label(tr!("help-mouse"));
+                ui.label(egui::RichText::new(tr!("help-keys")).small().weak());
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
