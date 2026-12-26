@@ -1,0 +1,12 @@
+* RC low-pass driven by a pulse (lumen-sim validation)
+V1 1 0 PULSE(0 1 0.1m 1u 1u 2m 4m)
+R1 1 2 1k
+C1 2 0 1u
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9
+.tran 10u 8m 0 0.5u
+.control
+run
+linearize v(2)
+wrdata rc_pulse.txt v(2)
+.endc
+.end

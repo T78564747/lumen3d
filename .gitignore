@@ -1,0 +1,5 @@
+# Build output
+/target/
+# ReactPhysics3D source kept for study; re-clone from github.com/DanielChappuis/reactphysics3d (commit 7000610)
+/reference/
+.DS_Store

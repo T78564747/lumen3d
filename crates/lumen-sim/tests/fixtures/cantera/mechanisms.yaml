@@ -1,0 +1,44 @@
+# Mass-action test mechanisms for lumen-sim's Cantera validation (constant volume, isothermal).
+# All rates are irreversible Arrhenius with b = 0 and Ea = 0, i.e. constant k (m^3, kmol, s).
+units: {length: m, quantity: kmol, activation-energy: J/kmol}
+
+elements:
+- {symbol: X, atomic-weight: 1.0}
+- {symbol: Y, atomic-weight: 1.0}
+
+species:
+- {name: A, composition: {X: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: B, composition: {X: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: C, composition: {X: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: P, composition: {X: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: Q, composition: {Y: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: R, composition: {X: 1, Y: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: S, composition: {X: 1, Y: 1}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+- {name: T, composition: {X: 2, Y: 2}, thermo: {model: constant-cp, T0: 300 K, h0: 0, s0: 0, cp0: 29100}}
+
+phases:
+- name: robertson
+  thermo: ideal-gas
+  elements: [X]
+  species: [A, B, C]
+  kinetics: gas
+  reactions: [robertson-reactions]
+  state: {T: 300 K, P: 1 atm}
+- name: network
+  thermo: ideal-gas
+  elements: [X, Y]
+  species: [P, Q, R, S, T]
+  kinetics: gas
+  reactions: [network-reactions]
+  state: {T: 300 K, P: 1 atm}
+
+robertson-reactions:
+- {equation: A => B, rate-constant: {A: 0.04, b: 0, Ea: 0}}
+- {equation: B + C => A + C, rate-constant: {A: 1.0e4, b: 0, Ea: 0}}
+- {equation: 2 B => B + C, rate-constant: {A: 3.0e7, b: 0, Ea: 0}}
+
+network-reactions:
+- {equation: P + Q => R, rate-constant: {A: 2.0, b: 0, Ea: 0}}
+- {equation: R => P + Q, rate-constant: {A: 0.5, b: 0, Ea: 0}}
+- {equation: R => S, rate-constant: {A: 0.3, b: 0, Ea: 0}}
+- {equation: 2 S => T, rate-constant: {A: 1.5, b: 0, Ea: 0}}
