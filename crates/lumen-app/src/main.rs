@@ -75,7 +75,7 @@ fn main() -> eframe::Result {
         let source = spec.source.first().map(|p| p.doc.clone()).unwrap_or_default();
         let mut v = Viewer::new(spec, gpu);
         v.save_path = save_path;
-        if let Some(t) = &table && let Err(e) = v.set_table(&source, &t.columns, &t.rows) { eprintln!("lumen-app: {e}"); }
+        if let Some(t) = &table && let Err(e) = v.set_table(&source, &t.columns, &t.rows, t.header_line) { eprintln!("lumen-app: {e}"); }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
         Ok(Box::new(v))

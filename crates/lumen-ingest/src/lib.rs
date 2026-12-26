@@ -21,6 +21,8 @@ pub struct Table {
     pub node_id: String,
     pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
+    /// 1-based line of the header in the source, so row k sits on line `header_line + k`.
+    pub header_line: u64,
 }
 
 #[derive(Clone, Debug, PartialEq)]

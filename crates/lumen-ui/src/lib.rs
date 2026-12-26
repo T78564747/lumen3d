@@ -117,8 +117,8 @@ impl Viewer {
     }
 
     /// Give a `Surface(source: Dataset(..))` its table (the Spec references the file; the app reads it).
-    pub fn set_table(&mut self, source: &str, columns: &[String], rows: &[Vec<String>]) -> Result<(), String> {
-        self.landscape = Some(landscape::from_table(source, columns, rows)?);
+    pub fn set_table(&mut self, source: &str, columns: &[String], rows: &[Vec<String>], header_line: u64) -> Result<(), String> {
+        self.landscape = Some(landscape::from_table(source, columns, rows, header_line)?);
         Ok(())
     }
 
@@ -1285,7 +1285,7 @@ mod wave_view_tests {
         let mut v = Viewer::new(spec, false);
         let cols: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
         let rows: Vec<Vec<String>> = [["1", "2", "3"], ["4", "5", "6"]].iter().map(|r| r.iter().map(|s| s.to_string()).collect()).collect();
-        v.set_table("m.csv", &cols, &rows).unwrap();
+        v.set_table("m.csv", &cols, &rows, 1).unwrap();
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
         let target = v.landscape.as_ref().unwrap().points[1].pos;
         let (at, _) = v.camera.project(target, rect).unwrap();

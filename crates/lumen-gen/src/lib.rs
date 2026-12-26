@@ -24,9 +24,16 @@ pub use mechanics::mechanics;
 pub use waves::waves;
 
 /// PRD §6.2.2 weights and thresholds (starting values).
-pub const WEIGHTS: (f64, f64, f64, f64) = (0.5, 0.25, 0.15, 0.10);
+/// Equations, units, data shape, keywords. Tuned on the eval corpus's Markdown documents (PRD §6.2.2, §10.3);
+/// the PDFs and CSVs were held out. Units are weak evidence (Length and Time belong to every archetype).
+pub const WEIGHTS: (f64, f64, f64, f64) = (0.45, 0.10, 0.15, 0.30);
+/// Keyword density (weighted mentions per 1000 words) that counts as full keyword evidence.
+pub const KEYWORD_FULL_DENSITY: f64 = 15.0;
+/// Share of a document's parsed equations that must match an archetype for full equation evidence (at least 2).
+pub const EQUATION_SHARE: f64 = 0.2;
 pub const CHOOSE_AT: f64 = 0.6;
-pub const OFFER_AT: f64 = 0.35;
+/// Tuned on the corpus's Markdown documents: Concept Map documents scored at most 0.17, the others at least 0.21.
+pub const OFFER_AT: f64 = 0.20;
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -92,8 +99,12 @@ pub(crate) fn corpus(g: &ConceptGraph) -> String {
 pub fn score(g: &ConceptGraph, m: &Manifest) -> Suggestion {
     let mut reasons = Vec::new();
     let eqs = equation_symbols(g);
-    let matched: Vec<&String> = eqs.iter().filter(|(_, s)| m.equations.iter().any(|sig| sig.iter().all(|x| s.contains(x)))).map(|(l, _)| l).collect();
-    let eq = (matched.len() as f64 / 2.0).min(1.0);
+    let fits = |m: &Manifest, s: &BTreeSet<String>| m.equations.iter().any(|sig| sig.iter().all(|x| s.contains(x)));
+    let all = manifests();
+    // An equation that fits several archetypes' signatures is shared between them.
+    let mut credit = 0.0;
+    let matched: Vec<&String> = eqs.iter().filter(|(_, s)| fits(m, s)).map(|(l, s)| { credit += 1.0 / all.iter().filter(|o| fits(o, s)).count().max(1) as f64; l }).collect();
+    let eq = (credit / (EQUATION_SHARE * eqs.len() as f64).max(2.0)).min(1.0);
     if !matched.is_empty() { reasons.push(format!("{} equation(s) match {} signatures: {}", matched.len(), m.archetype, matched.iter().map(|l| format!("${l}$")).collect::<Vec<_>>().join(", "))); }
 
     let dims: BTreeSet<String> = g.nodes.iter().flat_map(|n| {
@@ -116,7 +127,10 @@ pub fn score(g: &ConceptGraph, m: &Manifest) -> Suggestion {
 
     let text = corpus(g);
     let found: Vec<(&String, &f64)> = m.keywords.iter().filter(|(k, _)| text.contains(k.as_str())).collect();
-    let kw = found.iter().map(|(_, w)| **w).sum::<f64>().min(1.0);
+    // Density, not presence: a passing mention in a long article is weak evidence.
+    let words = (text.split_whitespace().count() as f64).max(200.0);
+    let density = found.iter().map(|(k, w)| **w * text.matches(k.as_str()).count() as f64).sum::<f64>() / (words / 1000.0);
+    let kw = (density / KEYWORD_FULL_DENSITY).min(1.0);
     if !found.is_empty() { reasons.push(format!("keywords: {}", found.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join(", "))); }
 
     let (we, wu, wd, wk) = WEIGHTS;

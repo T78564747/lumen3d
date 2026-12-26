@@ -73,6 +73,19 @@ impl Builder {
 
     /// Returns the variable id when the math is a plain assignment `symbol = number`.
     fn math(&mut self, latex: &str, line: u32, display: bool) -> Option<String> {
+        // Multi-line blocks (align, cases, gathered): one equation per line; a line that starts with a relation
+        // (`&= ...`) continues the previous line's left side.
+        if latex.contains("\\\\") {
+            let body = strip_environments(latex);
+            let mut lhs = String::new();
+            for part in body.split("\\\\").map(|p| p.replace('&', "")).map(|p| p.trim().to_string()).filter(|p| !p.is_empty()) {
+                let starts_with_relation = part.starts_with(['=', '<', '>']) || ["\\approx", "\\le", "\\ge", "\\equiv"].iter().any(|r| part.starts_with(r));
+                let full = if starts_with_relation && !lhs.is_empty() { format!("{lhs} {part}") } else { part.clone() };
+                if !starts_with_relation && let Some(i) = part.find('=') { lhs = part[..i].trim().to_string(); }
+                self.math(&full, line, true);
+            }
+            return None;
+        }
         let parsed = expr::parse(latex);
         if let Ok(eq) = &parsed && let (Expr::Var(sym), Some(Expr::Num(v))) = (&eq.lhs, &eq.rhs) {
             let id = self.variable(sym, line, latex);
@@ -207,7 +220,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
                 let label = format!("Table ({})", header.join(", "));
                 let id = b.add(NodeKind::Dataset, "d", &label, tline, &header.join(" | "), 0.95);
                 b.node_mut(&id).dataset = Some(DatasetInfo { columns, rows: rows.len() as u64 });
-                b.tables.push(Table { node_id: id, columns: header, rows });
+                b.tables.push(Table { node_id: id, columns: header, rows, header_line: tline as u64 + 1 }); // after the |---| line
             }
             _ => {}
         }
@@ -216,6 +229,19 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
     if graph.nodes.is_empty() { b.warnings.push("no headings, equations, tables or figures found".into()); }
     debug_assert!(graph.check().is_empty(), "{:?}", graph.check());
     Ok(Ingested { graph, tables: b.tables, warnings: b.warnings })
+}
+
+/// Remove `\begin{..}` / `\end{..}` wrappers (and an `{align}`-style argument) from a maths block.
+fn strip_environments(latex: &str) -> String {
+    let mut out = String::new();
+    let mut rest = latex;
+    while let Some(i) = rest.find("\\begin{").or_else(|| rest.find("\\end{")) {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        rest = rest.find('}').map_or("", |j| &rest[j + 1..]);
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
@@ -291,8 +317,16 @@ Take $g = 9.81$ m/s^2 and $v_0 = 12$ m/s.
     }
 
     #[test]
+    fn align_blocks_become_one_equation_per_line() {
+        let out = ingest_markdown("x.md", "# A\n\n$$\n\\begin{align}\np &= p_1 + p_2 \\\\\n  &= m_1 v_1 + m_2 v_2.\n\\end{align}\n$$\n").unwrap();
+        let eqs: Vec<_> = out.graph.of_kind(NodeKind::Equation).filter_map(|n| n.equation.as_ref()?.ast.clone()).collect();
+        assert_eq!(eqs.len(), 2, "{:?}", out.graph.of_kind(NodeKind::Equation).map(|n| &n.label).collect::<Vec<_>>());
+        assert!(eqs[1].variables().contains("p") && eqs[1].variables().contains("m_1"), "the continuation keeps p: {:?}", eqs[1]);
+    }
+
+    #[test]
     fn unparsed_equations_are_kept_with_a_warning() {
-        let out = ingest_markdown("x.md", "# A\n\n$$E = \\int_0^1 f(x) dx$$\n").unwrap();
+        let out = ingest_markdown("x.md", "# A\n\n$$M = \\mathscr{R} x$$\n").unwrap();
         let eq = out.graph.of_kind(NodeKind::Equation).next().unwrap();
         assert!(eq.equation.as_ref().unwrap().ast.is_none());
         assert!(eq.confidence < 0.9);

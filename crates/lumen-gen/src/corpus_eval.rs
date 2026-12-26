@@ -112,3 +112,28 @@ fn corpus_eval() {
     println!("{report}");
     if std::env::var("LUMEN_WRITE_EVAL").is_ok_and(|v| v == "1") { std::fs::write(root.join("eval-report.md"), &report).expect("write report"); }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn corpus_parse_failures() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/docs");
+    let mut counts: BTreeMap<String, (usize, String)> = BTreeMap::new();
+    let (mut total, mut parsed) = (0, 0);
+    for f in std::fs::read_dir(&root).unwrap().flatten() {
+        let p = f.path();
+        if !matches!(p.extension().and_then(|e| e.to_str()), Some("md") | Some("pdf")) { continue; }
+        let Ok(ing) = lumen_ingest::ingest_path(&p) else { continue };
+        for n in ing.graph.of_kind(NodeKind::Equation) {
+            let Some(info) = &n.equation else { continue };
+            total += 1;
+            match lumen_core::expr::parse(&info.latex) {
+                Ok(_) => parsed += 1,
+                Err(e) => { let key: String = e.message.chars().take(60).collect(); let c = counts.entry(key).or_insert((0, String::new())); c.0 += 1; if c.1.is_empty() { c.1 = format!("{}: {}", p.file_name().unwrap().to_string_lossy(), info.latex.chars().take(90).collect::<String>()); } }
+            }
+        }
+    }
+    println!("equations: {total}, parsed: {parsed}");
+    let mut v: Vec<_> = counts.into_iter().collect();
+    v.sort_by_key(|e| std::cmp::Reverse(e.1.0));
+    for (msg, (n, ex)) in v.iter().take(40) { println!("{n:5}  {msg}   e.g. {ex}"); }
+}

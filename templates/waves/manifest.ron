@@ -3,7 +3,7 @@ Manifest(
   archetype: "waves",
   title: "Waves & optics",
   equations: [
-    ["v", "f", "lambda"], ["lambda", "L", "d"], ["omega", "k"], ["A", "sin", "k", "x"], ["A", "cos", "k", "x"], ["n", "sin", "theta"], ["d", "sin", "theta", "lambda"],
+    ["v", "f", "lambda"], ["lambda", "L", "d"], ["k", "x", "omega", "t"], ["v", "T", "mu"], ["lambda", "L", "n"], ["n", "c", "v"], ["A", "sin", "k", "x"], ["A", "cos", "k", "x"], ["n", "sin", "theta"], ["d", "sin", "theta", "lambda"],
   ],
   units: [Length, Time, Speed, Angle],
   keywords: {

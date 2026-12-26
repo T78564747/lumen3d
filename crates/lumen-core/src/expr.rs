@@ -1,10 +1,15 @@
 //! Equations from documents: a parser for a LaTeX subset into an expression tree, and an evaluator
 //! (PRD §8.2 "own expression parser"; Concept Graph `equation.ast`, PRD §8.5).
 //!
-//! Supported: numbers, identifiers with subscripts (`v_0`, `E_{k}`), Greek letters (`\omega`), `+ - * /`,
-//! `\cdot`, `\times`, `^`, implicit multiplication (`m a`, `2\pi r`), parentheses and braces, `\left( \right)`,
-//! `\frac{a}{b}`, `\sqrt{x}`, `\sin \cos \tan \exp \ln \log`, `\pi`, and one `=` (an equation).
-//! Limits: `f(x)` reads as `f * x` (no user functions); no sums, integrals, derivatives or matrices.
+//! Supported: numbers, identifiers with subscripts (`v_0`, `E_{k}`), Greek letters (`\omega`, `\ell`), `+ - * /`,
+//! `\cdot`, `\times`, `\pm`, `^` (also `^\circ` degrees), implicit multiplication (`m a`, `2\pi r`), parentheses,
+//! brackets and braces, `\left( \right)`, `|x|`, `\frac`/`\tfrac`/`\dfrac`, `{a \over b}`, `\sqrt{x}`, functions
+//! (`\sin^2 x` too), accents and font commands (`\mathbf{v}`, `\dot x`, `\hat x`: the letter is kept), `n!`, and
+//! chains of relations (`a = b = c`; `\approx`, `:=`, `\le` and the like count as relations).
+//! Sums, products, integrals and limits parse (their bounds are skipped) but do not evaluate.
+//! Before parsing, `normalize` maps Unicode maths (𝑑, θ, −, ±, ², ˙x) to LaTeX and drops trailing punctuation
+//! and equation numbers, as found in PDFs and wiki text.
+//! Limits: `f(x)` reads as `f * x` (no user functions); no derivatives or matrices.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -24,19 +29,128 @@ pub enum Expr {
     Func(String, Box<Expr>),
 }
 
-/// `lhs = rhs`, or just an expression when the source has no `=`.
+/// `lhs = rhs`, or just an expression when the source has no `=`; `also` holds further parts of a chain
+/// `lhs = rhs = also[0] = ...`.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
-pub struct Equation { pub lhs: Expr, pub rhs: Option<Expr> }
+pub struct Equation {
+    pub lhs: Expr,
+    pub rhs: Option<Expr>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<Expr>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ParseError { pub at: usize, pub message: String }
 
-const FUNCS: &[&str] = &["sin", "cos", "tan", "exp", "ln", "log", "sqrt"];
+const FUNCS: &[&str] = &["sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "exp", "ln", "log", "sqrt"];
+/// Big operators: bounds (`_{..}^{..}`) are skipped and the operand kept.
+const BIG_OPS: &[&str] = &["sum", "prod", "int", "iint", "iiint", "oint", "lim", "max", "min", "sup", "inf"];
+/// Accents and font commands: the letter or group inside is what counts.
+const WRAPPERS: &[&str] = &["mathbf", "boldsymbol", "bm", "vec", "hat", "widehat", "tilde", "widetilde", "bar", "overline", "dot", "ddot", "dddot",
+    "mathcal", "mathsf", "mathit", "mathbb", "mathfrak", "mathtt", "operatorname", "underline", "check", "breve", "acute", "grave", "textbf", "textit"];
+/// Letter-like constants and symbols kept as variables.
+const SYMBOLS: &[&str] = &["ell", "hbar", "partial", "infty", "nabla", "imath", "jmath"];
 const GREEK: &[&str] = &["alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta", "vartheta", "iota", "kappa",
     "lambda", "mu", "nu", "xi", "rho", "sigma", "tau", "upsilon", "phi", "varphi", "chi", "psi", "omega",
     "Gamma", "Delta", "Theta", "Lambda", "Xi", "Sigma", "Phi", "Psi", "Omega"];
 /// Commands that only affect spacing or sizing.
-const IGNORED: &[&str] = &["left", "right", ",", ";", ":", "!", "quad", "qquad", "displaystyle", "big", "Big", "mathrm", "text"];
+const IGNORED: &[&str] = &["left", "right", ",", ";", ":", "!", " ", "quad", "qquad", "displaystyle", "textstyle", "big", "Big", "bigg", "Bigg",
+    "bigl", "bigr", "Bigl", "Bigr", "biggl", "biggr", "mathrm", "text", "rm", "limits", "nolimits", "mathop", "ldots", "cdots", "dots", "prime"];
+/// Relations that join the parts of a chain like `=`.
+const RELATIONS: &[&str] = &["approx", "equiv", "simeq", "cong", "propto", "sim", "le", "leq", "ge", "geq", "ll", "gg", "ne", "neq",
+    "Rightarrow", "Leftrightarrow", "implies", "iff", "lesssim", "gtrsim", "doteq"];
+
+/// Map Unicode maths and common PDF/wiki debris to the LaTeX subset: mathematical italic and bold letters
+/// (𝑑, 𝜃), Greek letters, − – ± × · ∆ √ ∞ ² ³ °, dot accents written before the letter (`m¨x` in PDF text),
+/// combining arrows; drop alignment `&`, `~`, trailing punctuation and a trailing equation number `(12)`.
+pub fn normalize(src: &str) -> String {
+    const GREEK_UNI: &[(char, &str)] = &[('α', "alpha"), ('β', "beta"), ('γ', "gamma"), ('δ', "delta"), ('ε', "epsilon"), ('ϵ', "epsilon"), ('ζ', "zeta"),
+        ('η', "eta"), ('θ', "theta"), ('ϑ', "theta"), ('ι', "iota"), ('κ', "kappa"), ('λ', "lambda"), ('μ', "mu"), ('µ', "mu"), ('ν', "nu"), ('ξ', "xi"),
+        ('π', "pi"), ('ρ', "rho"), ('σ', "sigma"), ('τ', "tau"), ('υ', "upsilon"), ('φ', "phi"), ('ϕ', "phi"), ('χ', "chi"), ('ψ', "psi"), ('ω', "omega"),
+        ('Γ', "Gamma"), ('Δ', "Delta"), ('∆', "Delta"), ('Θ', "Theta"), ('Λ', "Lambda"), ('Ξ', "Xi"), ('Σ', "Sigma"), ('Φ', "Phi"), ('Ψ', "Psi"),
+        ('Ω', "Omega"), ('ℓ', "ell"), ('ℏ', "hbar"), ('∂', "partial"), ('∞', "infty"), ('∇', "nabla")];
+    // Mathematical alphanumeric letters (U+1D400 block): 13 Latin alphabets of 52, then Greek.
+    let math_letter = |c: char| -> Option<String> {
+        let u = c as u32;
+        if (0x1D400..0x1D6A4).contains(&u) {
+            let k = (u - 0x1D400) % 52;
+            return Some(((if k < 26 { b'A' + k as u8 } else { b'a' + (k - 26) as u8 }) as char).to_string());
+        }
+        if (0x1D6A8..0x1D7CC).contains(&u) {
+            const G: &str = "ABΓΔEZHΘIKΛMNΞOΠPΘΣTΥΦXΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ";
+            let k = ((u - 0x1D6A8) % 58) as usize;
+            return G.chars().nth(k).map(|g| GREEK_UNI.iter().find(|(c, _)| *c == g).map_or(g.to_string(), |(_, n)| format!("\\{n} ")));
+        }
+        if (0x1D7CE..=0x1D7FF).contains(&u) { return Some(((b'0' + ((u - 0x1D7CE) % 10) as u8) as char).to_string()); }
+        None
+    };
+    let mut out = String::with_capacity(src.len());
+    for c in src.chars() {
+        if let Some(m) = math_letter(c) { out.push_str(&m); continue; }
+        if let Some((_, n)) = GREEK_UNI.iter().find(|(g, _)| *g == c) { out.push_str(&format!("\\{n} ")); continue; }
+        match c {
+            '−' | '–' | '—' => out.push('-'),
+            '±' => out.push_str("\\pm "),
+            '×' => out.push_str("\\times "),
+            '·' | '⋅' => out.push_str("\\cdot "),
+            '√' => out.push_str("\\sqrt "),
+            '²' => out.push_str("^2"), '³' => out.push_str("^3"), '¹' => out.push_str("^1"),
+            '°' => out.push_str("^\\circ "),
+            '≈' => out.push_str("\\approx "), '≤' => out.push_str("\\le "), '≥' => out.push_str("\\ge "), '≠' => out.push_str("\\ne "),
+            '∝' => out.push_str("\\propto "), '≡' => out.push_str("\\equiv "), '→' => out.push_str("\\to "), '⇒' => out.push_str("\\Rightarrow "),
+            '˙' | '¨' | 'ˆ' | '˜' | '¯' | '\u{20D7}' | '\u{0307}' | '\u{0308}' | '\u{0302}' | '\u{0303}' | '\u{0304}' | '\'' | '′' | '″' | '&' => {}
+            '~' | '\u{00A0}' | '\u{2009}' | '\u{200A}' | '\u{2061}' | '\u{2062}' => out.push(' '),
+            '[' => out.push('('), ']' => out.push(')'),
+            _ => out.push(c),
+        }
+    }
+    let mut s = out.replace("\\tfrac", "\\frac").replace("\\dfrac", "\\frac").replace("\\left|", "|").replace("\\right|", "|")
+        .replace("\\|", "|").replace("\\lvert", "|").replace("\\rvert", "|").replace("\\lVert", "|").replace("\\rVert", "|").replace(":=", "=")
+        .replace("\\left[", "(").replace("\\right]", ")").replace("\\left\\{", "(").replace("\\right\\}", ")").replace("\\left.", "").replace("\\right.", "")
+        .replace("\\left\\langle", "(").replace("\\right\\rangle", ")").replace("\\langle", "(").replace("\\rangle", ")")
+        .replace("\\left\\vert", "|").replace("\\right\\vert", "|").replace("\\vert", "|").replace("\\Vert", "|");
+    // Function names written as plain words (PDF text: "2d sin θ = nλ") become commands.
+    for f in ["arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "sin", "cos", "tan", "exp", "ln", "log"] {
+        let mut out = String::with_capacity(s.len());
+        let mut rest = s.as_str();
+        while let Some(i) = rest.find(f) {
+            let before = rest[..i].chars().next_back();
+            let after = rest[i + f.len()..].chars().next();
+            let standalone = !before.is_some_and(|c| c.is_alphabetic() || c == '\\') && !after.is_some_and(|c| c.is_alphabetic());
+            out.push_str(&rest[..i]);
+            out.push_str(if standalone { "\\" } else { "" });
+            out.push_str(f);
+            if standalone { out.push(' '); }
+            rest = &rest[i + f.len()..];
+        }
+        out.push_str(rest);
+        s = out;
+    }
+    // Trailing punctuation, spacing and an equation number like "(12)" or ", (3a)".
+    loop {
+        let t = s.trim_end();
+        let t = match ["\\,", "\\;", "\\ ", "\\quad", "\\!"].iter().find_map(|sfx| t.strip_suffix(sfx)) {
+            Some(rest) => rest,
+            // one punctuation mark at a time, never the comma of a `\,`
+            None if t.ends_with([',', '.', ';', ':']) && !t[..t.len() - 1].ends_with('\\') => &t[..t.len() - 1],
+            None => t,
+        };
+        let t = match t.rfind('(') {
+            Some(i) if t.ends_with(')') && i > 0 && t[i + 1..t.len() - 1].chars().all(|c| c.is_ascii_alphanumeric()) && t[i + 1..].starts_with(|c: char| c.is_ascii_digit())
+                && t[..i].ends_with([' ', ',']) => t[..i].trim_end(),
+            _ => t,
+        };
+        if t.len() == s.len() { break; }
+        s = t.to_string();
+    }
+    // A whole equation in parentheses: "(g = g_0)".
+    if s.starts_with('(') && s.ends_with(')') && s.contains('=') {
+        let inner = &s[1..s.len() - 1];
+        let mut depth = 0i32;
+        if inner.chars().all(|c| { depth += (c == '(') as i32 - (c == ')') as i32; depth >= 0 }) && depth == 0 { s = inner.to_string(); }
+    }
+    s
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum Tok { Num(f64), Ident(String), Cmd(String), Op(char) }
@@ -68,7 +182,7 @@ fn tokenize(src: &str) -> Result<Vec<(usize, Tok)>, ParseError> {
                 c.get(i - 1).map(|x| x.to_string()).unwrap_or_default()
             };
             out.push((start, Tok::Cmd(name)));
-        } else if "+-*/^_=(){}".contains(ch) {
+        } else if "+-*/^_=(){}|!<>,".contains(ch) {
             out.push((i, Tok::Op(ch)));
             i += 1;
         } else {
@@ -102,18 +216,33 @@ impl Parser {
         }
     }
 
+    fn relation(&mut self) -> bool {
+        match self.peek() {
+            Some(Tok::Op('=' | '<' | '>')) => { self.pos += 1; self.eat('='); true }
+            Some(Tok::Cmd(c)) if RELATIONS.contains(&c.as_str()) => { self.pos += 1; true }
+            _ => false,
+        }
+    }
+
     fn equation(&mut self) -> Result<Equation, ParseError> {
         let lhs = self.expr()?;
-        let rhs = if self.eat('=') { Some(self.expr()?) } else { None };
+        let mut parts = Vec::new();
+        while self.relation() { parts.push(self.expr()?); }
+        // `x = 0, \pm 1, \pm 2, \ldots` or `a = b, c = d`: keep the first relation, ignore the list after the comma.
+        if self.peek() == Some(&Tok::Op(',')) { self.pos = self.toks.len(); }
         if self.pos < self.toks.len() { return self.err("unexpected input after the expression"); }
-        Ok(Equation { lhs, rhs })
+        let mut parts = parts.into_iter();
+        Ok(Equation { lhs, rhs: parts.next(), also: parts.collect() })
     }
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
-        let mut e = self.term()?;
+        let mut e = if matches!(self.peek(), Some(Tok::Cmd(c)) if c == "pm" || c == "mp") { self.pos += 1; self.term()? } else { self.term()? };
         loop {
+            self.skip_ignored();
             if self.eat('+') { e = Expr::Add(Box::new(e), Box::new(self.term()?)); }
             else if self.eat('-') { e = Expr::Sub(Box::new(e), Box::new(self.term()?)); }
+            else if matches!(self.peek(), Some(Tok::Cmd(c)) if c == "pm" || c == "mp") { self.pos += 1; e = Expr::Add(Box::new(e), Box::new(self.term()?)); } // ± reads as + (one branch)
+            else if matches!(self.peek(), Some(Tok::Cmd(c)) if c == "over") { self.pos += 1; return Ok(Expr::Div(Box::new(e), Box::new(self.expr()?))); }
             else { return Ok(e); }
         }
     }
@@ -121,7 +250,7 @@ impl Parser {
     fn starts_factor(&self) -> bool {
         match self.peek() {
             Some(Tok::Num(_) | Tok::Ident(_)) | Some(Tok::Op('(' | '{')) => true,
-            Some(Tok::Cmd(c)) => !matches!(c.as_str(), "cdot" | "times") ,
+            Some(Tok::Cmd(c)) => !matches!(c.as_str(), "cdot" | "times" | "over" | "pm" | "mp") && !RELATIONS.contains(&c.as_str()),
             _ => false,
         }
     }
@@ -155,8 +284,22 @@ impl Parser {
     }
 
     fn power(&mut self) -> Result<Expr, ParseError> {
-        let base = self.primary()?;
-        if self.eat('^') { Ok(Expr::Pow(Box::new(base), Box::new(self.group_or_atom()?))) } else { Ok(base) }
+        let mut base = self.primary()?;
+        if self.eat('!') { base = Expr::Func("factorial".into(), Box::new(base)); }
+        if self.eat('^') {
+            if matches!(self.peek(), Some(Tok::Cmd(c)) if c == "circ") { self.pos += 1; return Ok(Expr::Mul(Box::new(base), Box::new(Expr::Num(std::f64::consts::PI / 180.0)))); }
+            if self.peek() == Some(&Tok::Op('{')) && matches!(self.toks.get(self.pos + 1).map(|t| &t.1), Some(Tok::Cmd(c)) if c == "circ") {
+                self.pos += 3; return Ok(Expr::Mul(Box::new(base), Box::new(Expr::Num(std::f64::consts::PI / 180.0)))); // ^{\circ}
+            }
+            return Ok(Expr::Pow(Box::new(base), Box::new(self.group_or_atom()?)));
+        }
+        Ok(base)
+    }
+
+    /// Skip `_{..}` and `^{..}` bounds after a big operator.
+    fn skip_bounds(&mut self) -> Result<(), ParseError> {
+        while self.eat('_') || self.eat('^') { self.subscript()?; }
+        Ok(())
     }
 
     /// The argument of `^`, `_`, `\frac`, `\sqrt`: a braced group or a single atom.
@@ -185,6 +328,8 @@ impl Parser {
             match self.peek().cloned() {
                 Some(Tok::Num(n)) => { self.pos += 1; Ok(fmt_num(n)) }
                 Some(Tok::Ident(c)) => { self.pos += 1; Ok(c) }
+                // `k_\mathsf{B}`, `P_\text{mech}`: the font command's group is the subscript
+                Some(Tok::Cmd(c)) if WRAPPERS.contains(&c.as_str()) || c == "mathrm" || c == "text" || c == "rm" => { self.pos += 1; self.subscript() }
                 Some(Tok::Cmd(c)) => { self.pos += 1; Ok(c) }
                 _ => self.err("expected a subscript"),
             }
@@ -197,8 +342,15 @@ impl Parser {
         self.pos += 1;
         let mut e = match t {
             Tok::Num(n) => return Ok(Expr::Num(n)),
-            Tok::Op('(') => { let e = self.expr()?; self.skip_ignored(); self.expect(')')?; return Ok(e); }
-            Tok::Op('{') => { let e = self.expr()?; self.expect('}')?; return Ok(e); }
+            // Groups may carry a subscript, e.g. `(\partial U / \partial S)_{V,N}`: it is skipped below.
+            Tok::Op('(') => {
+                // `W(x, t)`: argument lists are kept as a product so every symbol counts (they do not evaluate as calls).
+                let mut e = self.expr()?;
+                while self.eat(',') { e = Expr::Mul(Box::new(e), Box::new(self.expr()?)); }
+                self.skip_ignored(); self.expect(')')?; e
+            }
+            Tok::Op('|') => { let e = self.expr()?; self.skip_ignored(); self.expect('|')?; Expr::Func("abs".into(), Box::new(e)) }
+            Tok::Op('{') => { let e = self.expr()?; self.expect('}')?; e }
             Tok::Ident(name) => Expr::Var(name),
             Tok::Cmd(c) if c == "frac" => {
                 let (n, d) = (self.group_or_atom()?, self.group_or_atom()?);
@@ -206,10 +358,19 @@ impl Parser {
             }
             Tok::Cmd(c) if c == "pi" => return Ok(Expr::Num(std::f64::consts::PI)),
             Tok::Cmd(c) if FUNCS.contains(&c.as_str()) => {
+                if c == "sqrt" && self.eat_optional_index() { /* \sqrt[n]{x}: the index is skipped */ }
+                // \sin^2 x = (\sin x)^2
+                let exponent = if c != "sqrt" && self.eat('^') { Some(self.group_or_atom()?) } else { None };
                 let arg = if c == "sqrt" { self.group_or_atom()? } else { self.power()? };
-                return Ok(Expr::Func(c, Box::new(arg)));
+                let f = Expr::Func(c, Box::new(arg));
+                return Ok(match exponent { Some(p) => Expr::Pow(Box::new(f), Box::new(p)), None => f });
             }
-            Tok::Cmd(c) if GREEK.contains(&c.as_str()) => Expr::Var(c),
+            Tok::Cmd(c) if BIG_OPS.contains(&c.as_str()) => {
+                self.skip_bounds()?;
+                return Ok(Expr::Func(c, Box::new(self.power()?)));
+            }
+            Tok::Cmd(c) if WRAPPERS.contains(&c.as_str()) => self.group_or_atom()?,
+            Tok::Cmd(c) if GREEK.contains(&c.as_str()) || SYMBOLS.contains(&c.as_str()) => Expr::Var(c),
             Tok::Cmd(c) => { self.pos -= 1; return self.err(format!("unsupported command \\{c}")); }
             Tok::Op(o) => { self.pos -= 1; return self.err(format!("unexpected '{o}'")); }
         };
@@ -219,12 +380,20 @@ impl Parser {
         }
         Ok(e)
     }
+
+    /// `[n]` after `\sqrt` (brackets arrive as parentheses after `normalize`).
+    fn eat_optional_index(&mut self) -> bool {
+        if self.peek() != Some(&Tok::Op('(')) { return false; }
+        let save = self.pos;
+        self.pos += 1;
+        if self.expr().is_ok() && self.eat(')') && self.peek() == Some(&Tok::Op('{')) { true } else { self.pos = save; false }
+    }
 }
 
 fn fmt_num(n: f64) -> String { if n.fract() == 0.0 { format!("{}", n as i64) } else { n.to_string() } }
 
 pub fn parse(src: &str) -> Result<Equation, ParseError> {
-    let toks = tokenize(src)?;
+    let toks = tokenize(&normalize(src))?;
     if toks.is_empty() { return Err(ParseError { at: 0, message: "empty expression".into() }); }
     Parser { toks, pos: 0 }.equation()
 }
@@ -253,7 +422,12 @@ impl Expr {
             Expr::Pow(a, b) => a.eval(vars)?.powf(b.eval(vars)?),
             Expr::Func(f, a) => {
                 let x = a.eval(vars)?;
-                match f.as_str() { "sin" => x.sin(), "cos" => x.cos(), "tan" => x.tan(), "exp" => x.exp(), "ln" => x.ln(), "log" => x.log10(), "sqrt" => x.sqrt(), _ => return Err(format!("unknown function {f}")) }
+                match f.as_str() {
+                    "sin" => x.sin(), "cos" => x.cos(), "tan" => x.tan(), "cot" => 1.0 / x.tan(), "sec" => 1.0 / x.cos(), "csc" => 1.0 / x.sin(),
+                    "arcsin" => x.asin(), "arccos" => x.acos(), "arctan" => x.atan(), "sinh" => x.sinh(), "cosh" => x.cosh(), "tanh" => x.tanh(),
+                    "exp" => x.exp(), "ln" => x.ln(), "log" => x.log10(), "sqrt" => x.sqrt(), "abs" => x.abs(),
+                    _ => return Err(format!("cannot evaluate {f}")),
+                }
             }
         })
     }
@@ -264,6 +438,7 @@ impl Equation {
         let mut out = BTreeSet::new();
         self.lhs.variables(&mut out);
         if let Some(r) = &self.rhs { r.variables(&mut out); }
+        for e in &self.also { e.variables(&mut out); }
         out
     }
 }
@@ -304,10 +479,43 @@ mod tests {
 
     #[test]
     fn errors_point_at_the_problem() {
-        let e = parse(r"x = \int f").unwrap_err();
-        assert!(e.message.contains("\\int"), "{e:?}");
+        let e = parse(r"x = \mathscr f").unwrap_err();
+        assert!(e.message.contains("\\mathscr"), "{e:?}");
         assert!(parse("x = (a + b").is_err());
         assert!(parse("").is_err());
-        assert!(parse("a = b = c").is_err(), "one equals sign only");
+        assert!(parse("a = b +").is_err());
+    }
+
+    fn syms(src: &str) -> Vec<String> { parse(src).unwrap_or_else(|e| panic!("{src}: {}", e.message)).variables().into_iter().collect() }
+
+    /// Forms found in the eval corpus (Wikipedia LaTeX and PDF text layers).
+    #[test]
+    fn real_world_latex_from_the_corpus() {
+        assert_eq!(syms(r"\sin\theta_i + \sin\theta_m = \frac{m\lambda}{d},"), ["d", "lambda", "m", "theta_i", "theta_m"], "trailing comma");
+        let chain = parse(r"\frac{\sin\theta_1}{\sin\theta_2} =\frac{v_1}{v_2}=\frac{n_2}{n_1} \,.").unwrap();
+        assert_eq!(chain.also.len(), 1, "a = b = c keeps every part");
+        assert!(chain.variables().contains("n_1"));
+        assert_eq!(syms(r"\mathbf{v}_0 = v_{0x}\mathbf{\hat x} + v_{0y}\mathbf{\hat y}"), ["v_0", "v_0x", "v_0y", "x", "y"]);
+        assert_eq!(syms(r"\frac{d^2\theta}{dt^2}+\frac{g}{\ell} \theta=0."), ["d", "ell", "g", "t", "theta"]);
+        assert_eq!(syms(r"W_1 + W_2 = A[\cos(kx - \omega t) + \cos(kx - \omega t + \varphi)]."), ["A", "W_1", "W_2", "k", "omega", "t", "varphi", "x"]);
+        assert_eq!(syms(r"\left|\cos(\varphi/2)\right| = 1"), ["varphi"]);
+        assert_eq!(syms("x' = x - ut."), ["t", "u", "x"]);
+        assert_eq!(syms(r"v_0 = \sqrt{{x^2 g} \over {x \sin 2\theta - 2y \cos^2\theta}}"), ["g", "theta", "v_0", "x", "y"]);
+        assert_eq!(syms(r"t = \frac{v_{0y} \pm \sqrt{v_{0y}^2 + 2 g y_0}}{g}"), ["g", "t", "v_0y", "y_0"]);
+        assert!((rhs(r"x = 90^\circ").eval(&BTreeMap::new()).unwrap() - std::f64::consts::FRAC_PI_2).abs() < 1e-12, "degrees");
+        assert_eq!(rhs(r"y = \sin^2 x").eval(&vars(&[("x", 0.5)])).unwrap(), 0.5f64.sin().powi(2));
+        assert_eq!(syms(r"T := {\left( \frac{\partial U}{\partial S} \right)}_{V, N}"), ["S", "T", "U", "partial"]);
+        assert_eq!(syms(r"\sum_{n=0}^{N-1} A e^{i \varphi_n} = 0"), ["A", "e", "i", "varphi_n"]);
+        assert_eq!(syms(r"(g=g_0)"), ["g", "g_0"]);
+        assert!(parse(r"E \approx m c^2").unwrap().rhs.is_some(), "approx is a relation");
+        // PDF text layer
+        assert_eq!(syms("2𝑑 sin 𝜃 = 𝑛𝜆"), ["d", "lambda", "n", "theta"], "maths italic letters, and 'sin' written as a word");
+        assert_eq!(syms(r"x = \sin t + \sinh s + basin"), ["a", "b", "i", "n", "s", "t", "x"], "only standalone words become functions");
+        assert_eq!(syms("m¨x = -mk ˙x, (1)"), ["k", "m", "x"], "dot accents and the equation number");
+        assert_eq!(syms("a = –5.038,"), ["a"], "en dash minus");
+        assert_eq!(syms("T = 2π√(L/g)"), ["L", "T", "g"]);
+        assert_eq!(syms(r"W_1(x,t) = A\cos(kx - \omega t)"), ["A", "W_1", "k", "omega", "t", "x"], "argument lists");
+        assert_eq!(syms(r"\frac {x \sin \theta} {\lambda} = 0, \pm 1, \pm 2, \ldots ,"), ["lambda", "theta", "x"], "enumerated values");
+        assert_eq!(syms(r"S = - k_\mathsf{B} \left\langle \ln{p} \right\rangle"), ["S", "k_B", "p"]);
     }
 }

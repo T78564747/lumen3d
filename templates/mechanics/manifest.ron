@@ -5,7 +5,7 @@ Manifest(
   title: "Classical mechanics",
   equations: [
     ["F", "m", "a"], ["v", "a", "t"], ["y", "g", "t"], ["h", "g", "t"], ["x", "v", "t"], ["R", "v", "g"],
-    ["k", "x"], ["p", "m", "v"], ["E", "m", "v"], ["T", "L", "g"], ["F", "k", "x"],
+    ["p", "m", "v"], ["E", "m", "v"], ["T", "L", "g"], ["F", "k", "x"],
   ],
   units: [Acceleration, Speed, Mass, Length, Time, Angle, Stiffness],
   keywords: {

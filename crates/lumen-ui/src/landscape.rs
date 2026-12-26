@@ -52,11 +52,15 @@ pub fn from_expr(latex: &str) -> Result<Landscape, String> {
     Ok(Landscape { points, axes: ["x".into(), "z".into(), "y".into()], summary: tr!("surface-summary", latex = format!("${latex}$"), lo = format!("{lo:.3}"), hi = format!("{hi:.3}")), surface: true })
 }
 
-/// `source` names the file in hover text; rows are numbered from 1 after the header (file line = row + 1).
-pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>]) -> Result<Landscape, String> {
+/// Cells meaning "no value" (as in lumen-ingest's CSV reader).
+const MISSING: &[&str] = &["", "***", "****", "NA", "N/A", "n/a", "NaN", "nan", "null", "-", "--", "..."];
+
+/// `source` names the file in hover text; rows are numbered from 1 after the header, which is on line
+/// `header_line` of the file.
+pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>], header_line: u64) -> Result<Landscape, String> {
     let numeric: Vec<usize> = (0..columns.len()).filter(|&c| {
         let mut any = false;
-        rows.iter().all(|r| match r.get(c).map(|s| s.trim()) { None | Some("") => true, Some(s) => { any = true; s.parse::<f64>().is_ok() } }) && any
+        rows.iter().all(|r| match r.get(c).map(|s| s.trim()) { None => true, Some(s) if MISSING.contains(&s) => true, Some(s) => { any = true; s.parse::<f64>().is_ok() } }) && any
     }).collect();
     if numeric.len() < 3 { return Err(tr!("need-3-columns", source = source, n = numeric.len())); }
     let cell = |r: &Vec<String>, c: usize| r.get(c).and_then(|s| s.trim().parse::<f64>().ok());
@@ -77,7 +81,7 @@ pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>]) -> Res
     let points: Vec<Point> = if !binned {
         used.iter().map(|&(i, r)| {
             let (x, y, z, shade) = unit(r);
-            Point { pos: at(x, y, z), color: ramp(shade), info: tr!("row-info", source = source, row = i + 1, line = i + 2, values = values(r)) }
+            Point { pos: at(x, y, z), color: ramp(shade), info: tr!("row-info", source = source, row = i + 1, line = header_line as usize + i + 1, values = values(r)) }
         }).collect()
     } else {
         // One point per occupied cell, at the mean of its rows; hover names the count and a sample row.
@@ -91,7 +95,7 @@ pub fn from_table(source: &str, columns: &[String], rows: &[Vec<String>]) -> Res
         }
         cells.into_values().map(|(n, sum, first)| {
             let m = sum.map(|v| v / n as f64);
-            Point { pos: at(m[0], m[1], m[2]), color: ramp(m[3]), info: tr!("bin-info", n = n, source = source, row = first + 1, line = first + 2, values = values(rows[first].as_ref())) }
+            Point { pos: at(m[0], m[1], m[2]), color: ramp(m[3]), info: tr!("bin-info", n = n, source = source, row = first + 1, line = header_line as usize + first + 1, values = values(rows[first].as_ref())) }
         }).collect()
     };
     let n_points = points.len();
@@ -118,7 +122,7 @@ mod tests {
     #[test]
     fn big_tables_are_binned_and_every_row_counted() {
         let (cols, rows) = rows_of(50_000);
-        let l = from_table("big.csv", &cols, &rows).unwrap();
+        let l = from_table("big.csv", &cols, &rows, 1).unwrap();
         assert!(l.points.len() <= BINS * BINS * BINS && l.points.len() < 50_000, "{} points", l.points.len());
         let counted: usize = l.points.iter().map(|p| p.info.split(' ').next().unwrap().parse::<usize>().unwrap()).sum();
         assert_eq!(counted, 50_000, "every row lands in a bin");
@@ -131,7 +135,7 @@ mod tests {
     fn a_million_rows_render_quickly() {
         let (cols, rows) = rows_of(1_000_000);
         let t = std::time::Instant::now();
-        let l = from_table("big.csv", &cols, &rows).unwrap();
+        let l = from_table("big.csv", &cols, &rows, 1).unwrap();
         let secs = t.elapsed().as_secs_f64();
         eprintln!("1M rows -> {} points in {secs:.2} s", l.points.len());
         assert!(secs < 5.0 && l.points.len() <= BINS * BINS * BINS);
@@ -151,13 +155,13 @@ mod tests {
         let cols: Vec<String> = ["name", "a", "b", "c", "d"].iter().map(|s| s.to_string()).collect();
         let rows: Vec<Vec<String>> = [["p", "1", "10", "100", "5"], ["q", "2", "", "200", "6"], ["r", "3", "30", "300", "7"]]
             .iter().map(|r| r.iter().map(|s| s.to_string()).collect()).collect();
-        let l = from_table("m.csv", &cols, &rows).unwrap();
+        let l = from_table("m.csv", &cols, &rows, 1).unwrap();
         assert_eq!(l.points.len(), 2, "the row missing b is skipped");
         assert_eq!(l.axes, ["a".to_string(), "b".into(), "c".into()]);
         assert!(l.points[1].info.starts_with("m.csv row 3 (line 4): a = 3"), "{}", l.points[1].info);
-        assert!(from_table("m.csv", &cols[..3], &rows).is_err(), "two numeric columns are not enough");
+        assert!(from_table("m.csv", &cols[..3], &rows, 1).is_err(), "two numeric columns are not enough");
         let wide: Vec<Vec<String>> = [["p", "1", "1", "1"], ["q", "10", "2", "2"], ["r", "1000", "3", "3"]].iter().map(|r| r.iter().map(|s| s.to_string()).collect()).collect();
-        let l = from_table("w.csv", &cols[..4], &wide).unwrap();
+        let l = from_table("w.csv", &cols[..4], &wide, 1).unwrap();
         assert_eq!(l.axes[0], "a (log)");
         assert!((l.points[1].pos.x - (8.0 / 3.0 - 4.0)).abs() < 1e-9, "10 sits a third of the way from 1 to 1000 on a log axis");
     }

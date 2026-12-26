@@ -148,9 +148,15 @@
       ]
     },
     "Equation": {
-      "description": "`lhs = rhs`, or just an expression when the source has no `=`.",
+      "description": "`lhs = rhs`, or just an expression when the source has no `=`; `also` holds further parts of a chain\n`lhs = rhs = also[0] = ...`.",
       "type": "object",
       "properties": {
+        "also": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Expr"
+          }
+        },
         "lhs": {
           "$ref": "#/$defs/Expr"
         },
