@@ -1,18 +1,21 @@
 //! Eval corpus (PRD §10.3): runs every document in `corpus/labels.json` through ingest and the selector and
-//! reports selector accuracy, per-archetype precision, key-equation recall and stated-value recall.
+//! reports selector accuracy, per-archetype precision, key-equation recall, stated-value recall and
+//! provenance accuracy (a sample of citations checked against the source, independently of our extractor:
+//! the cited Markdown line or CSV row, or the cited PDF page box read with poppler's `pdftotext`).
 //! PDFs and CSVs are not in git: fetch them with `corpus/tools/fetch_all.sh`; missing files are skipped and counted.
 //!
 //! Run: `cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture`
 //! (`LUMEN_WRITE_EVAL=1` also writes `corpus/eval-report.md`).
 
 use crate::{equation_symbols, select, suggest, Choice};
-use lumen_core::graph::NodeKind;
+use lumen_core::graph::{ConceptGraph, NodeKind};
+use lumen_core::spec::Locator;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
-struct Row { file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
+struct Row { prov_ok: usize, prov_total: usize, file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
 
 fn chosen_archetype(c: &Choice) -> String {
     match c {
@@ -49,10 +52,81 @@ pub fn run(root: &Path) -> String {
             let (sym, want) = (v["symbol"].as_str().unwrap_or(""), v["value_si"].as_f64().unwrap_or(f64::NAN));
             ingested.graph.of_kind(NodeKind::Variable).any(|n| n.variable.as_ref().is_some_and(|vi| vi.symbol.split('_').next() == Some(sym) && vi.value.is_some_and(|x| (x - want).abs() <= 0.01 * want.abs())))
         }).count();
-        rows.push(Row { file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
+        let (prov_ok, prov_total) = provenance_check(&path, &ingested.graph, ingested.tables.first().map_or(1, |t| t.header_line));
+        rows.push(Row { prov_ok, prov_total, file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
             chosen, best, eq_found, eq_total: eqs.len(), val_found, val_total: vals.len(), ms, missed });
     }
     report(&rows, &skipped, &failed, docs.len())
+}
+
+/// Lower-case alphanumeric words; for PDFs, LaTeX command names our maths rebuild added are dropped.
+fn words(s: &str, drop_commands: bool) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut in_cmd = false;
+    for c in s.chars().chain([' ']) {
+        if c.is_alphanumeric() { cur.extend(c.to_lowercase()); continue; }
+        if !cur.is_empty() && !(drop_commands && in_cmd) { out.push(std::mem::take(&mut cur)); }
+        cur.clear();
+        in_cmd = c == '\\';
+    }
+    out
+}
+
+/// At least 80% of the quote's words occur in the cited text, or (for formulas, whose words split
+/// differently: `T_0` against `T0`) all the quote's letters and digits occur within the small cited box.
+fn covers(quote: &str, cited: &str, pdf: bool) -> Option<bool> {
+    let q = words(quote.trim_end_matches("..."), pdf);
+    if q.is_empty() { return None; }
+    let have: BTreeSet<String> = words(cited, false).into_iter().collect();
+    if q.iter().filter(|w| have.contains(*w)).count() * 5 >= q.len() * 4 { return Some(true); }
+    // Formulas: poppler reads a stacked fraction in another order, so compare letters as a multiset.
+    let skeleton = q.concat();
+    let mut pool: BTreeMap<char, usize> = BTreeMap::new();
+    for c in words(cited, false).concat().chars() { *pool.entry(c).or_insert(0) += 1; }
+    Some(skeleton.chars().count() >= 2 && skeleton.chars().all(|c| pool.get_mut(&c).is_some_and(|n| { let ok = *n > 0; *n = n.saturating_sub(1); ok })))
+}
+
+/// Check up to 10 evenly spaced citations of a document; returns (correct, checked).
+fn provenance_check(path: &Path, g: &ConceptGraph, header_line: u64) -> (usize, usize) {
+    let cites: Vec<_> = g.nodes.iter().flat_map(|n| n.provenance.first()).filter(|p| !p.quote.is_empty()).collect();
+    if cites.is_empty() { return (0, 0); }
+    let step = cites.len().div_ceil(10);
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let lines: Vec<&str> = text.lines().collect();
+    let pdf_sizes = path.extension().is_some_and(|e| e == "pdf").then(|| pdf_page_sizes(path)).flatten();
+    let (mut ok, mut total) = (0, 0);
+    for p in cites.iter().step_by(step.max(1)) {
+        let cited = match &p.locator {
+            Locator::Heading { line, .. } => lines.get(*line as usize - 1..(*line as usize + 3).min(lines.len())).map(|w| w.join(" ")),
+            Locator::Row { row, .. } => lines.get((header_line + row - 2) as usize).map(|l| l.to_string()),
+            Locator::Page { n, bbox: Some(b) } => pdf_sizes.as_ref().and_then(|sz| pdf_box_text(path, *n, b, sz.get(*n as usize - 1).copied()?)),
+            _ => None,
+        };
+        let Some(cited) = cited else { continue }; // e.g. pdftotext not installed
+        if let Some(good) = covers(&p.quote, &cited, matches!(p.locator, Locator::Page { .. })) {
+            total += 1; ok += good as usize;
+            if !good && std::env::var("LUMEN_PROV_DEBUG").is_ok() { eprintln!("MISS {} {:?}\n   quote: {:.100}\n   cited: {:.160}", path.display(), p.locator, p.quote, cited.replace('\n', " ")); }
+        }
+    }
+    (ok, total)
+}
+
+/// Page heights in points, from poppler's `pdfinfo` (None when it is not installed).
+fn pdf_page_sizes(path: &Path) -> Option<Vec<f64>> {
+    let out = std::process::Command::new("pdfinfo").args(["-f", "1", "-l", "100000"]).arg(path).output().ok()?;
+    let sizes: Vec<f64> = String::from_utf8_lossy(&out.stdout).lines().filter(|l| l.starts_with("Page") && l.contains(" size:"))
+        .filter_map(|l| l.split(" x ").nth(1)?.split_whitespace().next()?.parse().ok()).collect();
+    (!sizes.is_empty()).then_some(sizes)
+}
+
+/// Text inside a PDF box (points, origin bottom-left), padded by 3 pt, read with `pdftotext`.
+fn pdf_box_text(path: &Path, page: u32, b: &[f64; 4], height: f64) -> Option<String> {
+    let (x, y, w, h) = (b[0] - 3.0, height - b[3] - 3.0, b[2] - b[0] + 6.0, b[3] - b[1] + 6.0);
+    let n = page.to_string();
+    let out = std::process::Command::new("pdftotext").args(["-f", &n, "-l", &n, "-r", "72", "-x", &format!("{x:.0}"), "-y", &format!("{y:.0}"), "-W", &format!("{w:.0}"), "-H", &format!("{h:.0}")])
+        .arg(path).arg("-").output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 fn pct(a: usize, b: usize) -> String { if b == 0 { "n/a".into() } else { format!("{:.0}% ({a}/{b})", 100.0 * a as f64 / b as f64) } }
@@ -76,6 +150,10 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
     }
     let (a, b) = rows.iter().fold((0, 0), |(a, b), r| (a + r.val_found, b + r.val_total));
     s += &format!("| Stated-value recall | {} |\n", pct(a, b));
+    for f in ["md", "pdf", "csv"] {
+        let (a, b) = rows.iter().filter(|r| r.format == f).fold((0, 0), |(a, b), r| (a + r.prov_ok, b + r.prov_total));
+        s += &format!("| Provenance accuracy (sampled citations), {f} | {} |\n", pct(a, b));
+    }
     let mut times: Vec<f64> = rows.iter().map(|r| r.ms).collect();
     times.sort_by(f64::total_cmp);
     if let Some(max) = times.last() { s += &format!("| Ingest + select time, median / max | {:.0} ms / {max:.0} ms |\n", times[times.len() / 2]); }

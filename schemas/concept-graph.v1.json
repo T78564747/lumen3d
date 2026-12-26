@@ -18,6 +18,17 @@
     "source_id": {
       "type": "string"
     },
+    "text": {
+      "description": "Word counts over the whole document, for archetype selection (node text keeps only short summaries).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TextStats"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "version": {
       "type": "integer",
       "format": "uint32",
@@ -677,6 +688,30 @@
       "required": [
         "doc",
         "locator"
+      ]
+    },
+    "TextStats": {
+      "description": "How often each lower-case word and two-word phrase occurs in the document's prose.",
+      "type": "object",
+      "properties": {
+        "terms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "words": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "words",
+        "terms"
       ]
     },
     "VariableInfo": {

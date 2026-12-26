@@ -1,0 +1,22 @@
+# CI (PRD §10.3): tests, lint, and the eval corpus report. Written before the repository had a remote,
+# so it has not run yet: check the first run's Linux packages and timings.
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - name: System libraries (eframe/winit build deps, poppler for the eval's provenance check)
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libwayland-dev poppler-utils
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Eval corpus
+        run: |
+          corpus/tools/fetch_all.sh
+          LUMEN_WRITE_EVAL=1 cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture
+      - uses: actions/upload-artifact@v4
+        with: { name: eval-report, path: corpus/eval-report.md }

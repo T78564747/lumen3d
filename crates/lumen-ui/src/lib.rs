@@ -694,7 +694,11 @@ impl Viewer {
                 if ui.button(if self.paused { tr!("run") } else { tr!("pause") }).clicked() { self.paused = !self.paused; }
                 if ui.button(tr!("reset")).clicked() { self.reset(); }
             });
-            for w in &self.scene.waves { ui.label(wave_readout(&w.setup)); }
+            for w in &self.scene.waves {
+                ui.label(wave_readout(&w.setup));
+                ui.label(egui::RichText::new(tr!("why")).strong());
+                for line in why_lines(self.spec.labels.get(&w.id)) { ui.label(line); }
+            }
             let grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") };
             ui.label(tr!("physics-grade", grade = grade));
         }
@@ -703,6 +707,10 @@ impl Viewer {
             ui.heading(if l.surface { tr!("surface") } else { tr!("data-landscape") });
             ui.label(&l.summary);
             ui.label(egui::RichText::new(tr!("hover-point")).small().weak());
+            if let Some(id) = self.spec.entities.iter().find_map(|e| matches!(e, Entity::Surface { .. }).then(|| e.id().to_string())) {
+                ui.label(egui::RichText::new(tr!("why")).strong());
+                for line in why_lines(self.spec.labels.get(&id)) { ui.label(line); }
+            }
         }
         ui.separator();
         ui.horizontal(|ui| {
@@ -1550,6 +1558,34 @@ mod keyboard_m1_tests {
         assert!(!h.state().keys_in_panel);
         h.key_press(Key::Tab); h.step();
         assert!(h.state().selected.is_some(), "back in the 3D view, Tab selects again");
+    }
+}
+
+#[cfg(test)]
+mod why_everywhere_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    fn shown(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+
+    /// PRD §6.3 "Why?" on any element: wave setups and data landscapes show their sources too.
+    #[test]
+    fn waves_and_landscapes_show_their_sources() {
+        let notes = "# Interference\n\nTwo slits make fringes, $d \\sin\\theta = m \\lambda$. Here lambda = 600 nm and d = 0.2 mm.\n";
+        let spec = lumen_gen::generate(&lumen_ingest::ingest_markdown("n.md", notes).unwrap().graph, "waves").unwrap();
+        let h = shown(spec);
+        assert!(h.query_by_label_contains("A default from the template").is_some(), "the wave setup's trust label is explained");
+        let csv = lumen_ingest::ingest_csv("m.csv", "x,y,z\n1,2,3\n4,5,6\n").unwrap();
+        let spec = lumen_gen::generate(&csv.graph, "data_landscape").unwrap();
+        let mut h = shown(spec);
+        h.state_mut().set_table("m.csv", &csv.tables[0].columns, &csv.tables[0].rows, csv.tables[0].header_line).unwrap();
+        h.step();
+        assert!(h.query_by_label_contains("m.csv · row").is_some(), "the dataset's source row is cited");
     }
 }
 }

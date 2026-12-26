@@ -18,7 +18,9 @@ history, biography, electronics, thermodynamics, quantum).
 - `labels.json`: the labels, sources, licences and changes made (`conventions` explains how equations match).
 - `docs/`: the documents. Markdown is in git; PDFs and CSVs (about 20 MB) are fetched by `tools/fetch_all.sh`.
 - `tools/fetch_wikipedia.py`: re-creates a Markdown note from its Wikipedia revision.
-- `eval-report.md`: the latest results. 2026-12-27: dev 96% (used for tuning; was 58%), **holdout-2 75%** (20 PDFs labelled before their first run, never used for tuning: the honest estimate).
+- `eval-report.md`: the latest results. 2026-12-27: dev 98% (used for tuning; was 58%), **holdout-2 75%** (20 PDFs labelled before their first run, never used for tuning: the honest estimate).
+
+Provenance accuracy (sampled citations checked against the source, PDFs with poppler): Markdown 99%, PDF 95%, CSV 100%.
 
 ## Run
 

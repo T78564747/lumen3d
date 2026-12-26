@@ -24,6 +24,7 @@ struct Builder {
     variables: BTreeMap<String, String>, // symbol -> node id
     entities: BTreeMap<String, String>,  // lower-case label -> node id
     counters: BTreeMap<&'static str, usize>,
+    stats: TextStats,
 }
 
 /// A table being read: header cells, finished rows, the row in progress, the cell in progress, start line.
@@ -133,7 +134,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
     let line_starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
     let line_of = |offset: usize| (line_starts.partition_point(|&s| s <= offset)) as u32;
 
-    let mut b = Builder { doc: doc.to_string(), nodes: Vec::new(), edges: Vec::new(), tables: Vec::new(), warnings: Vec::new(),
+    let mut b = Builder { doc: doc.to_string(), nodes: Vec::new(), edges: Vec::new(), tables: Vec::new(), warnings: Vec::new(), stats: TextStats::default(),
         headings: Vec::new(), variables: BTreeMap::new(), entities: BTreeMap::new(), counters: BTreeMap::new() };
     let mut heading: Option<(u8, String, u32)> = None;
     let mut strong: Option<(String, u32)> = None;
@@ -179,6 +180,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
                     }
                 }
                 b.text_assignments(&t, line);
+                b.stats.add(&t);
                 if let Some(sec) = b.section() {
                     let n = b.node_mut(&sec);
                     let body = n.text.get_or_insert_with(String::new);
@@ -200,7 +202,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
             Event::End(TagEnd::Image) => {
                 let (alt, url, iline) = image.take().expect("image open");
                 let label = if alt.trim().is_empty() { url.clone() } else { alt };
-                b.add(NodeKind::Figure, "f", &label, iline, &url, 0.9);
+                b.add(NodeKind::Figure, "f", &label, iline, &label, 0.9); // quote the caption, not the file name
             }
             Event::Start(Tag::Item) if in_references => item = Some((String::new(), line)),
             Event::End(TagEnd::Item) => if let Some((cite, iline)) = item.take() && !cite.trim().is_empty() {
@@ -225,7 +227,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
             _ => {}
         }
     }
-    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes: b.nodes, edges: b.edges };
+    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes: b.nodes, edges: b.edges, text: Some(b.stats) };
     if graph.nodes.is_empty() { b.warnings.push("no headings, equations, tables or figures found".into()); }
     debug_assert!(graph.check().is_empty(), "{:?}", graph.check());
     Ok(Ingested { graph, tables: b.tables, warnings: b.warnings })

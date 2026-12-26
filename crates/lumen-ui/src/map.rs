@@ -16,16 +16,19 @@ pub const RADIUS: f64 = 6.0;
 
 pub fn radius_for(n: usize) -> f64 { RADIUS * (n as f64 / 40.0).cbrt().max(1.0) }
 
+/// Okabe-Ito colours (PRD §6.6 colour-blind-safe default). Checked by simulating deuteranopia and protanopia
+/// (Machado et al. 2009, full severity): the closest pair stays at CIE76 ΔE ≥ 17.9 in normal and both simulated
+/// views (the earlier palette dropped to 5.9). Citation grey was chosen to maximise that worst case.
 pub fn color(kind: &str) -> Color32 {
     match kind {
-        "Concept" => Color32::from_rgb(90, 140, 230),
-        "Equation" => Color32::from_rgb(240, 160, 60),
-        "Variable" => Color32::from_rgb(90, 190, 120),
-        "Entity" => Color32::from_rgb(170, 110, 220),
-        "Dataset" => Color32::from_rgb(70, 190, 190),
-        "Figure" => Color32::from_rgb(230, 110, 160),
-        "Citation" => Color32::from_rgb(160, 160, 170),
-        _ => Color32::from_rgb(230, 230, 230),
+        "Concept" => Color32::from_rgb(0, 114, 178),
+        "Equation" => Color32::from_rgb(230, 159, 0),
+        "Variable" => Color32::from_rgb(0, 158, 115),
+        "Entity" => Color32::from_rgb(204, 121, 167),
+        "Dataset" => Color32::from_rgb(86, 180, 233),
+        "Figure" => Color32::from_rgb(213, 94, 0),
+        "Citation" => Color32::from_gray(245),
+        _ => Color32::from_gray(170),
     }
 }
 

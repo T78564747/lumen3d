@@ -6,7 +6,7 @@ use crate::spec::Provenance;
 use crate::units::Dimension;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -15,6 +15,36 @@ pub struct ConceptGraph {
     pub source_id: String,
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
+    /// Word counts over the whole document, for archetype selection (node text keeps only short summaries).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<TextStats>,
+}
+
+/// How often each lower-case word and two-word phrase occurs in the document's prose.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct TextStats {
+    pub words: u64,
+    pub terms: BTreeMap<String, u32>,
+}
+
+impl TextStats {
+    /// Count the words and adjacent word pairs of `text` (letters and digits; anything else separates).
+    pub fn add(&mut self, text: &str) {
+        let words: Vec<String> = text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+        self.words += words.len() as u64;
+        for (i, w) in words.iter().enumerate() {
+            *self.terms.entry(w.clone()).or_insert(0) += 1;
+            if let Some(next) = words.get(i + 1) { *self.terms.entry(format!("{w} {next}")).or_insert(0) += 1; }
+        }
+    }
+
+    /// Occurrences of a keyword, matched like a substring: "wave" also counts "waves" and "wavelength";
+    /// a two-word keyword is looked up among the word pairs.
+    pub fn count(&self, keyword: &str) -> u64 {
+        let two = keyword.contains(' ');
+        self.terms.iter().filter(|(t, _)| t.contains(' ') == two && t.contains(keyword)).map(|(_, n)| *n as u64).sum()
+    }
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]

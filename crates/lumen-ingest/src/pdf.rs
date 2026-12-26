@@ -28,7 +28,7 @@ struct Glyph { s: String, x0: f64, x1: f64, y: f64, size: f64 }
 struct Line { page: u32, text: String, bbox: [f64; 4], size: f64, glyphs: Vec<Glyph> }
 
 #[derive(Default)]
-struct Collector { page: u32, lines: Vec<Line>, current: Option<Line>, last_end: f64 }
+struct Collector { page: u32, lines: Vec<Line>, current: Option<Line>, last_end: f64, media: [f64; 4] }
 
 impl Collector {
     fn flush(&mut self) {
@@ -39,15 +39,23 @@ impl Collector {
 }
 
 impl OutputDev for Collector {
-    fn begin_page(&mut self, page_num: u32, _media: &MediaBox, _art: Option<(f64, f64, f64, f64)>) -> Result<(), OutputError> {
+    fn begin_page(&mut self, page_num: u32, media: &MediaBox, _art: Option<(f64, f64, f64, f64)>) -> Result<(), OutputError> {
         self.page = page_num;
+        self.media = [media.llx, media.lly, media.urx, media.ury];
         Ok(())
     }
     fn end_page(&mut self) -> Result<(), OutputError> { self.flush(); Ok(()) }
     fn output_character(&mut self, trm: &Transform, width: f64, _spacing: f64, font_size: f64, ch: &str) -> Result<(), OutputError> {
+        // Typographic ligatures (ﬀ ﬁ ﬂ ﬃ ﬄ) become their letters, so "coeﬃcient" reads as "coefficient".
+        let ch = match ch { "ﬀ" => "ff", "ﬁ" => "fi", "ﬂ" => "fl", "ﬃ" => "ffi", "ﬄ" => "ffl", "ﬅ" | "ﬆ" => "st", c => c };
+        // Rotated text (e.g. the arXiv identifier printed up the margin) is not body text.
+        if trm.m12.abs() > 0.1 * trm.m11.abs() || trm.m21.abs() > 0.1 * trm.m22.abs() { return Ok(()); }
         // Scale of the text matrix applied to the font size (as pdf-extract's own text output does).
         let size = ((font_size * (trm.m11 + trm.m21)).abs() * (font_size * (trm.m12 + trm.m22)).abs()).sqrt().max(1e-6);
         let (x, y) = (trm.m31, trm.m32);
+        // Text placed off the page (seen with labels inside embedded plots) has no place to cite.
+        let m = self.media;
+        if m[2] > m[0] && !(m[0] - 1.0..=m[2] + 1.0).contains(&x) || m[3] > m[1] && !(m[1] - 1.0..=m[3] + 1.0).contains(&y) { return Ok(()); }
         let new_line = match &self.current { Some(l) => (y - l.bbox[1]).abs() > size * 0.5 || x < self.last_end - size * 2.0, None => true };
         if new_line {
             self.flush();
@@ -109,7 +117,8 @@ fn math_like(t: &str) -> bool {
 
 /// Rebuild 2D display maths around equation lines (see the module docs). Returns, per anchor line, its
 /// LaTeX, and marks the fragments folded into it as used.
-fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>) {
+fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4]>) {
+    let mut boxes: Vec<[f64; 4]> = lines.iter().map(|l| l.bbox).collect();
     let mut latex = vec![None; lines.len()];
     let mut used = vec![false; lines.len()];
     for (a, line) in lines.iter().enumerate() {
@@ -188,9 +197,14 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>) {
             last_x1 = g_end;
         }
         latex[a] = Some(to_latex(&text));
-        for i in parts { used[i] = true; }
+        // The formula's citation box covers every piece folded into it.
+        for i in parts {
+            used[i] = true;
+            let (b, p) = (&mut boxes[a], lines[i].bbox);
+            *b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[2]), b[3].max(p[3])];
+        }
     }
-    (latex, used)
+    (latex, used, boxes)
 }
 
 fn escape(t: &str) -> String {
@@ -233,9 +247,14 @@ pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError>
     let mut push = |text: String, src: Option<usize>, md: &mut Vec<String>| { md.push(text); origin.push(src); };
     let mut in_refs = false;
     let mut prev: Option<&Line> = None;
-    let (math, used) = assemble_math(&lines);
+    let (math, used, boxes) = assemble_math(&lines);
+    // Lines of only numbers and panel letters ("5 10 15 20", "(a) (b)") are plot ticks or page numbers.
+    let tick_label = |t: &str| !t.contains('=') && t.split_whitespace().all(|w| {
+        let w = w.trim_matches(|c: char| "().,;:%".contains(c));
+        w.is_empty() || w.parse::<f64>().is_ok() || (w.chars().count() == 1 && w.chars().all(char::is_alphabetic))
+    });
     for (i, l) in lines.iter().enumerate() {
-        if used[i] { continue; } // folded into a rebuilt formula
+        if used[i] || tick_label(&l.text) { continue; } // folded into a rebuilt formula, or a plot label
         let level = heading_sizes.iter().position(|s| (l.size * 2.0).round() / 2.0 >= *s - 1e-9).filter(|_| l.text.chars().count() <= 100);
         if let Some(level) = level {
             in_refs = ["references", "bibliography", "sources"].contains(&l.text.trim().to_lowercase().as_str());
@@ -244,7 +263,8 @@ pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError>
             push(String::new(), None, &mut md);
         } else if let Some(rest) = ["Figure ", "Fig. "].iter().find_map(|p| l.text.strip_prefix(p)) {
             push(String::new(), None, &mut md);
-            push(format!("![{}](page-{})", escape(&format!("Figure {rest}")), l.page), Some(i), &mut md);
+            let _ = rest;
+            push(format!("![{}](page-{})", escape(&l.text), l.page), Some(i), &mut md); // the caption as printed
             push(String::new(), None, &mut md);
         } else if in_refs {
             push(format!("- {}", escape(&l.text)), Some(i), &mut md);
@@ -266,8 +286,7 @@ pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError>
         for p in &mut n.provenance {
             if let Locator::Heading { line, .. } = p.locator
                 && let Some(Some(src)) = origin.get(line as usize - 1) {
-                let l = &lines[*src];
-                p.locator = Locator::Page { n: l.page, bbox: Some(l.bbox) };
+                p.locator = Locator::Page { n: lines[*src].page, bbox: Some(boxes[*src]) };
             }
         }
     }

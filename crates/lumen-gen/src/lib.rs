@@ -125,11 +125,14 @@ pub fn score(g: &ConceptGraph, m: &Manifest) -> Suggestion {
     // A bare table has no equations to match, so its column structure stands in for the signature (PRD §6.2.2).
     let eq = if data == 1.0 && eqs.is_empty() { reasons.push("no equations: the table's columns are the structure".into()); 1.0 } else { eq };
 
+    // Density, not presence: a passing mention in a long article is weak evidence. Counted over the whole
+    // document when ingest recorded its words; otherwise over the graph's own text.
     let text = corpus(g);
-    let found: Vec<(&String, &f64)> = m.keywords.iter().filter(|(k, _)| text.contains(k.as_str())).collect();
-    // Density, not presence: a passing mention in a long article is weak evidence.
-    let words = (text.split_whitespace().count() as f64).max(200.0);
-    let density = found.iter().map(|(k, w)| **w * text.matches(k.as_str()).count() as f64).sum::<f64>() / (words / 1000.0);
+    let stats = g.text.as_ref().filter(|t| t.words > 0);
+    let count = |k: &str| stats.map_or_else(|| text.matches(k).count() as u64, |t| t.count(k));
+    let words = stats.map_or_else(|| text.split_whitespace().count() as u64, |t| t.words);
+    let found: Vec<(&String, &f64)> = m.keywords.iter().filter(|(k, _)| count(k) > 0).collect();
+    let density = found.iter().map(|(k, w)| **w * count(k) as f64).sum::<f64>() / ((words as f64).max(200.0) / 1000.0);
     let kw = (density / KEYWORD_FULL_DENSITY).min(1.0);
     if !found.is_empty() { reasons.push(format!("keywords: {}", found.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join(", "))); }
 
