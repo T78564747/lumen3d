@@ -37,7 +37,7 @@ pub struct Session {
     pub steps: Vec<Step>,
     #[serde(default)]
     pub quizzes: Vec<Quiz>,
-    /// Trust label per element: an entity id, a param name, or a rule kind (e.g. "Drag").
+    /// Trust label per element: an entity id, a graph node id, a param name, or a rule kind (e.g. "Drag").
     #[serde(default)]
     pub labels: BTreeMap<String, Label>,
 }
@@ -114,7 +114,8 @@ pub enum Entity {
     Particles { id: String, count: u32, emitter: Emitter },
     Field { id: String, kind: FieldKind, expr: String },
     Surface { id: String, source: SurfaceSource },
-    Graph { id: String, nodes: Vec<String>, edges: Vec<(String, String)> },
+    /// A node-link diagram (the Concept Map, or a graph a paper defines). Node ids may carry trust labels.
+    Graph { id: String, nodes: Vec<GraphNode>, edges: Vec<GraphEdge> },
     Molecule { id: String, source: MoleculeSource },
     Label { id: String, text: String, anchor: String },
 }
@@ -179,6 +180,23 @@ pub struct BodySwitches {
     #[serde(default = "yes")] pub external_forces: bool,
     #[serde(default = "yes")] pub collisions: bool,
     #[serde(default = "yes")] pub electromagnetism: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GraphNode {
+    pub id: String,
+    pub label: String,
+    /// Kind of node, e.g. "Concept" or "Equation" (sets its colour).
+    #[serde(default)] pub kind: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GraphEdge {
+    pub from: String,
+    pub to: String,
+    #[serde(default)] pub label: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

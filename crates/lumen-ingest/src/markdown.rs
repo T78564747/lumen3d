@@ -56,6 +56,13 @@ impl Builder {
     }
     fn node_mut(&mut self, id: &str) -> &mut Node { self.nodes.iter_mut().find(|n| n.id == id).expect("added") }
 
+    /// Record where a variable's value is stated: that passage becomes its first provenance.
+    fn value_source(&mut self, id: &str, line: u32, text: &str) {
+        let p = self.provenance(line, text);
+        let n = self.node_mut(id);
+        if !n.provenance.contains(&p) { n.provenance.insert(0, p); }
+    }
+
     fn variable(&mut self, symbol: &str, line: u32, text: &str) -> String {
         if let Some(id) = self.variables.get(symbol) { return id.clone(); }
         let id = self.add(NodeKind::Variable, "v", symbol, line, text, 0.8);
@@ -70,6 +77,7 @@ impl Builder {
         if let Ok(eq) = &parsed && let (Expr::Var(sym), Some(Expr::Num(v))) = (&eq.lhs, &eq.rhs) {
             let id = self.variable(sym, line, latex);
             if let Some(info) = self.node_mut(&id).variable.as_mut() { info.value = Some(*v); }
+            self.value_source(&id, line, latex);
             return Some(id);
         }
         if !latex.contains('=') && !display { return None; } // an inline mention such as $v$
@@ -93,6 +101,7 @@ impl Builder {
             if w[1] != "=" || !sym.chars().next().is_some_and(char::is_alphabetic) || sym.len() > 8 { continue; }
             let Ok(v) = w[2].trim_end_matches([',', ';']).parse::<f64>() else { continue };
             let id = self.variable(sym, line, text);
+            self.value_source(&id, line, text);
             let unit = units::parse(w[3].trim_end_matches(['.', ',', ';', ')']));
             if let Some(info) = self.node_mut(&id).variable.as_mut() {
                 info.value = Some(v * unit.map_or(1.0, |u| u.1));
@@ -257,6 +266,8 @@ Take $g = 9.81$ m/s^2 and $v_0 = 12$ m/s.
 
         let var = |s: &str| g.of_kind(NodeKind::Variable).find(|n| n.label == s).unwrap_or_else(|| panic!("no variable {s}")).variable.clone().unwrap();
         assert_eq!(var("g").value, Some(9.81));
+        let g_node = g.of_kind(NodeKind::Variable).find(|n| n.label == "g").unwrap();
+        assert_eq!(line(g_node), 11, "a variable's first provenance is where its value is stated");
         assert_eq!(var("g").unit, Some(Dimension::Acceleration));
         assert_eq!(var("v_0").value, Some(12.0));
         assert_eq!(var("v_0").unit, Some(Dimension::Speed));

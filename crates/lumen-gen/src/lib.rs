@@ -4,8 +4,9 @@
 //! against the graph: equations 0.5, units 0.25, data shape 0.15, keywords 0.10 (PRD starting values,
 //! to be tuned on the eval corpus). Score >= 0.6 picks the archetype, 0.35-0.6 offers the top three,
 //! below that the Concept Map fallback. The Spec Builder then fills that archetype's template.
-//! Implemented builders: mechanics. Waves, data landscapes and the Concept Map are selected but not built yet.
+//! Implemented builders: mechanics and the Concept Map. Waves and data landscapes are selected but not built yet.
 
+mod concept_map;
 mod mechanics;
 
 use lumen_core::expr::Expr;
@@ -15,6 +16,7 @@ use lumen_core::units::Dimension;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use concept_map::concept_map;
 pub use mechanics::mechanics;
 
 /// PRD §6.2.2 weights and thresholds (starting values).
@@ -152,6 +154,7 @@ impl std::fmt::Display for GenError {
 pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> {
     let spec = match archetype {
         "mechanics" => mechanics(g),
+        "concept_map" => concept_map(g),
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
     let v = lumen_core::validate(&spec);
@@ -165,7 +168,7 @@ pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
     let archetype = match &choice {
         Choice::Chosen(s) => s.archetype.clone(),
         Choice::Offer(list) => list[0].archetype.clone(),
-        Choice::ConceptMap => return Err(GenError::NotImplemented("concept_map".into())),
+        Choice::ConceptMap => "concept_map".to_string(),
     };
     Ok((generate(g, &archetype)?, choice))
 }

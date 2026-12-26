@@ -29,7 +29,7 @@
       }
     },
     "labels": {
-      "description": "Trust label per element: an entity id, a param name, or a rule kind (e.g. \"Drag\").",
+      "description": "Trust label per element: an entity id, a graph node id, a param name, or a rule kind (e.g. \"Drag\").",
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Label"
@@ -438,6 +438,7 @@
           ]
         },
         {
+          "description": "A node-link diagram (the Concept Map, or a graph a paper defines). Node ids may carry trust labels.",
           "type": "object",
           "properties": {
             "Graph": {
@@ -446,17 +447,7 @@
                 "edges": {
                   "type": "array",
                   "items": {
-                    "type": "array",
-                    "maxItems": 2,
-                    "minItems": 2,
-                    "prefixItems": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                    "$ref": "#/$defs/GraphEdge"
                   }
                 },
                 "id": {
@@ -465,7 +456,7 @@
                 "nodes": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "$ref": "#/$defs/GraphNode"
                   }
                 }
               },
@@ -618,6 +609,53 @@
         }
       },
       "additionalProperties": false
+    },
+    "GraphEdge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "GraphNode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "Kind of node, e.g. \"Concept\" or \"Equation\" (sets its colour).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ]
     },
     "Interaction": {
       "oneOf": [

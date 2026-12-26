@@ -130,6 +130,19 @@ pub fn validate(s: &Session) -> Validation {
             if !finite(b.charge) { err(format!("{p}.charge"), "must be finite".into()); }
         }
     }
+    // Graph nodes: unique, distinct from entity ids, edges between existing nodes.
+    let mut graph_nodes = BTreeSet::new();
+    for (i, e) in s.entities.iter().enumerate() {
+        let Entity::Graph { nodes, edges, .. } = e else { continue };
+        for n in nodes {
+            if ids.contains(&n.id) || !graph_nodes.insert(n.id.clone()) { err(format!("entities[{i}].nodes"), format!("duplicate id {:?}", n.id)); }
+        }
+        for ed in edges {
+            for end in [&ed.from, &ed.to] {
+                if !nodes.iter().any(|n| &n.id == end) { err(format!("entities[{i}].edges"), format!("edge refers to missing node {end:?}")); }
+            }
+        }
+    }
     let is_body = |id: &str| s.entities.iter().any(|e| matches!(e, Entity::Body(b) if b.id == id));
 
     // Rules
@@ -226,8 +239,8 @@ pub fn validate(s: &Session) -> Validation {
     }
     let rule_kinds: BTreeSet<&str> = s.rules.iter().map(Rule::kind).collect();
     for key in s.labels.keys() {
-        if !ids.contains(key) && param(key).is_none() && !rule_kinds.contains(key.as_str()) {
-            err(format!("labels.{key}"), "labels must name an entity, a param or a rule kind in this Spec".into());
+        if !ids.contains(key) && !graph_nodes.contains(key) && param(key).is_none() && !rule_kinds.contains(key.as_str()) {
+            err(format!("labels.{key}"), "labels must name an entity, a graph node, a param or a rule kind in this Spec".into());
         }
     }
 

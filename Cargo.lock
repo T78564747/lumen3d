@@ -1964,6 +1964,8 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "lumen-core",
+ "lumen-gen",
+ "lumen-ingest",
  "lumen-render",
  "lumen-sim",
 ]

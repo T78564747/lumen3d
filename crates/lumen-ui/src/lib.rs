@@ -6,7 +6,9 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
-use lumen_core::spec::{Param, Session, SolverChoice};
+use lumen_core::spec::{Label, Locator, Param, Session, SolverChoice, Trust};
+
+mod map;
 use lumen_sim::report::Grade;
 use lumen_sim::{BodyHandle, BodyType, Quat, RigidBody, Shape, Transform, Vec3};
 use std::collections::BTreeMap;
@@ -40,6 +42,9 @@ pub struct Viewer {
     objects: Vec<Object>,
     camera: Camera,
     selected: Option<usize>,
+    /// Concept Map nodes and links (PRD §6.2.2), laid out once per Spec.
+    map: map::Map,
+    selected_node: Option<usize>,
     /// Simulation paused (no repaints while paused, PRD §7.4).
     pub paused: bool,
     /// Screen drag that started on the selected object, for drag-to-throw.
@@ -58,7 +63,8 @@ impl Viewer {
     pub fn new(spec: Session, gpu: bool) -> Self {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
+        let map = map::layout(&spec);
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v
@@ -94,8 +100,14 @@ impl Viewer {
             self.camera = Camera { yaw: c.yaw_deg.to_radians() as f32, pitch: (c.pitch_deg.to_radians() as f32).clamp(0.05, 1.5),
                 distance: (c.distance as f32).clamp(3.0, 60.0), target: Vec3::new(c.target[0], c.target[1], c.target[2]), fov_y: self.camera.fov_y };
         }
+        if !self.map.nodes.is_empty() && self.objects.is_empty() {
+            // Frame the whole map, however large it grew.
+            self.camera.target = Vec3::ZERO;
+            self.camera.distance = (self.map.radius * 3.0).clamp(8.0, 60.0) as f32;
+        }
         self.reset();
-        self.selected = st.highlight.and_then(|h| self.objects.iter().position(|o| o.name == h));
+        self.selected = st.highlight.as_ref().and_then(|h| self.objects.iter().position(|o| &o.name == h));
+        self.selected_node = st.highlight.as_ref().and_then(|h| self.map.nodes.iter().position(|n| &n.id == h));
     }
 
     /// Add `n` objects in a grid above the floor and start timing frames.
@@ -122,6 +134,16 @@ impl Viewer {
             let t = c.dot(d);
             let miss2 = c.dot(c) - t * t;
             (t > 0.0 && miss2 <= radius * radius).then_some((i, t))
+        }).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i)
+    }
+
+    /// Nearest Concept Map node under a screen position.
+    fn pick_node(&self, s: Pos2, rect: Rect) -> Option<usize> {
+        let (o, d) = self.camera.ray(s, rect);
+        self.map.nodes.iter().enumerate().filter_map(|(i, n)| {
+            let c = n.pos - o;
+            let t = c.dot(d);
+            (t > 0.0 && c.dot(c) - t * t <= node_radius(&n.kind).powi(2) * 1.5).then_some((i, t))
         }).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i)
     }
 
@@ -154,7 +176,11 @@ impl Viewer {
             let m = b.mass();
             b.apply_impulse_at_point(dir * (0.02 * m), p);
         }
-        if response.clicked() { self.selected = response.interact_pointer_pos().and_then(|p| self.pick(p, rect)); }
+        if response.clicked() {
+            let at = response.interact_pointer_pos();
+            self.selected = at.and_then(|p| self.pick(p, rect));
+            self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
+        }
         if response.hovered() {
             let scroll = ui.ctx().input(|i| i.smooth_scroll_delta().y);
             self.camera.distance = (self.camera.distance * (1.0 - scroll * 0.002)).clamp(3.0, 60.0);
@@ -166,6 +192,24 @@ impl Viewer {
         } else {
             lumen_render::draw_cpu(&painter, &self.camera, rect, &items);
         }
+        // Map labels over the 3D view: all of them for small maps; otherwise the best-connected concepts,
+        // plus the selected and hovered nodes.
+        let hovered = response.hover_pos().and_then(|p| self.pick_node(p, rect));
+        let mut shown: Vec<usize> = (0..self.map.nodes.len()).collect();
+        if shown.len() > 30 {
+            shown.retain(|&i| self.map.nodes[i].kind == "Concept");
+            shown.sort_by_key(|&i| std::cmp::Reverse(self.map.nodes[i].degree));
+            shown.truncate(25);
+        }
+        shown.extend(self.selected_node.into_iter().chain(hovered).filter(|i| !shown.contains(i)).collect::<Vec<_>>());
+        for i in shown {
+            let n = &self.map.nodes[i];
+            let chosen = self.selected_node == Some(i) || hovered == Some(i);
+            if let Some((at, _)) = self.camera.project(n.pos, rect) {
+                let color = if chosen { Color32::YELLOW } else { Color32::from_gray(225) };
+                painter.text(at + egui::vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, &n.label, egui::FontId::proportional(if chosen { 15.0 } else { 12.0 }), color);
+            }
+        }
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
             painter.arrow(start - drag, drag, Stroke::new(2.0, Color32::YELLOW));
         }
@@ -173,7 +217,17 @@ impl Viewer {
 
     /// What lumen-render should draw this frame.
     pub fn drawables(&self) -> Vec<Drawable> {
-        self.objects.iter().enumerate().map(|(i, o)| {
+        let mut out: Vec<Drawable> = self.map.edges.iter().map(|&(a, b)| {
+            let (pa, pb) = (self.map.nodes[a].pos, self.map.nodes[b].pos);
+            let d = pb - pa;
+            Drawable { shape: Shape::Capsule { half_height: d.length() / 2.0, radius: 0.025 },
+                transform: Transform { position: (pa + pb) * 0.5, orientation: rotation_from_y(d) }, color: Color32::from_gray(120), fixed: true, selected: false }
+        }).collect();
+        out.extend(self.map.nodes.iter().enumerate().map(|(i, n)| Drawable {
+            shape: Shape::Sphere { radius: node_radius(&n.kind) }, transform: at(n.pos.x, n.pos.y, n.pos.z),
+            color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
+        }));
+        out.extend(self.objects.iter().enumerate().map(|(i, o)| {
             let b = self.scene.world.body(o.handle);
             Drawable {
                 shape: b.shape.expect("Spec bodies always have shapes"),
@@ -182,7 +236,8 @@ impl Viewer {
                 fixed: b.body_type == BodyType::Static,
                 selected: self.selected == Some(i),
             }
-        }).collect()
+        }));
+        out
     }
 
     fn panel(&mut self, ui: &mut egui::Ui) {
@@ -206,14 +261,29 @@ impl Viewer {
                     (Param::Slider { name, unit, range: (lo, hi), step, .. }, ParamValue::Number(x)) => {
                         let mut slider = egui::Slider::new(x, *lo..=*hi).text(format!("{name} ({unit})"));
                         if *step > 0.0 { slider = slider.step_by(*step); }
-                        changed |= ui.add(slider).changed();
+                        ui.horizontal(|ui| { changed |= ui.add(slider).changed(); trust_badge(ui, self.spec.labels.get(name)); });
                     }
-                    (Param::Toggle { name, .. }, ParamValue::Switch(on)) => changed |= ui.checkbox(on, name.as_str()).changed(),
+                    (Param::Toggle { name, .. }, ParamValue::Switch(on)) => { ui.horizontal(|ui| { changed |= ui.checkbox(on, name.as_str()).changed(); trust_badge(ui, self.spec.labels.get(name)); }); }
                     _ => {}
                 }
             }
             if changed { self.reset(); } // params set starting conditions, so the scene restarts
         }
+        if !self.map.nodes.is_empty() {
+            ui.separator();
+            ui.heading("Selected idea");
+            match self.selected_node {
+                None => { ui.label("Click a node to see where it came from."); }
+                Some(i) => {
+                    let n = &self.map.nodes[i];
+                    ui.label(egui::RichText::new(&n.label).strong());
+                    ui.label(egui::RichText::new(&n.kind).small());
+                    ui.label(egui::RichText::new("Why?").strong());
+                    for line in why_lines(self.spec.labels.get(&n.id)) { ui.label(line); }
+                }
+            }
+        }
+        if self.objects.is_empty() { return; } // nothing to simulate (e.g. a Concept Map)
         ui.separator();
         ui.heading("Simulation");
         ui.horizontal(|ui| {
@@ -237,6 +307,14 @@ impl Viewer {
         let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
         let solver = match &self.scene.solver { SolverChoice::Native => "native".to_string(), SolverChoice::Rapier => "rapier".to_string(), SolverChoice::Backend(b) => b.clone() };
         ui.label(format!("Physics grade: {grade} · solver: {solver}"));
+        let rule_labels: Vec<(&String, &Label)> = self.spec.labels.iter().filter(|(k, _)| self.spec.rules.iter().any(|r| r.kind() == k.as_str())).collect();
+        if !rule_labels.is_empty() {
+            ui.label(egui::RichText::new("Where the numbers come from").strong());
+            for (k, l) in rule_labels {
+                let first = why_lines(Some(l));
+                ui.label(format!("{k}: {}", first.join(" ")));
+            }
+        }
         ui.separator();
 
         ui.heading("World switches");
@@ -275,7 +353,66 @@ impl Viewer {
         ui.label(format!("mass {:.2} kg", b.mass()));
         ui.label(format!("position ({:.2}, {:.2}, {:.2}) m", p.x, p.y, p.z));
         ui.label(format!("speed {:.2} m/s", v.length()));
+        let name = self.objects[i].name.clone();
+        ui.label(egui::RichText::new("Why?").strong());
+        for line in why_lines(self.spec.labels.get(&name)) { ui.label(line); }
     }
+}
+
+fn node_radius(kind: &str) -> f64 { if kind == "Concept" { 0.45 } else { 0.3 } }
+
+/// Rotation taking the +y axis onto direction `d` (for drawing links as capsules).
+fn rotation_from_y(d: Vec3) -> Quat {
+    let len = d.length();
+    if len < 1e-12 { return Quat::IDENTITY; }
+    let (y, u) = (Vec3::new(0.0, 1.0, 0.0), d * (1.0 / len));
+    let c = y.dot(u);
+    if c < -0.999_999 { return Quat::from_axis_angle(Vec3::new(1.0, 0.0, 0.0), std::f64::consts::PI); }
+    let axis = y.cross(u);
+    if axis.length() < 1e-12 { return Quat::IDENTITY; }
+    Quat::from_axis_angle(axis, c.clamp(-1.0, 1.0).acos())
+}
+
+fn trust_name(t: Trust) -> &'static str {
+    match t { Trust::Sourced => "Sourced", Trust::Template => "Template", Trust::Assumed => "Assumed", Trust::AiGenerated => "AI-generated, verify" }
+}
+
+fn trust_badge(ui: &mut egui::Ui, label: Option<&Label>) {
+    if let Some(l) = label {
+        let r = ui.label(egui::RichText::new(trust_name(l.trust)).small().weak());
+        if let Some(p) = l.provenance.first() { r.on_hover_text(format!("\u{201c}{}\u{201d}\n{} · {}", p.quote, p.doc, locator_text(&p.locator))); }
+    }
+}
+
+/// Where in the document a passage is.
+fn locator_text(l: &Locator) -> String {
+    match l {
+        Locator::Heading { path, line } => if path.is_empty() { format!("line {line}") } else { format!("line {line} ({})", path.join(" › ")) },
+        Locator::Page { n, .. } => format!("page {n}"),
+        Locator::Line { file, line } => format!("{file}, line {line}"),
+        Locator::Cell { idx, line } => format!("cell {idx}, line {line}"),
+        Locator::Row { row, col } => if col.is_empty() { format!("row {row}") } else { format!("row {row}, column {col}") },
+        Locator::Dom { path } => path.clone(),
+        Locator::Pointer { json_pointer } => json_pointer.clone(),
+    }
+}
+
+/// "Why?" for an element (PRD US6, offline retrieval): its trust label and the source passages behind it.
+fn why_lines(label: Option<&Label>) -> Vec<String> {
+    let Some(l) = label else { return vec!["No source recorded for this element.".into()] };
+    let mut out = vec![trust_name(l.trust).to_string()];
+    if l.provenance.is_empty() {
+        out.push(match l.trust {
+            Trust::Template => "A default from the template, not from the document.".into(),
+            Trust::Assumed => "Assumed by the generator; the document does not state it.".into(),
+            _ => "No passage recorded.".into(),
+        });
+    }
+    for p in &l.provenance {
+        if !p.quote.is_empty() { out.push(format!("\u{201c}{}\u{201d}", p.quote)); }
+        out.push(format!("{} · {}", p.doc, locator_text(&p.locator)));
+    }
+    out
 }
 
 impl eframe::App for Viewer {
@@ -495,6 +632,56 @@ mod interaction_tests {
         assert!(!h.state().scene.world.settings.drag, "toggling the param rebuilt the scene with drag off");
         click(&mut h, "Previous");
         assert_eq!(h.state().step, 0);
+    }
+}
+
+#[cfg(test)]
+mod why_tests {
+    use super::*;
+    use egui_kittest::Harness;
+
+    fn generated(doc: &str, text: &str) -> Session {
+        let g = lumen_ingest::ingest_markdown(doc, text).unwrap().graph;
+        lumen_gen::generate_auto(&g).unwrap().0
+    }
+
+    #[test]
+    fn why_shows_sources_for_document_values_and_says_so_for_defaults() {
+        let spec = generated("notes.md", include_str!("../../../examples/projectile-notes.md"));
+        let g = why_lines(spec.labels.get("Gravity"));
+        assert_eq!(g[0], "Sourced");
+        assert!(g.iter().any(|l| l.contains("9.81")), "{g:?}");
+        assert!(g.iter().any(|l| l.contains("notes.md · line 11")), "{g:?}");
+        let ball = why_lines(spec.labels.get("ball"));
+        assert_eq!(ball, ["Template", "A default from the template, not from the document."]);
+        assert_eq!(why_lines(None), ["No source recorded for this element."]);
+    }
+
+    /// PRD §15.1: an unmatched document opens as a Concept Map, and clicking a node shows its source.
+    #[test]
+    fn clicking_a_concept_map_node_selects_it_and_its_source_is_shown() {
+        let spec = generated("poem.md", "# Poetry\n\nRoses are **red**.\n\n## Form\n\nA sonnet has fourteen lines.\n");
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        let (i, at) = {
+            let v = h.state();
+            assert!(v.objects.is_empty() && v.map.nodes.len() == 3, "a map (Poetry, red, Form), nothing to simulate");
+            let i = v.map.nodes.iter().position(|n| n.label == "Form").unwrap();
+            (i, v.camera.project(v.map.nodes[i].pos, v.view_rect).unwrap().0)
+        };
+        h.hover_at(at); h.step(); h.drag_at(at); h.step(); h.drop_at(at); h.step(); h.step();
+        let v = h.state();
+        assert_eq!(v.selected_node, Some(i));
+        let why = why_lines(v.spec.labels.get(&v.map.nodes[i].id));
+        assert!(why.iter().any(|l| l.contains("poem.md · line 5")), "{why:?}");
+    }
+
+    #[test]
+    fn links_point_from_node_to_node() {
+        let d = Vec3::new(1.0, 2.0, -0.5);
+        let q = rotation_from_y(d);
+        assert!(((q * Vec3::new(0.0, 1.0, 0.0)) - d.normalized()).length() < 1e-12);
+        assert!(((rotation_from_y(Vec3::new(0.0, -3.0, 0.0)) * Vec3::new(0.0, 1.0, 0.0)) - Vec3::new(0.0, -1.0, 0.0)).length() < 1e-12);
     }
 }
 

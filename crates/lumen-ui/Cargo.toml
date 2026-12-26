@@ -11,3 +11,5 @@ lumen-sim = { version = "0.1.0", path = "../lumen-sim" }
 
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["eframe"] }
+lumen-gen = { path = "../lumen-gen" }
+lumen-ingest = { path = "../lumen-ingest" }

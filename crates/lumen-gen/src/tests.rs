@@ -67,3 +67,21 @@ fn wide_datasets_select_data_landscape_and_plain_prose_falls_back() {
     let prose = md("# Poetry\n\nRoses are red.\n");
     assert_eq!(select(&prose), Choice::ConceptMap);
 }
+
+/// PRD §15.1: a document that matches no archetype yields a Concept Map session, never an error.
+#[test]
+fn unmatched_documents_open_as_a_concept_map_with_provenance_on_every_node() {
+    let g = md("# Poetry\n\nRoses are **red**.\n\n## Form\n\nA sonnet has fourteen lines.\n");
+    let (spec, choice) = generate_auto(&g).unwrap();
+    assert_eq!(choice, Choice::ConceptMap);
+    assert_eq!(spec.archetype, "concept_map");
+    let lumen_core::spec::Entity::Graph { nodes, edges, .. } = &spec.entities[0] else { panic!("expected a graph") };
+    assert_eq!(nodes.len(), g.nodes.len());
+    assert_eq!(edges.len(), g.edges.len());
+    for n in nodes { assert!(!spec.labels[&n.id].provenance.is_empty(), "node {} has a source", n.id); }
+    lumen_core::build(&spec, &lumen_core::defaults(&spec)).expect("a concept map builds (nothing to simulate)");
+
+    let empty = md("just text");
+    let (spec, _) = generate_auto(&empty).unwrap();
+    assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Graph { nodes, .. } if nodes.len() == 1), "even an empty document opens");
+}
