@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
-struct Row { file: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
+struct Row { file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
 
 fn chosen_archetype(c: &Choice) -> String {
     match c {
@@ -49,7 +49,7 @@ pub fn run(root: &Path) -> String {
             let (sym, want) = (v["symbol"].as_str().unwrap_or(""), v["value_si"].as_f64().unwrap_or(f64::NAN));
             ingested.graph.of_kind(NodeKind::Variable).any(|n| n.variable.as_ref().is_some_and(|vi| vi.symbol.split('_').next() == Some(sym) && vi.value.is_some_and(|x| (x - want).abs() <= 0.01 * want.abs())))
         }).count();
-        rows.push(Row { file, format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
+        rows.push(Row { file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
             chosen, best, eq_found, eq_total: eqs.len(), val_found, val_total: vals.len(), ms, missed });
     }
     report(&rows, &skipped, &failed, docs.len())
@@ -65,9 +65,11 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
     s += &format!("| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | {} |\n", pct(rows.iter().filter(|r| ok(r)).count(), rows.len() + failed.len()));
     s += &format!("| Selector accuracy, strict (exactly the expected archetype) | {} |\n", pct(rows.iter().filter(|r| r.chosen == r.expected).count(), rows.len() + failed.len()));
     for f in ["md", "pdf", "csv"] {
-        let rs: Vec<&Row> = rows.iter().filter(|r| r.format == f).collect();
-        s += &format!("| Selector accuracy, {f} | {} |\n", pct(rs.iter().filter(|r| ok(r)).count(), rs.len()));
+        let rs: Vec<&Row> = rows.iter().filter(|r| r.format == f && r.split == "dev").collect();
+        s += &format!("| Selector accuracy, dev {f} | {} |\n", pct(rs.iter().filter(|r| ok(r)).count(), rs.len()));
     }
+    let hold: Vec<&Row> = rows.iter().filter(|r| r.split == "holdout-2").collect();
+    s += &format!("| **Selector accuracy, holdout-2 (never used for tuning)** | {} |\n", pct(hold.iter().filter(|r| ok(r)).count(), hold.len()));
     for f in ["md", "pdf"] {
         let (a, b) = rows.iter().filter(|r| r.format == f).fold((0, 0), |(a, b), r| (a + r.eq_found, b + r.eq_total));
         s += &format!("| Key-equation recall, {f} | {} |\n", pct(a, b));
@@ -136,4 +138,16 @@ fn corpus_parse_failures() {
     let mut v: Vec<_> = counts.into_iter().collect();
     v.sort_by_key(|e| std::cmp::Reverse(e.1.0));
     for (msg, (n, ex)) in v.iter().take(40) { println!("{n:5}  {msg}   e.g. {ex}"); }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn corpus_pdf_equations() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/docs");
+    for f in std::env::var("LUMEN_DOCS").unwrap_or("arxiv-2104.08621.pdf,arxiv-1206.6489.pdf,arxiv-2310.01776.pdf".into()).split(',') {
+        let g = lumen_ingest::ingest_path(&root.join(f)).unwrap().graph;
+        println!("== {f}");
+        for sg in suggest(&g).iter().take(2) { println!("   SCORE {} {:.2}: {}", sg.archetype, sg.score, sg.reasons.join("; ").chars().take(300).collect::<String>()); }
+        for n in g.of_kind(NodeKind::Equation).take(25) { println!("   {} {}", if n.equation.as_ref().is_some_and(|e| e.ast.is_some()) { "ok " } else { "ERR" }, n.label.chars().take(100).collect::<String>()); }
+    }
 }

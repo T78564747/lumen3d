@@ -6,8 +6,12 @@
 //! `²` -> `^2`), `Figure N:` lines become figures, and lines under a References heading become citations.
 //! The Markdown extractor then builds the graph, and every provenance is mapped back to its page and box.
 //!
+//! Display maths is rebuilt from glyph positions: around an equation line, small raised or lowered glyphs
+//! become `^{..}` / `_{..}`, short fragments just above and below that overlap in x become `\frac{..}{..}`,
+//! a raised `√` becomes `\sqrt`, and pieces on the same baseline are joined (`assemble_math`).
+//!
 //! Limits: no OCR (scanned pages fail with NoTextLayer), no table detection, no MathML; multi-column
-//! layouts are read in drawing order; equations survive only when written in plain linear notation.
+//! layouts are read in drawing order; matrices, cases and multi-line derivations are not rebuilt.
 
 use crate::{ingest_markdown, IngestError, Ingested};
 use lumen_core::spec::Locator;
@@ -16,8 +20,12 @@ use pdf_extract::{Document, MediaBox, OutputDev, OutputError, Transform};
 /// PRD §6.1 default limit.
 pub const MAX_PAGES: usize = 500;
 
+/// One drawn character: its text, horizontal extent, baseline height and size.
 #[derive(Clone, Debug, PartialEq)]
-struct Line { page: u32, text: String, bbox: [f64; 4], size: f64 }
+struct Glyph { s: String, x0: f64, x1: f64, y: f64, size: f64 }
+
+#[derive(Clone, Debug, PartialEq)]
+struct Line { page: u32, text: String, bbox: [f64; 4], size: f64, glyphs: Vec<Glyph> }
 
 #[derive(Default)]
 struct Collector { page: u32, lines: Vec<Line>, current: Option<Line>, last_end: f64 }
@@ -43,13 +51,14 @@ impl OutputDev for Collector {
         let new_line = match &self.current { Some(l) => (y - l.bbox[1]).abs() > size * 0.5 || x < self.last_end - size * 2.0, None => true };
         if new_line {
             self.flush();
-            self.current = Some(Line { page: self.page, text: String::new(), bbox: [x, y, x, y + size], size });
+            self.current = Some(Line { page: self.page, text: String::new(), bbox: [x, y, x, y + size], size, glyphs: Vec::new() });
         } else if x > self.last_end + size * 0.15 {
             self.current.as_mut().expect("open").text.push(' ');
         }
         let advance = width * size;
         let l = self.current.as_mut().expect("open");
         l.text.push_str(ch);
+        if !ch.trim().is_empty() { l.glyphs.push(Glyph { s: ch.to_string(), x0: x, x1: x + advance, y, size }); }
         l.bbox = [l.bbox[0].min(x), l.bbox[1].min(y), l.bbox[2].max(x + advance), l.bbox[3].max(y + size)];
         l.size = l.size.max(size);
         self.last_end = x + advance;
@@ -76,7 +85,7 @@ fn to_latex(s: &str) -> String {
         let w = std::mem::take(word);
         let letters: String = w.chars().take_while(|c| c.is_alphabetic()).collect();
         let digits = &w[letters.len()..];
-        if GREEK.contains(&letters.as_str()) || FUNCS.contains(&letters.as_str()) { out.push('\\'); }
+        if (GREEK.contains(&letters.as_str()) || FUNCS.contains(&letters.as_str())) && !out.ends_with('\\') { out.push('\\'); }
         out.push_str(&letters);
         if !digits.is_empty() { out.push('_'); out.push_str(digits); } // v0 -> v_0
     };
@@ -91,6 +100,97 @@ fn to_latex(s: &str) -> String {
 fn looks_like_equation(t: &str) -> bool {
     let long_words = t.split(|c: char| !c.is_alphabetic()).filter(|w| w.len() > 4 && !GREEK.contains(w) && !FUNCS.contains(w)).count();
     t.contains('=') && t.chars().count() <= 60 && long_words == 0
+}
+
+/// Whether a short fragment could be part of a formula (no prose words).
+fn math_like(t: &str) -> bool {
+    t.chars().count() <= 25 && !t.split(|c: char| !c.is_alphabetic()).any(|w| w.len() > 4 && !GREEK.contains(&w) && !FUNCS.contains(&w))
+}
+
+/// Rebuild 2D display maths around equation lines (see the module docs). Returns, per anchor line, its
+/// LaTeX, and marks the fragments folded into it as used.
+fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>) {
+    let mut latex = vec![None; lines.len()];
+    let mut used = vec![false; lines.len()];
+    for (a, line) in lines.iter().enumerate() {
+        if used[a] || !(looks_like_equation(&line.text) || line.text.trim_end().ends_with('=')) || line.glyphs.is_empty() { continue; }
+        // Glyphs drawn out of x order (overlapping chunks): rebuilding by position would interleave them.
+        if line.glyphs.windows(2).any(|w| w[1].x0 < w[0].x0 - 0.5 * w[0].size) {
+            if looks_like_equation(&line.text) { latex[a] = Some(to_latex(&line.text)); }
+            continue;
+        }
+        // Baseline and size of the line: its full-size glyphs.
+        let size = line.glyphs.iter().map(|g| g.size).fold(0.0, f64::max);
+        let mut ys: Vec<f64> = line.glyphs.iter().filter(|g| g.size >= 0.9 * size).map(|g| g.y).collect();
+        ys.sort_by(f64::total_cmp);
+        let base = ys[ys.len() / 2];
+        // Fragments nearby on the same page: within one line height vertically, overlapping or to the right.
+        // A piece on the same baseline joins only from the right (never overlapping: some PDFs draw a line in
+        // overlapping chunks, and merging those by x interleaves their letters).
+        let same_baseline = |l: &Line| l.glyphs.iter().all(|g| (g.y - base).abs() <= 0.2 * size);
+        let near = |l: &Line| l.page == line.page && l.glyphs.iter().all(|g| (g.y - base).abs() <= 1.0 * size)
+            && l.bbox[0] >= line.bbox[0] - 2.0 * size && l.bbox[0] <= line.bbox[2] + 25.0 * size && math_like(&l.text)
+            && (!same_baseline(l) || l.bbox[0] >= line.bbox[2] - 0.2 * size);
+        let window = a.saturating_sub(6)..(a + 8).min(lines.len());
+        let mut parts: Vec<usize> = window.filter(|&i| i != a && !used[i] && near(&lines[i])).collect();
+        // Same-baseline pieces chain left to right, each starting after the last (no overlaps between them).
+        parts.sort_by(|&p, &q| lines[p].bbox[0].total_cmp(&lines[q].bbox[0]));
+        let mut edge = line.bbox[2];
+        parts.retain(|&i| {
+            if !same_baseline(&lines[i]) { return true; }
+            let ok = lines[i].bbox[0] >= edge - 0.2 * size;
+            if ok { edge = lines[i].bbox[2]; }
+            ok
+        });
+        let mut glyphs: Vec<Glyph> = line.glyphs.clone();
+        for &i in &parts { glyphs.extend(lines[i].glyphs.iter().cloned()); }
+        glyphs.sort_by(|p, q| p.x0.total_cmp(&q.x0));
+        // Classify: baseline, script (small and close) or a fraction part (full size, further away).
+        let (mut items, mut above, mut below): (Vec<(f64, String)>, Vec<&Glyph>, Vec<&Glyph>) = (Vec::new(), Vec::new(), Vec::new());
+        let mut scripts: Vec<(f64, f64, bool, String)> = Vec::new(); // x0, x1, raised, text
+        for g in &glyphs {
+            let dy = g.y - base;
+            if ["˙", "¨", "ˆ", "˜", "¯", "´", "`", "\u{20D7}", "→"].contains(&g.s.as_str()) { continue; } // accents over a letter
+            if g.s == "√" { items.push((g.x0, " \\sqrt ".into())); }
+            // Brackets are drawn taller and off the baseline when they enclose fractions; they stay on it.
+            else if dy.abs() <= 0.2 * size || ("()[]{}|".contains(g.s.as_str()) && dy.abs() <= 0.8 * size) { items.push((g.x0, g.s.clone())); }
+            else if g.size < 0.85 * size && dy.abs() < 0.65 * size {
+                match scripts.last_mut() { Some(s) if s.2 == (dy > 0.0) && g.x0 - s.1 <= 0.3 * size => { s.3.push_str(&g.s); s.1 = g.x1; } _ => scripts.push((g.x0, g.x1, dy > 0.0, g.s.clone())) }
+            }
+            else if dy > 0.0 { above.push(g); } else { below.push(g); }
+        }
+        let runs = |gs: &[&Glyph]| {
+            let mut r: Vec<(f64, f64, String)> = Vec::new();
+            for g in gs { match r.last_mut() { Some(x) if g.x0 - x.1 <= 1.2 * size => { if g.x0 - x.1 > 0.15 * size { x.2.push(' '); } x.2.push_str(&g.s); x.1 = g.x1; } _ => r.push((g.x0, g.x1, g.s.clone())) } }
+            r
+        };
+        let (mut num, den) = (runs(&above), runs(&below));
+        let mut den_used = vec![false; den.len()];
+        for n in num.iter_mut() {
+            // The first unused denominator overlapping this numerator in x.
+            if let Some(j) = (0..den.len()).find(|&j| !den_used[j] && den[j].0 < n.1 + 0.3 * size && n.0 < den[j].1 + 0.3 * size) {
+                den_used[j] = true;
+                items.push((n.0.min(den[j].0), format!(" \\frac{{{}}}{{{}}} ", n.2, den[j].2)));
+                n.2.clear();
+            }
+        }
+        for n in num.into_iter().filter(|n| !n.2.is_empty()) { items.push((n.0, format!("^{{{}}}", n.2))); }
+        for (d, _) in den.into_iter().zip(den_used).filter(|(_, u)| !u) { items.push((d.0, format!("_{{{}}}", d.2))); }
+        for (x0, _, up, t) in scripts { items.push((x0, format!("{}{{{t}}}", if up { '^' } else { '_' }))); }
+        items.sort_by(|p, q| p.0.total_cmp(&q.0));
+        // Join, with a space where glyphs were visibly apart.
+        let mut text = String::new();
+        let mut last_x1 = f64::NEG_INFINITY;
+        for (x, t) in &items {
+            if *x > last_x1 + 0.15 * size && !text.is_empty() { text.push(' '); }
+            text.push_str(t);
+            let g_end = glyphs.iter().find(|g| g.x0 == *x).map_or(*x + 0.5 * size, |g| g.x1);
+            last_x1 = g_end;
+        }
+        latex[a] = Some(to_latex(&text));
+        for i in parts { used[i] = true; }
+    }
+    (latex, used)
 }
 
 fn escape(t: &str) -> String {
@@ -133,7 +233,9 @@ pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError>
     let mut push = |text: String, src: Option<usize>, md: &mut Vec<String>| { md.push(text); origin.push(src); };
     let mut in_refs = false;
     let mut prev: Option<&Line> = None;
+    let (math, used) = assemble_math(&lines);
     for (i, l) in lines.iter().enumerate() {
+        if used[i] { continue; } // folded into a rebuilt formula
         let level = heading_sizes.iter().position(|s| (l.size * 2.0).round() / 2.0 >= *s - 1e-9).filter(|_| l.text.chars().count() <= 100);
         if let Some(level) = level {
             in_refs = ["references", "bibliography", "sources"].contains(&l.text.trim().to_lowercase().as_str());
@@ -146,9 +248,9 @@ pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError>
             push(String::new(), None, &mut md);
         } else if in_refs {
             push(format!("- {}", escape(&l.text)), Some(i), &mut md);
-        } else if looks_like_equation(&l.text) {
+        } else if let Some(m) = &math[i] {
             push(String::new(), None, &mut md);
-            push(format!("$${}$$", to_latex(&l.text)), Some(i), &mut md);
+            push(format!("$${m}$$"), Some(i), &mut md);
             push(String::new(), None, &mut md);
         } else {
             // A big vertical gap or a page change starts a new paragraph.
@@ -182,7 +284,7 @@ mod tests {
     use lumen_core::units::Dimension;
 
     /// A PDF whose pages hold (font size, x, y, text) lines in Helvetica.
-    fn pdf(pages: &[&[(f64, f64, f64, &str)]]) -> Vec<u8> {
+    pub(super) fn pdf(pages: &[&[(f64, f64, f64, &str)]]) -> Vec<u8> {
         let mut doc = lopdf::Document::with_version("1.5");
         let pages_id = doc.new_object_id();
         let font = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
@@ -275,5 +377,54 @@ mod tests {
         assert!(!looks_like_equation("The value is defined as x = 3 throughout this chapter."));
         assert_eq!(escape("*not* emphasis $5"), "\\*not\\* emphasis \\$5");
         assert_eq!(escape("1. not a list"), "\\1. not a list");
+    }
+}
+
+#[cfg(test)]
+mod math_layout_tests {
+    use super::tests::pdf;
+    use lumen_core::graph::NodeKind;
+
+    fn equations(bytes: &[u8]) -> Vec<(String, Vec<String>)> {
+        let g = super::ingest_pdf("m.pdf", bytes).unwrap().graph;
+        g.of_kind(NodeKind::Equation).map(|n| (n.label.clone(), n.equation.as_ref().and_then(|e| e.ast.as_ref()).map(|a| a.variables().into_iter().collect()).unwrap_or_default())).collect()
+    }
+
+    /// T0 = 2 L/g typeset as LaTeX does it: L above and g below the main line. (Helvetica has no √, so roots
+    /// are covered by the eval corpus PDFs, not here.)
+    #[test]
+    fn stacked_fractions_are_rebuilt() {
+        let body: Vec<(f64, f64, f64, &str)> = (0..6).map(|k| (10.0, 50.0, 700.0 - 12.0 * k as f64, "A pendulum of length L swings under gravity in the laboratory.")).collect();
+        let mut lines = body.clone();
+        lines.extend([(10.0, 150.0, 600.0, "T0 = 2"), (10.0, 198.0, 609.0, "L"), (10.0, 199.0, 594.0, "g")]);
+        let eqs = equations(&pdf(&[&lines]));
+        let t = eqs.iter().find(|(l, _)| l.contains("frac")).unwrap_or_else(|| panic!("no rebuilt fraction: {eqs:?}"));
+        assert_eq!(t.1, ["L", "T_0", "g"], "{t:?}");
+        assert!(!eqs.iter().any(|(l, _)| l == "L" || l == "g"), "fragments are not left behind as separate lines");
+    }
+
+    #[test]
+    fn small_raised_glyphs_become_superscripts() {
+        let mut lines: Vec<(f64, f64, f64, &str)> = (0..6).map(|k| (10.0, 50.0, 700.0 - 12.0 * k as f64, "Free fall from rest covers a distance that grows with time squared.")).collect();
+        lines.extend([(10.0, 150.0, 600.0, "y = g t"), (7.0, 181.0, 604.0, "2")]);
+        let eqs = equations(&pdf(&[&lines]));
+        assert!(eqs.iter().any(|(l, v)| l.contains("^{2}") && v == &["g", "t", "y"]), "{eqs:?}");
+    }
+}
+
+#[cfg(test)]
+mod layout_debug {
+    #[test]
+    #[ignore = "diagnostic: LUMEN_PDF=path LUMEN_FIND=text"]
+    fn dump_lines_near() {
+        let (Ok(path), Ok(find)) = (std::env::var("LUMEN_PDF"), std::env::var("LUMEN_FIND")) else { return };
+        let doc = pdf_extract::Document::load_mem(&std::fs::read(path).unwrap()).unwrap();
+        let mut c = super::Collector::default();
+        pdf_extract::output_doc(&doc, &mut c).unwrap();
+        c.flush();
+        let i = c.lines.iter().position(|l| l.text.contains(&find)).expect("text found");
+        for l in &c.lines[i.saturating_sub(4)..(i + 6).min(c.lines.len())] {
+            println!("p{} size {:4.1} x {:6.1}..{:6.1} y {:6.1}..{:6.1} | {}", l.page, l.size, l.bbox[0], l.bbox[2], l.bbox[1], l.bbox[3], l.text);
+        }
     }
 }

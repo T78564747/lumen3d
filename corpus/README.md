@@ -1,6 +1,6 @@
 # Eval corpus (PRD §10.3)
 
-50 openly licensed physics documents, each labelled with the archetype Lumen3D should choose, its key
+70 openly licensed physics documents (50 `dev`, 20 `holdout-2`), each labelled with the archetype Lumen3D should choose, its key
 equations, and (for some) stated values. Collected and labelled by Claude on 2026-12-27; **the labels
 need a human review** before the numbers are treated as final (PRD asks for human-labelled documents).
 
@@ -18,7 +18,7 @@ history, biography, electronics, thermodynamics, quantum).
 - `labels.json`: the labels, sources, licences and changes made (`conventions` explains how equations match).
 - `docs/`: the documents. Markdown is in git; PDFs and CSVs (about 20 MB) are fetched by `tools/fetch_all.sh`.
 - `tools/fetch_wikipedia.py`: re-creates a Markdown note from its Wikipedia revision.
-- `eval-report.md`: the latest results (2026-12-27: 94% selector accuracy; 58% before the parser, CSV and selector work; see PRD §6.2.2).
+- `eval-report.md`: the latest results. 2026-12-27: dev 96% (used for tuning; was 58%), **holdout-2 75%** (20 PDFs labelled before their first run, never used for tuning: the honest estimate).
 
 ## Run
 
@@ -26,6 +26,11 @@ history, biography, electronics, thermodynamics, quantum).
 corpus/tools/fetch_all.sh
 LUMEN_WRITE_EVAL=1 cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture
 ```
+
+## Splits
+
+- `dev` (50): used while fixing extraction and tuning the selector, so its scores are optimistic.
+- `holdout-2` (20 arXiv PDFs): labelled from their abstracts before the first evaluation and not used for any change. Do not tune on it; add a new holdout for the next round.
 
 ## Labelling rules
 

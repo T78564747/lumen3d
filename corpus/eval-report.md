@@ -1,20 +1,21 @@
 # Eval corpus report
 
-50 documents labelled; 50 evaluated, 0 skipped (file not fetched), 0 failed to ingest.
+70 documents labelled; 70 evaluated, 0 skipped (file not fetched), 0 failed to ingest.
 
 ## Summary
 
 | Measure | Result |
 |---|---|
-| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 94% (47/50) |
-| Selector accuracy, strict (exactly the expected archetype) | 94% (47/50) |
-| Selector accuracy, md | 100% (34/34) |
-| Selector accuracy, pdf | 70% (7/10) |
-| Selector accuracy, csv | 100% (6/6) |
+| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 90% (63/70) |
+| Selector accuracy, strict (exactly the expected archetype) | 89% (62/70) |
+| Selector accuracy, dev md | 100% (34/34) |
+| Selector accuracy, dev pdf | 80% (8/10) |
+| Selector accuracy, dev csv | 100% (6/6) |
+| **Selector accuracy, holdout-2 (never used for tuning)** | 75% (15/20) |
 | Key-equation recall, md | 93% (25/27) |
-| Key-equation recall, pdf | 29% (2/7) |
+| Key-equation recall, pdf | 43% (3/7) |
 | Stated-value recall | 100% (1/1) |
-| Ingest + select time, median / max | 2 ms / 199 ms |
+| Ingest + select time, median / max | 3 ms / 246 ms |
 
 ## Precision per chosen archetype
 
@@ -22,19 +23,19 @@ Of the documents the selector put in each archetype, how many belong there (PRD 
 
 | Chosen | Precision |
 |---|---|
-| mechanics | 100% (15/15) |
-| waves | 93% (13/14) |
+| mechanics | 100% (21/21) |
+| waves | 94% (17/18) |
 | data_landscape | 100% (8/8) |
-| concept_map | 85% (11/13) |
+| concept_map | 74% (17/23) |
 
 ## Confusion (rows: expected, columns: chosen)
 
 | expected \ chosen | mechanics | waves | data_landscape | concept_map |
 |---|---|---|---|---|
-| mechanics | 15 | 1 | 0 | 2 |
-| waves | 0 | 13 | 0 | 0 |
+| mechanics | 21 | 2 | 0 | 3 |
+| waves | 0 | 16 | 0 | 3 |
 | data_landscape | 0 | 0 | 8 | 0 |
-| concept_map | 0 | 0 | 0 | 11 |
+| concept_map | 0 | 0 | 0 | 17 |
 
 ## Per document
 
@@ -76,11 +77,11 @@ Best = the top-scoring archetype, shown even when its score fell below the offer
 | ideal-gas-law.md | concept_map | concept_map | mechanics 0.16 | 1/1 | 0/0 |  |
 | photoelectric-effect.md | concept_map | concept_map | waves 0.09 | 1/1 | 0/0 |  |
 | entropy.md | concept_map | concept_map | data_landscape 0.02 | 1/1 | 0/0 |  |
-| arxiv-2310.01776.pdf | mechanics | mechanics | mechanics 0.37 | 1/1 | 0/0 |  |
+| arxiv-2310.01776.pdf | mechanics | mechanics | mechanics 0.60 | 1/1 | 0/0 |  |
 | arxiv-1206.6489.pdf | mechanics | concept_map ✗ | mechanics 0.12 | 0/1 | 0/0 | `y = u_y t + \frac12 a_y t^2` |
-| arxiv-2103.14752.pdf | mechanics | mechanics | mechanics 0.23 | 0/1 | 0/0 | `L = \ell + R\theta + h` |
-| arxiv-2104.08621.pdf | mechanics | concept_map ✗ | mechanics 0.15 | 0/1 | 1/1 | `T_0 = 2\pi\sqrt{L/g}` |
-| arxiv-2410.14172.pdf | mechanics | mechanics | mechanics 0.41 | 0/1 | 0/0 | `F_D = k|v|v` |
+| arxiv-2103.14752.pdf | mechanics | mechanics | mechanics 0.20 | 0/1 | 0/0 | `L = \ell + R\theta + h` |
+| arxiv-2104.08621.pdf | mechanics | mechanics | mechanics 0.37 | 1/1 | 1/1 |  |
+| arxiv-2410.14172.pdf | mechanics | mechanics | mechanics 0.70 | 0/1 | 0/0 | `F_D = k|v|v` |
 | arxiv-2402.07904.pdf | mechanics | waves ✗ | waves 0.30 | 0/0 | 0/0 |  |
 | arxiv-2506.15359.pdf | waves | waves | waves 0.33 | 1/1 | 0/0 |  |
 | arxiv-2405.11586.pdf | waves | waves | waves 0.30 | 0/1 | 0/0 | `2d\sin\theta = n\lambda` |
@@ -92,3 +93,23 @@ Best = the top-scoring archetype, shown even when its score fell below the offer
 | nasa-gistemp-global.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
 | nasa-exoplanets.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
 | jpl-fireballs.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| arxiv-1204.4964.pdf | mechanics | concept_map ✗ | mechanics 0.18 | 0/0 | 0/0 |  |
+| arxiv-1911.12639.pdf | mechanics (or waves) | waves | waves 0.28 | 0/0 | 0/0 |  |
+| arxiv-2212.06949.pdf | mechanics | mechanics | mechanics 0.41 | 0/0 | 0/0 |  |
+| arxiv-2308.00604.pdf | mechanics | mechanics | mechanics 0.37 | 0/0 | 0/0 |  |
+| arxiv-2408.08938.pdf | mechanics | mechanics | mechanics 0.47 | 0/0 | 0/0 |  |
+| arxiv-2409.19114.pdf | mechanics | concept_map ✗ | mechanics 0.00 | 0/0 | 0/0 |  |
+| arxiv-2205.06231.pdf | mechanics | mechanics | mechanics 0.64 | 0/0 | 0/0 |  |
+| arxiv-2202.05669.pdf | mechanics | mechanics | mechanics 0.50 | 0/0 | 0/0 |  |
+| arxiv-1308.0822.pdf | waves | concept_map ✗ | waves 0.07 | 0/0 | 0/0 |  |
+| arxiv-1608.00537.pdf | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| arxiv-2504.18159.pdf | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| arxiv-2206.07003.pdf | waves | concept_map ✗ | waves 0.07 | 0/0 | 0/0 |  |
+| arxiv-2510.26689.pdf | waves (or concept_map) | waves | waves 0.75 | 0/0 | 0/0 |  |
+| arxiv-2507.21368.pdf | waves | concept_map ✗ | waves 0.05 | 0/0 | 0/0 |  |
+| arxiv-2401.08933.pdf | concept_map | concept_map | waves 0.05 | 0/0 | 0/0 |  |
+| arxiv-2112.15171.pdf | concept_map | concept_map | mechanics 0.00 | 0/0 | 0/0 |  |
+| arxiv-2402.09035.pdf | concept_map | concept_map | waves 0.10 | 0/0 | 0/0 |  |
+| arxiv-2407.18638.pdf | concept_map | concept_map | waves 0.12 | 0/0 | 0/0 |  |
+| arxiv-2502.08705.pdf | concept_map | concept_map | data_landscape 0.03 | 0/0 | 0/0 |  |
+| arxiv-2112.12253.pdf | concept_map | concept_map | mechanics 0.05 | 0/0 | 0/0 |  |
