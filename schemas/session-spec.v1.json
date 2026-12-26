@@ -747,11 +747,18 @@
           ]
         },
         {
+          "description": "Markdown: heading path and 1-based line (PRD §6.1).",
           "type": "object",
           "properties": {
             "Heading": {
               "type": "object",
               "properties": {
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "default": 0,
+                  "minimum": 0
+                },
                 "path": {
                   "type": "array",
                   "items": {

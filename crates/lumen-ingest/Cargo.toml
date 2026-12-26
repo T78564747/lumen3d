@@ -1,0 +1,9 @@
+[package]
+name = "lumen-ingest"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+csv = "1.4.0"
+lumen-core = { version = "0.1.0", path = "../lumen-core" }
+pulldown-cmark = { version = "0.13.6", default-features = false }

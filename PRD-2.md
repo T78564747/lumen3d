@@ -2,7 +2,7 @@
 
 **Version:** 0.6 (Draft) | **Date:** 26 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
 
-> **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1). Spec `Body` gains `position`, `velocity`, `fixed` (§8.6); implemented in `crates/lumen-core` with the published schema at `schemas/session-spec.v1.json`.
+> **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1). Spec `Body` gains `position`, `velocity`, `fixed` (§8.6); Markdown locator is `Heading{path, line}` (§8.5); Concept Graph schema published at `schemas/concept-graph.v1.json`; implemented in `crates/lumen-core` with the published schema at `schemas/session-spec.v1.json`.
 >
 > **Changes from 0.4:** per-object physics settings with world master switches (§6.3.3, §6.8, §8.6); body `settings`, `charge`, `restitution`, `friction` and world `fields` in the Spec.
 >
@@ -373,7 +373,7 @@ Node {
 }
 Edge { from, to, kind: Defines | DependsOn | Uses | PartOf | Illustrates | Cites | Contradicts, provenance? }
 
-Provenance { doc, locator: Page{n, bbox} | Line{file, line} | Heading{path} | Cell{idx, line}
+Provenance { doc, locator: Page{n, bbox} | Line{file, line} | Heading{path, line} | Cell{idx, line}
              | Row{row, col} | Dom{path} | Pointer{json_pointer}, quote }
 ```
 

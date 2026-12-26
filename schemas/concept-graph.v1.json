@@ -1,0 +1,727 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConceptGraph",
+  "type": "object",
+  "properties": {
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Edge"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Node"
+      }
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source_id",
+    "nodes",
+    "edges"
+  ],
+  "$defs": {
+    "Column": {
+      "type": "object",
+      "properties": {
+        "dtype": {
+          "$ref": "#/$defs/DType"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dimension"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dtype"
+      ]
+    },
+    "DType": {
+      "type": "string",
+      "enum": [
+        "Number",
+        "Text"
+      ]
+    },
+    "DatasetInfo": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Column"
+          }
+        },
+        "rows": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ]
+    },
+    "Dimension": {
+      "type": "string",
+      "enum": [
+        "Dimensionless",
+        "Angle",
+        "Length",
+        "Mass",
+        "Time",
+        "Speed",
+        "Acceleration",
+        "Charge",
+        "Stiffness",
+        "MagneticField",
+        "ElectricField"
+      ]
+    },
+    "Edge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EdgeKind"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "kind"
+      ]
+    },
+    "EdgeKind": {
+      "type": "string",
+      "enum": [
+        "Defines",
+        "DependsOn",
+        "Uses",
+        "PartOf",
+        "Illustrates",
+        "Cites",
+        "Contradicts"
+      ]
+    },
+    "Equation": {
+      "description": "`lhs = rhs`, or just an expression when the source has no `=`.",
+      "type": "object",
+      "properties": {
+        "lhs": {
+          "$ref": "#/$defs/Expr"
+        },
+        "rhs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Expr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "lhs"
+      ]
+    },
+    "EquationInfo": {
+      "type": "object",
+      "properties": {
+        "ast": {
+          "description": "Parsed form; None when the LaTeX is outside the supported subset (`expr` module).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Equation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "latex": {
+          "type": "string"
+        },
+        "variables": {
+          "description": "Ids of the Variable nodes it uses.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "latex",
+        "variables"
+      ]
+    },
+    "Expr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Num": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Num"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Var": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Var"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Neg": {
+              "$ref": "#/$defs/Expr"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Neg"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Add": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Expr"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Add"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Sub": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Expr"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Sub"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Mul": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Expr"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Mul"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Div": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Expr"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Div"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Pow": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Expr"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Pow"
+          ]
+        },
+        {
+          "description": "sin, cos, tan, exp, ln, log, sqrt",
+          "type": "object",
+          "properties": {
+            "Func": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Expr"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Func"
+          ]
+        }
+      ]
+    },
+    "Locator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Page": {
+              "type": "object",
+              "properties": {
+                "bbox": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "default": null,
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 4,
+                  "minItems": 4
+                },
+                "n": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "n"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Page"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Line": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "file",
+                "line"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Line"
+          ]
+        },
+        {
+          "description": "Markdown: heading path and 1-based line (PRD §6.1).",
+          "type": "object",
+          "properties": {
+            "Heading": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "default": 0,
+                  "minimum": 0
+                },
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Heading"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Cell": {
+              "type": "object",
+              "properties": {
+                "idx": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "idx",
+                "line"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Cell"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Row": {
+              "type": "object",
+              "properties": {
+                "col": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "row",
+                "col"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Row"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Dom": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Dom"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Pointer": {
+              "type": "object",
+              "properties": {
+                "json_pointer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "json_pointer"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Pointer"
+          ]
+        }
+      ]
+    },
+    "Node": {
+      "type": "object",
+      "properties": {
+        "confidence": {
+          "description": "0..=1: how sure the extractor is.",
+          "type": "number",
+          "format": "double"
+        },
+        "dataset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DatasetInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "equation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EquationInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NodeKind"
+        },
+        "label": {
+          "description": "Short name.",
+          "type": "string"
+        },
+        "provenance": {
+          "description": "At least one (checked by `check`).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          }
+        },
+        "text": {
+          "description": "The extracted passage.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "provenance",
+        "confidence"
+      ]
+    },
+    "NodeKind": {
+      "type": "string",
+      "enum": [
+        "Concept",
+        "Entity",
+        "Equation",
+        "Variable",
+        "Dataset",
+        "Figure",
+        "Citation"
+      ]
+    },
+    "Provenance": {
+      "description": "Where an element came from (PRD §8.5).",
+      "type": "object",
+      "properties": {
+        "doc": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "quote": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "doc",
+        "locator"
+      ]
+    },
+    "VariableInfo": {
+      "type": "object",
+      "properties": {
+        "range": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "default": null,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "number",
+              "format": "double"
+            }
+          ]
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dimension"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "description": "Stated value, in SI.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "symbol"
+      ]
+    }
+  }
+}

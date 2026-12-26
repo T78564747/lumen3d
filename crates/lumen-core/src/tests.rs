@@ -195,3 +195,12 @@ fn projectile_lesson_claims_hold() {
     let (d30, d60) = (land(30.0, true), land(60.0, true));
     assert!(d60 < d30 * 0.97, "with drag the steep shot falls short: {d30} vs {d60}");
 }
+
+/// `schemas/concept-graph.v1.json` is the published Concept Graph schema (PRD §8.5).
+#[test]
+fn concept_graph_schema_file_is_up_to_date() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schemas/concept-graph.v1.json");
+    let generated = crate::graph::json_schema();
+    if std::env::var("LUMEN_WRITE_SCHEMA").is_ok() { std::fs::write(path, &generated).unwrap(); }
+    assert_eq!(std::fs::read_to_string(path).unwrap_or_default(), generated, "schema changed: regenerate with LUMEN_WRITE_SCHEMA=1");
+}

@@ -1,7 +1,7 @@
 //! Units on Spec quantities (PRD §6.2.4, §8.2): a small table of unit strings, each with a physical
 //! dimension and a factor to SI. Bindings are refused when a slider's unit has the wrong dimension.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dimension {
     Dimensionless, Angle, Length, Mass, Time, Speed, Acceleration, Charge, Stiffness, MagneticField, ElectricField,
 }

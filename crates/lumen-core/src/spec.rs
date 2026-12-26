@@ -59,7 +59,8 @@ pub struct Provenance {
 pub enum Locator {
     Page { n: u32, #[serde(default)] bbox: Option<[f64; 4]> },
     Line { file: String, line: u32 },
-    Heading { path: Vec<String> },
+    /// Markdown: heading path and 1-based line (PRD §6.1).
+    Heading { path: Vec<String>, #[serde(default)] line: u32 },
     Cell { idx: u32, line: u32 },
     Row { row: u64, col: String },
     Dom { path: String },
