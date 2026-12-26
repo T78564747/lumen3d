@@ -49,6 +49,12 @@ pub struct Viewer {
     pub paused: bool,
     /// Screen drag that started on the selected object, for drag-to-throw.
     throw_drag: Option<egui::Vec2>,
+    /// Throw being aimed with the keyboard (T, arrows, Enter), in screen pixels like a drag.
+    key_throw: Option<egui::Vec2>,
+    /// Parameter that `[` and `]` change (P cycles it).
+    focused_param: usize,
+    /// Guided mode shows the Spec's steps; Free Explore hides them (PRD §6.3.3).
+    pub guided: bool,
     alpha: f64,
     gpu: bool,
     /// Where the 3D view was drawn last frame (used by interaction tests to aim at objects).
@@ -64,7 +70,7 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v
@@ -167,15 +173,7 @@ impl Viewer {
             self.camera.yaw -= d.x * 0.008;
             self.camera.pitch = (self.camera.pitch + d.y * 0.008).clamp(0.05, 1.5);
         }
-        if response.drag_stopped() && let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) {
-            // Drag-to-throw (PRD DragToThrow): impulse along the drag in the camera plane, plus a little lift.
-            let (r, u, _) = self.camera.basis();
-            let b = self.scene.world.body_mut(self.objects[i].handle);
-            let dir = r * drag.x as f64 - u * drag.y as f64 + Vec3::new(0.0, 0.3 * drag.length() as f64, 0.0);
-            let p = b.transform.position;
-            let m = b.mass();
-            b.apply_impulse_at_point(dir * (0.02 * m), p);
-        }
+        if response.drag_stopped() && let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) { self.throw(i, drag); }
         if response.clicked() {
             let at = response.interact_pointer_pos();
             self.selected = at.and_then(|p| self.pick(p, rect));
@@ -213,6 +211,95 @@ impl Viewer {
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
             painter.arrow(start - drag, drag, Stroke::new(2.0, Color32::YELLOW));
         }
+        if let (Some(aim), Some(i)) = (self.key_throw, self.selected)
+            && let Some((at, _)) = self.camera.project(self.scene.world.body(self.objects[i].handle).transform.position, rect) {
+            painter.arrow(at, aim, Stroke::new(2.0, Color32::YELLOW));
+        }
+    }
+
+    /// Throw (PRD DragToThrow): impulse along a screen-space vector in the camera plane, plus a little lift.
+    fn throw(&mut self, i: usize, drag: egui::Vec2) {
+        let (r, u, _) = self.camera.basis();
+        let b = self.scene.world.body_mut(self.objects[i].handle);
+        let dir = r * drag.x as f64 - u * drag.y as f64 + Vec3::new(0.0, 0.3 * drag.length() as f64, 0.0);
+        let p = b.transform.position;
+        let m = b.mass();
+        b.apply_impulse_at_point(dir * (0.02 * m), p);
+    }
+
+    /// Keyboard equivalents for every mouse action (PRD §6.6). Handled keys are consumed before the
+    /// panels are drawn, so they don't also move egui's widget focus or press a focused button.
+    fn keyboard(&mut self, ctx: &egui::Context) {
+        if ctx.text_edit_focused() { return; } // typing into a field (e.g. a slider's number)
+        // The viewer owns Tab and the arrows (PRD §6.6); drop egui's widget focus so they don't also hop
+        // between widgets. Screen readers still reach every widget through AccessKit actions.
+        ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id) });
+        use egui::{Key, Modifiers};
+        let shift = ctx.input(|i| i.modifiers.shift);
+        let pressed = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
+        let (tab, esc, enter, t, space, r) = (pressed(Key::Tab), pressed(Key::Escape), pressed(Key::Enter), pressed(Key::T), pressed(Key::Space), pressed(Key::R));
+        let (left, right, up, down) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight), pressed(Key::ArrowUp), pressed(Key::ArrowDown));
+        let (pgup, pgdn, open, close, p, n, b) = (pressed(Key::PageUp), pressed(Key::PageDown), pressed(Key::OpenBracket), pressed(Key::CloseBracket), pressed(Key::P), pressed(Key::N), pressed(Key::B));
+        let (plus, minus) = (pressed(Key::Plus) || pressed(Key::Equals), pressed(Key::Minus));
+
+        if space { self.paused = !self.paused; }
+        if r { self.reset(); }
+        if esc { self.selected = None; self.selected_node = None; self.key_throw = None; }
+        if plus { self.camera.distance = (self.camera.distance * 0.9).max(3.0); }
+        if minus { self.camera.distance = (self.camera.distance * 1.1).min(60.0); }
+        if self.guided && !self.spec.steps.is_empty() {
+            if n && self.step + 1 < self.spec.steps.len() { self.go_to_step(self.step + 1); }
+            if b && self.step > 0 { self.go_to_step(self.step - 1); }
+        }
+        if tab {
+            // Cycle movable objects, or map nodes when there are none.
+            let movable: Vec<usize> = (0..self.objects.len()).filter(|&i| self.scene.world.body(self.objects[i].handle).body_type == BodyType::Dynamic).collect();
+            let step = |cur: Option<usize>, list: &[usize]| -> Option<usize> {
+                if list.is_empty() { return None; }
+                let pos = cur.and_then(|c| list.iter().position(|&x| x == c));
+                Some(list[match (pos, shift) { (None, false) => 0, (None, true) => list.len() - 1, (Some(k), false) => (k + 1) % list.len(), (Some(k), true) => (k + list.len() - 1) % list.len() }])
+            };
+            if !movable.is_empty() { self.selected = step(self.selected, &movable); self.selected_node = None; }
+            else { let all: Vec<usize> = (0..self.map.nodes.len()).collect(); self.selected_node = step(self.selected_node, &all); }
+            self.key_throw = None;
+        }
+        if t && self.selected.is_some() { self.key_throw = if self.key_throw.is_some() { None } else { Some(egui::Vec2::ZERO) }; }
+        let (dx, dy) = ((right as i32 - left as i32) as f32, (down as i32 - up as i32) as f32);
+        match (self.selected, self.key_throw.as_mut()) {
+            (Some(_), Some(aim)) => *aim += egui::vec2(dx, dy) * 20.0, // aim the throw
+            (Some(i), None) => {
+                // Move the selected object (world x/z with arrows, y with PageUp/PageDown).
+                let d = Vec3::new(dx as f64, (pgup as i32 - pgdn as i32) as f64, dy as f64) * 0.25;
+                if d.length() > 0.0 {
+                    let body = self.scene.world.body_mut(self.objects[i].handle);
+                    body.transform.position = body.transform.position + d;
+                    body.linear_velocity = Vec3::ZERO;
+                    body.angular_velocity = Vec3::ZERO;
+                }
+            }
+            (None, _) => {
+                self.camera.yaw -= dx * 0.1;
+                self.camera.pitch = (self.camera.pitch - dy * 0.08).clamp(0.05, 1.5);
+                if pgup { self.camera.distance = (self.camera.distance * 0.9).max(3.0); }
+                if pgdn { self.camera.distance = (self.camera.distance * 1.1).min(60.0); }
+            }
+        }
+        if enter && let (Some(aim), Some(i)) = (self.key_throw.take(), self.selected) { self.throw(i, aim); }
+        // Parameters: P picks one, [ and ] change it by a step.
+        let sliders: Vec<usize> = (0..self.spec.params.len()).filter(|&k| matches!(self.spec.params[k], Param::Slider { .. })).collect();
+        if !sliders.is_empty() {
+            if p { self.focused_param = sliders[(sliders.iter().position(|&k| k == self.focused_param).map_or(0, |x| x + 1)) % sliders.len()]; }
+            if !sliders.contains(&self.focused_param) { self.focused_param = sliders[0]; }
+            if open || close {
+                if let Param::Slider { name, range: (lo, hi), step, .. } = &self.spec.params[self.focused_param] {
+                    let inc = if *step > 0.0 { *step } else { (hi - lo) / 50.0 };
+                    if let Some(ParamValue::Number(x)) = self.params.get_mut(name) {
+                        *x = (*x + if close { inc } else { -inc }).clamp(*lo, *hi);
+                    }
+                }
+                self.reset();
+            }
+        }
     }
 
     /// What lumen-render should draw this frame.
@@ -242,7 +329,8 @@ impl Viewer {
 
     fn panel(&mut self, ui: &mut egui::Ui) {
         ui.heading(&self.spec.title);
-        if !self.spec.steps.is_empty() {
+        if !self.spec.steps.is_empty() { ui.checkbox(&mut self.guided, "Guided steps (off = free explore)"); }
+        if self.guided && !self.spec.steps.is_empty() {
             let n = self.spec.steps.len();
             ui.label(egui::RichText::new(format!("Step {} of {n}", self.step + 1)).small());
             ui.label(&self.spec.steps[self.step].text);
@@ -255,13 +343,18 @@ impl Viewer {
             ui.separator();
             ui.heading("Parameters");
             let mut changed = false;
-            for p in self.spec.params.clone() {
+            for (k, p) in self.spec.params.clone().into_iter().enumerate() {
+                let focused = k == self.focused_param && matches!(p, Param::Slider { .. });
                 let value = self.params.get_mut(p.name()).expect("defaults cover every param");
                 match (&p, value) {
                     (Param::Slider { name, unit, range: (lo, hi), step, .. }, ParamValue::Number(x)) => {
                         let mut slider = egui::Slider::new(x, *lo..=*hi).text(format!("{name} ({unit})"));
                         if *step > 0.0 { slider = slider.step_by(*step); }
-                        ui.horizontal(|ui| { changed |= ui.add(slider).changed(); trust_badge(ui, self.spec.labels.get(name)); });
+                        ui.horizontal(|ui| {
+                            changed |= ui.add(slider).changed();
+                            trust_badge(ui, self.spec.labels.get(name));
+                            if focused { ui.label(egui::RichText::new("[ ]").small().weak()).on_hover_text("Keys [ and ] change this; P picks another"); }
+                        });
                     }
                     (Param::Toggle { name, .. }, ParamValue::Switch(on)) => { ui.horizontal(|ui| { changed |= ui.checkbox(on, name.as_str()).changed(); trust_badge(ui, self.spec.labels.get(name)); }); }
                     _ => {}
@@ -417,6 +510,7 @@ fn why_lines(label: Option<&Label>) -> Vec<String> {
 
 impl eframe::App for Viewer {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.keyboard(ui.ctx());
         if !self.paused {
             let dt = ui.ctx().input(|i| i.stable_dt).min(0.1) as f64;
             let started = Instant::now();
@@ -445,6 +539,7 @@ impl eframe::App for Viewer {
                 self.panel(ui);
                 ui.separator();
                 ui.label("Drag empty space: orbit · Scroll: zoom\nClick: select · Drag an object: throw it");
+                ui.label(egui::RichText::new("Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · N/B step · +/- zoom · Esc deselect").small().weak());
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
@@ -682,6 +777,71 @@ mod why_tests {
         let q = rotation_from_y(d);
         assert!(((q * Vec3::new(0.0, 1.0, 0.0)) - d.normalized()).length() < 1e-12);
         assert!(((rotation_from_y(Vec3::new(0.0, -3.0, 0.0)) * Vec3::new(0.0, 1.0, 0.0)) - Vec3::new(0.0, -1.0, 0.0)).length() < 1e-12);
+    }
+}
+
+#[cfg(test)]
+mod keyboard_tests {
+    //! Every mouse action has a keyboard path (PRD §6.6), driven through the real UI with egui_kittest.
+    use super::*;
+    use egui::Key;
+    use egui_kittest::Harness;
+
+    fn harness(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+    fn key(h: &mut Harness<'_, Viewer>, k: Key) { h.key_press(k); h.step(); }
+
+    #[test]
+    fn tab_selects_arrows_move_and_t_enter_throws() {
+        let mut h = harness(load_spec(None).unwrap());
+        key(&mut h, Key::Tab);
+        let i = h.state().selected.expect("Tab selects the first movable object");
+        let start = h.state().scene.world.body(h.state().objects[i].handle).transform.position;
+        key(&mut h, Key::ArrowRight);
+        key(&mut h, Key::PageUp);
+        let moved = h.state().scene.world.body(h.state().objects[i].handle).transform.position;
+        assert!(((moved - start) - Vec3::new(0.25, 0.25, 0.0)).length() < 1e-12, "moved {:?}", moved - start);
+        key(&mut h, Key::T);
+        for _ in 0..4 { key(&mut h, Key::ArrowRight); }
+        key(&mut h, Key::Enter);
+        let v = h.state().scene.world.body(h.state().objects[i].handle).linear_velocity;
+        assert!(v.length() > 0.5 && h.state().key_throw.is_none(), "thrown: {v:?}");
+        key(&mut h, Key::Tab);
+        assert_ne!(h.state().selected, Some(i), "Tab moves on");
+        key(&mut h, Key::Escape);
+        assert_eq!(h.state().selected, None);
+    }
+
+    #[test]
+    fn space_pauses_brackets_change_the_focused_param_and_n_steps() {
+        let lesson = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut h = harness(lesson);
+        key(&mut h, Key::Space);
+        assert!(!h.state().paused);
+        key(&mut h, Key::Space);
+        assert!(h.state().paused);
+        assert_eq!(h.state().params["angle"], ParamValue::Number(45.0));
+        key(&mut h, Key::CloseBracket);
+        assert_eq!(h.state().params["angle"], ParamValue::Number(46.0), "] adds one slider step");
+        key(&mut h, Key::P);
+        key(&mut h, Key::OpenBracket);
+        assert_eq!(h.state().params["speed"], ParamValue::Number(11.5), "P moved focus to speed; [ takes a step off");
+        key(&mut h, Key::N);
+        assert_eq!(h.state().step, 1);
+        key(&mut h, Key::B);
+        assert_eq!(h.state().step, 0);
+    }
+
+    #[test]
+    fn with_nothing_selected_arrows_orbit_and_plus_minus_zoom() {
+        let mut h = harness(load_spec(None).unwrap());
+        let (yaw, dist) = (h.state().camera.yaw, h.state().camera.distance);
+        key(&mut h, Key::ArrowLeft);
+        key(&mut h, Key::Minus);
+        assert!(h.state().camera.yaw > yaw && h.state().camera.distance > dist);
     }
 }
 

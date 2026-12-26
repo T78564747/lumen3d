@@ -204,3 +204,25 @@ fn concept_graph_schema_file_is_up_to_date() {
     if std::env::var("LUMEN_WRITE_SCHEMA").is_ok() { std::fs::write(path, &generated).unwrap(); }
     assert_eq!(std::fs::read_to_string(path).unwrap_or_default(), generated, "schema changed: regenerate with LUMEN_WRITE_SCHEMA=1");
 }
+
+/// PRD §6.2.5 / §15.1: same Spec + seed + inputs => identical state_hash, on both solvers.
+#[test]
+fn same_spec_and_inputs_give_identical_state_hashes() {
+    for (name, text) in [("sandbox (rapier)", include_str!("../../../examples/sandbox.ron")), ("projectile (rapier)", include_str!("../../../examples/projectile.ron"))] {
+        let s = Session::from_ron(text).unwrap();
+        let run = |angle: Option<f64>| {
+            let mut p = defaults(&s);
+            if let Some(a) = angle { p.insert("angle".into(), ParamValue::Number(a)); }
+            let mut scene = build(&s, &p).unwrap();
+            for _ in 0..240 { scene.step(1.0 / 120.0); }
+            scene.state_hash()
+        };
+        assert_eq!(run(None), run(None), "{name}: two runs differ");
+        if s.params.iter().any(|p| p.name() == "angle") { assert_ne!(run(None), run(Some(30.0)), "{name}: different inputs should differ"); }
+    }
+    let native = Session::from_ron(r#"Session(version: 1, seed: 0, title: "S", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "a", shape: Sphere(0.1), mass: 1, position: (0, 0, 0)), Body(id: "b", shape: Sphere(0.1), mass: 2, position: (1.5, 0, 0))],
+        rules: [Spring(a: "a", b: "b", k: 12, rest: 1)])"#).unwrap();
+    let run = || { let mut sc = build(&native, &defaults(&native)).unwrap(); for _ in 0..500 { sc.step(1e-3); } sc.state_hash() };
+    assert_eq!(run(), run(), "native solver");
+}

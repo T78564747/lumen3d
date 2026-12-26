@@ -66,6 +66,20 @@ impl Scene {
         self.world.advance(frame_dt, |w| apply_forces(w, springs, coulomb, handles))
     }
 
+    /// A stable hash of the simulation state (PRD §6.2.5, `get_state.state_hash`): FNV-1a over the exact
+    /// bits of every body's position, orientation and velocities, in Spec order. Equal hashes mean
+    /// bit-identical states; it is stable across Rust versions (unlike `std`'s hasher).
+    pub fn state_hash(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut eat = |x: f64| for b in x.to_bits().to_le_bytes() { h ^= b as u64; h = h.wrapping_mul(0x0000_0100_0000_01b3); };
+        for (_, handle) in &self.bodies {
+            let b = self.world.body(*handle);
+            let (t, v, w) = (b.transform, b.linear_velocity, b.angular_velocity);
+            for x in [t.position.x, t.position.y, t.position.z, t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w, v.x, v.y, v.z, w.x, w.y, w.z] { eat(x); }
+        }
+        h
+    }
+
     /// One fixed step of `dt`.
     pub fn step(&mut self, dt: f64) {
         apply_forces(&mut self.world, &self.springs, self.coulomb, &self.bodies);
