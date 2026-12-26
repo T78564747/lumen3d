@@ -16,8 +16,9 @@ Session(
   interactions: [DragToThrow("ball"), Orbit],
   steps: [
     Step(text: "A ball is launched at 45°. Watch where it lands.", highlight: Some("ball"), set_params: {"angle": 45},
-         camera: Some(target: (7, 2, 0), yaw_deg: 0, pitch_deg: 12, distance: 20)),
-    Step(text: "Try 30° and 60°. Without drag they land at the same distance — with drag they don't.", set_params: {"angle": 30}),
+         camera: Some(target: (7, 2, 0), yaw_deg: 0, pitch_deg: 12, distance: 20), wait_for: Some(Seconds(3))),
+    Step(text: "Try 30° and 60°. Without drag they land at the same distance — with drag they don't.", set_params: {"angle": 30},
+         wait_for: Some(ParamChanged("angle"))),
     Step(text: "Switch air drag off and compare: now 30° and 60° match.", set_params: {"angle": 60}),
   ],
   labels: {"ball": (trust: Template), "Drag": (trust: Template), "angle": (trust: Template)},

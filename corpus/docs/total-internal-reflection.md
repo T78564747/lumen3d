@@ -192,7 +192,7 @@ For TIR of a beam with finite width, the variation in the phase shift with the a
 
 ## Applications
 
-- Optical&nbsp;fibers** exploit total internal reflection to carry signals over long distances with little attenuation. They are used in telecommunication cables, and in image-forming fiberscopes such as colonoscopes.
+**Optical&nbsp;fibers** exploit total internal reflection to carry signals over long distances with little attenuation. They are used in telecommunication cables, and in image-forming fiberscopes such as colonoscopes.
 
 In the **catadioptric Fresnel lens**, invented by Augustin-Jean Fresnel for use in lighthouses, the outer prisms use TIR to deflect light from the lamp through a greater angle than would be possible with purely refractive prisms, but with less absorption of light (and less risk of tarnishing) than with conventional mirrors.
 
@@ -203,23 +203,23 @@ Other **reflecting prisms** that use TIR include the following (with some overla
 - A **prismatic corner reflector** uses three total internal reflections to reverse the direction of incoming light.
 - The **Dove prism** gives an inline view with mirror-reversal.
 
-- Polarizing prisms**: Although the Fresnel rhomb, which converts between linear and elliptical polarization, is not birefringent (doubly refractive), there are other kinds of prisms that combine birefringence with TIR in such a way that light of a particular polarization is totally reflected while light of the orthogonal polarization is at least partly transmitted. Examples include the Nicol prism, Glan–Thompson prism, Glan–Foucault prism (or "Foucault prism"), and Glan–Taylor prism.
+**Polarizing prisms**: Although the Fresnel rhomb, which converts between linear and elliptical polarization, is not birefringent (doubly refractive), there are other kinds of prisms that combine birefringence with TIR in such a way that light of a particular polarization is totally reflected while light of the orthogonal polarization is at least partly transmitted. Examples include the Nicol prism, Glan–Thompson prism, Glan–Foucault prism (or "Foucault prism"), and Glan–Taylor prism.
 
-- Refractometers**, which measure refractive indices, often use the critical angle.
+**Refractometers**, which measure refractive indices, often use the critical angle.
 
-- Rain sensors** for automatic windscreen/windshield wipers have been implemented using the principle that total internal reflection will guide an infrared beam from a source to a detector if the outer surface of the windshield is dry, but any water drops on the surface will divert some of the light.
+**Rain sensors** for automatic windscreen/windshield wipers have been implemented using the principle that total internal reflection will guide an infrared beam from a source to a detector if the outer surface of the windshield is dry, but any water drops on the surface will divert some of the light.
 
-- Edge-lit LED panels**, used (e.g.) for backlighting of LCD computer monitors, exploit TIR to confine the LED light to the acrylic glass pane, except that some of the light is scattered by etchings on one side of the pane, giving an approximately uniform luminous emittance.
+**Edge-lit LED panels**, used (e.g.) for backlighting of LCD computer monitors, exploit TIR to confine the LED light to the acrylic glass pane, except that some of the light is scattered by etchings on one side of the pane, giving an approximately uniform luminous emittance.
 
-- Total internal reflection microscopy** (TIRM) uses the evanescent wave to illuminate small objects close to the reflecting interface. The consequent scattering of the evanescent wave (a&nbsp;form of frustrated TIR), makes the objects appear bright when viewed from the "external" side. In the *total internal reflection fluorescence microscope* (TIRFM), instead of relying on simple scattering, we choose an evanescent wavelength short enough to cause fluorescence (Fig.15). The high sensitivity of the illumination to the distance from the interface allows measurement of extremely small displacements and forces.
+**Total internal reflection microscopy** (TIRM) uses the evanescent wave to illuminate small objects close to the reflecting interface. The consequent scattering of the evanescent wave (a&nbsp;form of frustrated TIR), makes the objects appear bright when viewed from the "external" side. In the *total internal reflection fluorescence microscope* (TIRFM), instead of relying on simple scattering, we choose an evanescent wavelength short enough to cause fluorescence (Fig.15). The high sensitivity of the illumination to the distance from the interface allows measurement of extremely small displacements and forces.
 
 A **beam-splitter cube** uses frustrated TIR to divide the power of the incoming beam between the transmitted and reflected beams. The width of the air gap (or low-refractive-index gap) between the two prisms can be made adjustable, giving higher transmission and lower reflection for a narrower gap, or higher reflection and lower transmission for a wider gap.
 
-- Optical modulation** can be accomplished by means of frustrated TIR with a rapidly variable gap. As the transmission coefficient is highly sensitive to the gap width (the function being approximately exponential until the gap is almost closed), this technique can achieve a large dynamic range.
+**Optical modulation** can be accomplished by means of frustrated TIR with a rapidly variable gap. As the transmission coefficient is highly sensitive to the gap width (the function being approximately exponential until the gap is almost closed), this technique can achieve a large dynamic range.
 
-- Optical fingerprinting** devices have used frustrated TIR to record images of persons' fingerprints without the use of ink (cf.&nbsp;Fig.11).
+**Optical fingerprinting** devices have used frustrated TIR to record images of persons' fingerprints without the use of ink (cf.&nbsp;Fig.11).
 
-- Gait analysis** can be performed by using frustrated TIR with a high-speed camera, to capture and analyze footprints.
+**Gait analysis** can be performed by using frustrated TIR with a high-speed camera, to capture and analyze footprints.
 
 A **gonioscope**, used in optometry and ophthalmology for the diagnosis of glaucoma, *suppresses* TIR in order to look into the angle between the iris and the cornea. This view is usually blocked by TIR at the cornea-air interface. The gonioscope replaces the air with a higher-index medium, allowing transmission at oblique incidence, typically followed by reflection in a "mirror", which itself may be implemented using TIR.
 

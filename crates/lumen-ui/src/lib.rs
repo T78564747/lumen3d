@@ -6,7 +6,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
-use lumen_core::spec::{Entity, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
+use lumen_core::spec::{Entity, Event, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
 use std::sync::{Arc, Mutex};
 
 #[macro_use]
@@ -32,6 +32,28 @@ pub fn load_spec(path: Option<&str>) -> Result<Session, String> {
 struct Bench { objects: usize, last: Option<Instant>, frames: Vec<f64>, physics: Vec<f64> }
 const BENCH_WARMUP: usize = 120;
 const BENCH_FRAMES: usize = 600;
+
+/// A document or Spec loaded by the app (the viewer does not depend on ingest or generation).
+pub struct Loaded {
+    pub spec: Session,
+    /// A table for a `Surface(source: Dataset(..))`.
+    pub table: Option<LoadedTable>,
+    /// When the selector was unsure (PRD §6.2.2): the archetypes to offer, best first, with scores.
+    pub offer: Vec<(String, f64)>,
+    /// The archetype the session was generated as ("" for a Spec file).
+    pub archetype: String,
+}
+
+pub struct LoadedTable { pub source: String, pub columns: Vec<String>, pub rows: Vec<Vec<String>>, pub header_line: u64 }
+
+/// The open document: where it is, the archetype offer (when the selector was unsure) and the one shown.
+#[derive(Clone)]
+struct OpenDoc { path: std::path::PathBuf, offer: Vec<(String, f64)>, archetype: String }
+
+/// Load `path`, optionally as a given archetype.
+pub type Loader = Box<dyn Fn(&std::path::Path, Option<&str>) -> Result<Loaded, String>>;
+/// Ask the user for a file (a native dialog in the app).
+pub type Picker = Box<dyn Fn() -> Option<std::path::PathBuf>>;
 
 /// The simulation at one rendered frame, for the timeline (PRD §6.3.2 scrub).
 struct Snapshot {
@@ -85,6 +107,20 @@ pub struct Viewer {
     sim_time: f64,
     /// F6: keyboard drives the side panel's widgets instead of the 3D view (PRD §6.6).
     pub keys_in_panel: bool,
+    /// Opening documents from inside the app (drop, Open…, Cmd+O); set by the app.
+    pub loader: Option<Loader>,
+    pub picker: Option<Picker>,
+    /// The open document, the archetype offer (if the selector was unsure) and the archetype shown.
+    doc: Option<OpenDoc>,
+    /// What the user did this frame, for guided steps that wait (Spec `Step.wait_for`).
+    clicked: Option<String>,
+    changed_param: Option<String>,
+    /// A Concept Map equation being plotted in place of the map.
+    plotting: Option<String>,
+    /// Input latency instrumentation (PRD §7: <= 16 ms from input event to frame submit): CPU time of frames
+    /// that handled input, as eframe reports it on the following frame.
+    input_frame_secs: std::collections::VecDeque<f32>,
+    last_frame_had_input: bool,
     /// Where Save session and screenshots go (the app sets it next to the opened file).
     pub save_path: std::path::PathBuf,
     /// Last save / screenshot message, filled in by the screenshot callback too.
@@ -108,7 +144,7 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
             save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -118,6 +154,32 @@ impl Viewer {
             _ => None,
         });
         v
+    }
+
+    /// Open a document (or Spec) through the app's loader, as `archetype` if given, keeping the display
+    /// settings. Errors are shown in the panel and the current session stays.
+    pub fn open(&mut self, path: &std::path::Path, archetype: Option<&str>) {
+        let Some(loader) = self.loader.as_ref() else { return };
+        match loader(path, archetype) {
+            Ok(loaded) => self.show(path, loaded),
+            Err(e) => *self.status.lock().expect("status lock") = tr!("open-failed", path = path.display(), error = e),
+        }
+    }
+
+    /// Replace the session with a loaded one.
+    pub fn show(&mut self, path: &std::path::Path, loaded: Loaded) {
+        let mut v = Viewer::new(loaded.spec, self.gpu);
+        if let Some(t) = &loaded.table && let Err(e) = v.set_table(&t.source, &t.columns, &t.rows, t.header_line) {
+            *v.status.lock().expect("status lock") = e;
+        }
+        v.loader = self.loader.take();
+        v.picker = self.picker.take();
+        (v.text_size, v.high_contrast, v.reduced_motion) = (self.text_size, self.high_contrast, self.reduced_motion);
+        if v.reduced_motion { v.paused = true; }
+        let stem = path.file_stem().map(|s| s.to_string_lossy().trim_end_matches(".session").to_string()).unwrap_or_default();
+        v.save_path = path.with_file_name(format!("{stem}.session.ron"));
+        v.doc = Some(OpenDoc { path: path.to_path_buf(), offer: loaded.offer, archetype: loaded.archetype });
+        *self = v;
     }
 
     /// Give a `Surface(source: Dataset(..))` its table (the Spec references the file; the app reads it).
@@ -179,8 +241,40 @@ impl Viewer {
             let inc = if *step > 0.0 { *step } else { (hi - lo) / 50.0 };
             if let Some(ParamValue::Number(x)) = self.params.get_mut(name) { *x = (*x + inc * steps).clamp(*lo, *hi); }
             self.focused_param = k;
+            self.changed_param = Some(name.clone());
             self.reset_keeping_selection();
         }
+    }
+
+    fn record_input_frame(&mut self, secs: f32) {
+        if self.input_frame_secs.len() == 600 { self.input_frame_secs.pop_front(); }
+        self.input_frame_secs.push_back(secs);
+    }
+
+    /// Median and 99th-percentile processing time (ms) of recent frames that handled input, and how many.
+    pub fn input_latency_ms(&self) -> Option<(f64, f64, usize)> {
+        if self.input_frame_secs.is_empty() { return None; }
+        let mut v: Vec<f64> = self.input_frame_secs.iter().map(|s| *s as f64 * 1e3).collect();
+        v.sort_by(f64::total_cmp);
+        Some((v[v.len() / 2], v[((v.len() * 99) / 100).min(v.len() - 1)], v.len()))
+    }
+
+    /// Id of the selected object or map node.
+    fn selection_id(&self) -> Option<String> {
+        self.selected.map(|i| self.objects[i].name.clone()).or_else(|| self.selected_node.map(|i| self.map.nodes[i].id.clone()))
+    }
+
+    /// Guided steps that wait (Spec `Step.wait_for`): move on once the user has done what the step asks.
+    fn check_wait(&mut self) {
+        let (clicked, changed) = (self.clicked.take(), self.changed_param.take());
+        if !self.guided || self.step + 1 >= self.spec.steps.len() { return; }
+        let done = match &self.spec.steps[self.step].wait_for {
+            Some(Event::Click(id)) => clicked.as_ref() == Some(id),
+            Some(Event::ParamChanged(name)) => changed.as_ref() == Some(name),
+            Some(Event::Seconds(t)) => self.sim_time >= *t,
+            None => false,
+        };
+        if done { self.go_to_step(self.step + 1); }
     }
 
     /// Record the current frame on the timeline.
@@ -279,6 +373,11 @@ impl Viewer {
         *self.status.lock().expect("status lock") = msg;
     }
 
+    /// Open… / Cmd+O: the app's file dialog, then the loader.
+    fn pick_and_open(&mut self) {
+        if let Some(path) = self.picker.as_ref().and_then(|p| p()) { self.open(&path, None); }
+    }
+
     /// Save the 3D view as a PNG next to the session file (PRD §6.3.5).
     fn screenshot(&self, ctx: &egui::Context) {
         let dir = self.save_path.parent().map(|d| d.to_path_buf()).unwrap_or_default();
@@ -343,6 +442,7 @@ impl Viewer {
 
     /// Nearest Concept Map node under a screen position.
     fn pick_node(&self, s: Pos2, rect: Rect) -> Option<usize> {
+        if self.plotting.is_some() { return None; } // the map is hidden behind a plot
         let (o, d) = self.camera.ray(s, rect);
         self.map.nodes.iter().enumerate().filter_map(|(i, n)| {
             let c = n.pos - o;
@@ -416,6 +516,7 @@ impl Viewer {
             let at = response.interact_pointer_pos();
             self.selected = at.and_then(|p| self.pick(p, rect));
             self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
+            self.clicked = self.selection_id();
         }
         if response.hovered() {
             // Pinch (or Ctrl/Cmd+scroll) zooms; a mouse wheel zooms; two fingers on a trackpad pan;
@@ -448,8 +549,8 @@ impl Viewer {
         }
         // Map labels over the 3D view: all of them for small maps; otherwise the best-connected concepts,
         // plus the selected and hovered nodes.
-        let hovered = response.hover_pos().and_then(|p| self.pick_node(p, rect));
-        let mut shown: Vec<usize> = (0..self.map.nodes.len()).collect();
+        let hovered = response.hover_pos().and_then(|p| self.pick_node(p, rect)).filter(|_| self.plotting.is_none());
+        let mut shown: Vec<usize> = if self.plotting.is_some() { Vec::new() } else { (0..self.map.nodes.len()).collect() };
         if shown.len() > 30 {
             shown.retain(|&i| self.map.nodes[i].kind == "Concept");
             shown.sort_by_key(|&i| std::cmp::Reverse(self.map.nodes[i].degree));
@@ -557,6 +658,7 @@ impl Viewer {
             };
             if !movable.is_empty() { self.selected = step(self.selected, &movable); self.selected_node = None; }
             else { let all: Vec<usize> = (0..self.map.nodes.len()).collect(); self.selected_node = step(self.selected_node, &all); }
+            self.clicked = self.selection_id(); // selecting by keyboard counts as a click
             self.key_throw = None;
         }
         if t && self.selected.is_some() { self.key_throw = if self.key_throw.is_some() { None } else { Some(egui::Vec2::ZERO) }; }
@@ -599,13 +701,14 @@ impl Viewer {
 
     /// What lumen-render should draw this frame.
     pub fn drawables(&self) -> Vec<Drawable> {
-        let mut out: Vec<Drawable> = self.map.edges.iter().map(|&(a, b)| {
+        let show_map = self.plotting.is_none(); // a plotted equation replaces the map
+        let mut out: Vec<Drawable> = self.map.edges.iter().filter(|_| show_map).map(|&(a, b)| {
             let (pa, pb) = (self.map.nodes[a].pos, self.map.nodes[b].pos);
             let d = pb - pa;
             Drawable { shape: Shape::Capsule { half_height: d.length() / 2.0, radius: 0.025 },
                 transform: Transform { position: (pa + pb) * 0.5, orientation: rotation_from_y(d) }, color: Color32::from_gray(120), fixed: true, selected: false }
         }).collect();
-        out.extend(self.map.nodes.iter().enumerate().map(|(i, n)| Drawable {
+        out.extend(self.map.nodes.iter().enumerate().filter(|_| show_map).map(|(i, n)| Drawable {
             shape: Shape::Sphere { radius: node_radius(&n.kind) }, transform: at(n.pos.x, n.pos.y, n.pos.z),
             color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
         }));
@@ -639,12 +742,38 @@ impl Viewer {
     }
 
     fn panel(&mut self, ui: &mut egui::Ui) {
+        if self.loader.is_some() {
+            ui.horizontal(|ui| {
+                if ui.button(tr!("open-button")).on_hover_text(tr!("open-hint")).clicked() { self.pick_and_open(); }
+                if let Some(d) = &self.doc { ui.label(egui::RichText::new(d.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).small().weak()); }
+            });
+        }
+        // The selector was unsure: offer its top archetypes (PRD §6.2.2).
+        if let Some(OpenDoc { path, offer, archetype: shown }) = self.doc.clone() && !offer.is_empty() {
+            ui.label(egui::RichText::new(tr!("offer-heading")).strong());
+            ui.horizontal_wrapped(|ui| {
+                for (arch, score) in offer.iter().map(|(a, s)| (a.as_str(), Some(*s))).chain([("concept_map", None)]) {
+                    let name = archetype_name(arch);
+                    let text = match score { Some(s) => format!("{name} ({s:.2})"), None => name };
+                    if ui.selectable_label(shown == arch, text).clicked() && shown != arch { self.open(&path, Some(arch)); }
+                }
+            });
+            ui.separator();
+        }
         ui.heading(&self.spec.title);
         if !self.spec.steps.is_empty() { ui.checkbox(&mut self.guided, tr!("guided-steps")); }
         if self.guided && !self.spec.steps.is_empty() {
             let n = self.spec.steps.len();
             ui.label(egui::RichText::new(tr!("step-of", k = self.step + 1, n = n)).small());
             ui.label(&self.spec.steps[self.step].text);
+            if self.step + 1 < n && let Some(w) = &self.spec.steps[self.step].wait_for {
+                let hint = match w {
+                    Event::Click(id) => tr!("wait-click", what = id),
+                    Event::ParamChanged(name) => tr!("wait-param", name = name),
+                    Event::Seconds(t) => tr!("wait-seconds", seconds = format!("{t:.0}")),
+                };
+                ui.label(egui::RichText::new(hint).italics());
+            }
             ui.horizontal(|ui| {
                 if ui.add_enabled(self.step > 0, egui::Button::new(tr!("previous"))).clicked() { self.go_to_step(self.step - 1); }
                 if ui.add_enabled(self.step + 1 < n, egui::Button::new(tr!("next"))).clicked() { self.go_to_step(self.step + 1); }
@@ -654,6 +783,7 @@ impl Viewer {
             ui.separator();
             ui.heading(tr!("parameters"));
             let mut changed = false;
+            let mut changed_name = None;
             for (k, p) in self.spec.params.clone().into_iter().enumerate() {
                 let focused = k == self.focused_param && matches!(p, Param::Slider { .. });
                 let value = self.params.get_mut(p.name()).expect("defaults cover every param");
@@ -662,16 +792,22 @@ impl Viewer {
                         let mut slider = egui::Slider::new(x, *lo..=*hi).text(format!("{name} ({unit})"));
                         if *step > 0.0 { slider = slider.step_by(*step); }
                         ui.horizontal(|ui| {
-                            changed |= ui.add(slider).changed();
+                            if ui.add(slider).changed() { changed = true; changed_name = Some(name.clone()); }
                             trust_badge(ui, self.spec.labels.get(name));
                             if focused { ui.label(egui::RichText::new("[ ]").small().weak()).on_hover_text(tr!("param-keys-hint")); }
                         });
                     }
-                    (Param::Toggle { name, .. }, ParamValue::Switch(on)) => { ui.horizontal(|ui| { changed |= ui.checkbox(on, name.as_str()).changed(); trust_badge(ui, self.spec.labels.get(name)); }); }
+                    (Param::Toggle { name, .. }, ParamValue::Switch(on)) => { ui.horizontal(|ui| { if ui.checkbox(on, name.as_str()).changed() { changed = true; changed_name = Some(name.clone()); } trust_badge(ui, self.spec.labels.get(name)); }); }
                     _ => {}
                 }
             }
-            if changed { self.reset(); } // params set starting conditions, so the scene restarts
+            if changed { self.changed_param = changed_name; self.reset_keeping_selection(); } // params set starting conditions, so the scene restarts
+        }
+        if self.plotting.is_some() && ui.button(tr!("back-to-map")).clicked() {
+            self.plotting = None;
+            self.landscape = None;
+            self.camera.target = Vec3::ZERO;
+            self.camera.distance = (self.map.radius * 3.0).clamp(8.0, 60.0) as f32;
         }
         if !self.map.nodes.is_empty() {
             ui.separator();
@@ -682,6 +818,14 @@ impl Viewer {
                     let n = &self.map.nodes[i];
                     ui.label(egui::RichText::new(&n.label).strong());
                     ui.label(egui::RichText::new(&n.kind).small());
+                    // Equations that can be plotted (one or two free variables) get a plot (PRD §6.2.2).
+                    if n.kind == "Equation" && self.plotting.is_none() {
+                        let latex = self.spec.labels.get(&n.id).and_then(|l| l.provenance.first()).map_or(n.label.clone(), |p| p.quote.clone());
+                        match landscape::from_function(&latex) {
+                            Ok(l) => if ui.button(tr!("plot-it")).clicked() { self.landscape = Some(l); self.plotting = Some(n.id.clone()); self.camera.target = Vec3::new(0.0, 2.0, 0.0); self.camera.distance = 16.0; },
+                            Err(e) => { ui.label(egui::RichText::new(e).small().weak()); }
+                        }
+                    }
                     ui.label(egui::RichText::new(tr!("why")).strong());
                     for line in why_lines(self.spec.labels.get(&n.id)) { ui.label(line); }
                 }
@@ -723,6 +867,10 @@ impl Viewer {
             ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text(tr!("text-size")));
             ui.checkbox(&mut self.high_contrast, tr!("high-contrast"));
             ui.checkbox(&mut self.reduced_motion, tr!("reduced-motion"));
+            match self.input_latency_ms() {
+                Some((p50, p99, n)) => ui.label(egui::RichText::new(tr!("latency", p50 = format!("{p50:.1}"), p99 = format!("{p99:.1}"), n = n)).small()),
+                None => ui.label(egui::RichText::new(tr!("latency-none")).small()),
+            };
         });
         if !self.objects.is_empty() || !self.scene.waves.is_empty() || !self.scene.particles.is_empty() {
             // Always laid out (disabled until there is history) so the panel doesn't jump when it appears.
@@ -809,6 +957,11 @@ impl Viewer {
         ui.label(egui::RichText::new(tr!("why")).strong());
         for line in why_lines(self.spec.labels.get(&name)) { ui.label(line); }
     }
+}
+
+/// An archetype's display name.
+fn archetype_name(a: &str) -> String {
+    match a { "mechanics" => tr!("arch-mechanics"), "waves" => tr!("arch-waves"), "data_landscape" => tr!("arch-data"), "concept_map" => tr!("arch-concept-map"), other => other.to_string() }
 }
 
 /// The numbers a learner should see for a wave setup.
@@ -948,12 +1101,20 @@ fn why_lines(label: Option<&Label>) -> Vec<String> {
 }
 
 impl eframe::App for Viewer {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // The previous frame's CPU time (vsync wait excluded) arrives now; keep it if that frame handled input.
+        if self.last_frame_had_input && let Some(t) = frame.info().cpu_usage { self.record_input_frame(t); }
+        self.last_frame_had_input = ui.ctx().input(|i| i.events.iter().any(|e| matches!(e,
+            egui::Event::PointerButton { .. } | egui::Event::PointerMoved(_) | egui::Event::MouseWheel { .. } | egui::Event::Key { .. } | egui::Event::Zoom(_))));
         self.keyboard(ui.ctx());
         let ctx = ui.ctx().clone();
         if ctx.zoom_factor() != self.text_size { ctx.set_zoom_factor(self.text_size); }
         ctx.set_visuals(if self.high_contrast { high_contrast() } else { egui::Visuals::dark() });
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F12)) { self.screenshot(&ctx); }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::O)) { self.pick_and_open(); }
+        // A file dropped on the window opens (PRD §15.1).
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) { self.open(&path, None); return; }
+        let hovering_file = ctx.input(|i| !i.raw.hovered_files.is_empty());
         if !self.paused {
             let dt = ui.ctx().input(|i| i.stable_dt).min(0.1) as f64;
             let started = Instant::now();
@@ -989,6 +1150,13 @@ impl eframe::App for Viewer {
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
+        self.check_wait();
+        if hovering_file {
+            let screen = ctx.content_rect();
+            let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("drop")));
+            painter.rect_filled(screen, 0.0, Color32::from_black_alpha(160));
+            painter.text(screen.center(), egui::Align2::CENTER_CENTER, tr!("drop-to-open"), egui::FontId::proportional(28.0), Color32::WHITE);
+        }
     }
 }
 
@@ -1586,6 +1754,169 @@ mod why_everywhere_tests {
         h.state_mut().set_table("m.csv", &csv.tables[0].columns, &csv.tables[0].rows, csv.tables[0].header_line).unwrap();
         h.step();
         assert!(h.query_by_label_contains("m.csv · row").is_some(), "the dataset's source row is cited");
+    }
+}
+
+#[cfg(test)]
+mod open_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Debug)]
+    struct Dropped(std::path::PathBuf);
+    impl egui::DroppedFile for Dropped {
+        fn path(&self) -> &std::path::Path { &self.0 }
+        fn bytes(&self) -> Result<Vec<u8>, String> { Ok(Vec::new()) }
+    }
+
+    /// A viewer whose loader records its calls and returns a waves Spec with an offer (or an error for "bad").
+    /// Loader calls: (path, archetype asked for).
+    type Calls = Arc<Mutex<Vec<(String, Option<String>)>>>;
+
+    fn harness(calls: Calls) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(load_spec(None).unwrap(), false);
+            v.paused = true;
+            let calls = calls.clone();
+            v.loader = Some(Box::new(move |p, a| {
+                calls.lock().unwrap().push((p.display().to_string(), a.map(String::from)));
+                if p.ends_with("bad.md") { return Err("unreadable".into()); }
+                let spec = Session::from_ron(&format!(r#"Session(version: 1, seed: 0, title: "Opened {}", archetype: "waves", level: Intro,
+                    entities: [Wave(id: "s", setup: String(length: 2.0, mode: 2, speed: 4.0))])"#, a.unwrap_or("auto"))).unwrap();
+                Ok(Loaded { spec, table: None, offer: vec![("waves".into(), 0.3), ("mechanics".into(), 0.25)], archetype: a.unwrap_or("waves").into() })
+            }));
+            v.picker = Some(Box::new(|| Some("picked.md".into())));
+            v
+        });
+        h.step();
+        h
+    }
+
+    #[test]
+    fn dropping_a_file_opens_it_and_the_offer_lets_the_user_pick() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut h = harness(calls.clone());
+        h.input_mut().dropped_files.push(Arc::new(Dropped("notes/waves.md".into())));
+        h.step(); h.step();
+        assert_eq!(h.state().spec.title, "Opened auto");
+        assert_eq!(h.state().save_path, std::path::PathBuf::from("notes/waves.session.ron"), "saves next to the document");
+        assert!(h.query_by_label_contains("Not sure which simulation fits").is_some());
+        h.get_by_label_contains("Mechanics (0.25)").click();
+        h.step(); h.step();
+        assert_eq!(h.state().spec.title, "Opened mechanics", "the chosen archetype was generated");
+        assert_eq!(calls.lock().unwrap().last().unwrap(), &("notes/waves.md".to_string(), Some("mechanics".to_string())));
+        assert!(h.state().loader.is_some(), "the loader survives the reload");
+    }
+
+    #[test]
+    fn cmd_o_uses_the_picker_and_errors_keep_the_current_session() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut h = harness(calls.clone());
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::O); h.step(); h.step();
+        assert_eq!(calls.lock().unwrap()[0].0, "picked.md");
+        let title = h.state().spec.title.clone();
+        h.state_mut().open(std::path::Path::new("bad.md"), None);
+        h.step();
+        assert_eq!(h.state().spec.title, title, "a failed open keeps the session");
+        assert!(h.query_by_label_contains("Could not open bad.md").is_some());
+    }
+}
+
+#[cfg(test)]
+mod wait_for_tests {
+    use super::*;
+    use egui::Key;
+    use egui_kittest::Harness;
+
+    const LESSON: &str = r#"Session(version: 1, seed: 0, title: "Waits", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "floor", shape: Box(10, 1, 10), mass: 0, fixed: true, position: (0, -0.5, 0)),
+                   Body(id: "ball", shape: Sphere(0.3), mass: 1, position: (0, 3, 0))],
+        rules: [Gravity(9.81)],
+        params: [Slider(name: "g", unit: "m/s^2", range: (0, 20), default: 9.81, step: 0.5)],
+        bindings: {"g": "world.gravity"},
+        steps: [Step(text: "Select the ball.", wait_for: Some(Click("ball"))),
+                Step(text: "Change gravity.", wait_for: Some(ParamChanged("g"))),
+                Step(text: "Watch for a second.", wait_for: Some(Seconds(1))),
+                Step(text: "Done.")])"#;
+
+    #[test]
+    fn steps_wait_for_a_click_a_param_change_and_time() {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(|_| { let mut v = Viewer::new(Session::from_ron(LESSON).unwrap(), false); v.paused = true; v });
+        h.step();
+        assert_eq!(h.state().step, 0);
+        h.key_press(Key::Tab); h.step(); h.step();
+        assert_eq!(h.state().step, 1, "selecting the ball (by keyboard) moved on");
+        h.key_press(Key::CloseBracket); h.step(); h.step();
+        assert_eq!(h.state().step, 2, "changing g moved on");
+        { let v = h.state_mut(); v.paused = false; }
+        for _ in 0..90 { h.step(); }
+        assert_eq!(h.state().step, 3, "after a second of simulation, the last step");
+    }
+
+    #[test]
+    fn the_validator_rejects_waits_for_things_that_do_not_exist() {
+        let bad = LESSON.replace(r#"Click("ball")"#, r#"Click("nope")"#).replace(r#"ParamChanged("g")"#, r#"ParamChanged("h")"#);
+        let v = lumen_core::validate(&Session::from_ron(&bad).unwrap());
+        assert!(v.errors.iter().any(|e| e.path == "steps[0].wait_for"));
+        assert!(v.errors.iter().any(|e| e.path == "steps[1].wait_for"));
+    }
+}
+
+#[cfg(test)]
+mod plot_tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    #[test]
+    fn plottable_equations_become_curves_or_surfaces() {
+        let ke = landscape::from_function(r"E_k = \frac{1}{2} m v^2").unwrap();
+        assert_eq!(ke.axes, ["m".to_string(), "E_k".into(), "v".into()]);
+        assert_eq!(ke.points.len(), 41 * 41);
+        let top = ke.points.iter().max_by(|a, b| a.pos.y.total_cmp(&b.pos.y)).unwrap();
+        assert!(top.info.contains("m = 4.00, v = 4.00, E_k = 32.000"), "{}", top.info);
+        assert_eq!(landscape::from_function(r"v = g t").unwrap().points.len(), 41 * 41, "two variables: a surface");
+        let curve = landscape::from_function(r"y = 9.81 t^2 / 2").unwrap();
+        assert_eq!(curve.points.len(), 160, "one variable: a curve");
+        assert_eq!(curve.axes[0], "t");
+        assert!(landscape::from_function(r"F = m a b c").is_err(), "three free variables are not plottable");
+    }
+
+    #[test]
+    fn a_concept_map_equation_can_be_plotted_and_put_away() {
+        let notes = "# Energy\n\nKinetic energy is $E_k = \\frac{1}{2} m v^2$ for a moving body.\n";
+        let spec = lumen_gen::generate(&lumen_ingest::ingest_markdown("e.md", notes).unwrap().graph, "concept_map").unwrap();
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        let eq = h.state().map.nodes.iter().position(|n| n.kind == "Equation").unwrap();
+        h.state_mut().selected_node = Some(eq);
+        h.step();
+        let nodes_before = h.state().drawables().len();
+        h.get_by_label("Plot it").click(); h.step(); h.step();
+        assert!(h.state().landscape.is_some() && h.state().plotting.is_some());
+        assert!(h.state().drawables().iter().all(|d| !matches!(d.shape, Shape::Sphere { radius } if radius == node_radius("Concept"))), "map nodes are hidden");
+        h.get_by_label("Back to the map").click(); h.step(); h.step();
+        assert!(h.state().landscape.is_none() && h.state().plotting.is_none());
+        assert_eq!(h.state().drawables().len(), nodes_before, "the map is back");
+    }
+}
+
+#[cfg(test)]
+mod latency_tests {
+    use super::*;
+
+    #[test]
+    fn input_frame_times_give_median_and_p99() {
+        let mut v = Viewer::new(load_spec(None).unwrap(), false);
+        assert!(v.input_latency_ms().is_none());
+        for k in 1..=100 { v.record_input_frame(k as f32 / 1000.0); }
+        let (p50, p99, n) = v.input_latency_ms().unwrap();
+        assert_eq!(n, 100);
+        assert!((p50 - 51.0).abs() < 1e-3 && (p99 - 100.0).abs() < 1e-3, "{p50} {p99}");
+        for _ in 0..700 { v.record_input_frame(0.002); }
+        assert_eq!(v.input_latency_ms().unwrap().2, 600, "keeps the last 600");
     }
 }
 }

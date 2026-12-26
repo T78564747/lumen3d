@@ -1,6 +1,6 @@
 # Ohm's law
 
-- Ohm's law** states that the electric current flowing in a conductor is directly proportional to the voltage (the difference of electric potential) between the ends of the conductor. Introducing the constant of proportionality, the resistance R, this relationship can be described using the following equation:
+**Ohm's law** states that the electric current flowing in a conductor is directly proportional to the voltage (the difference of electric potential) between the ends of the conductor. Introducing the constant of proportionality, the resistance R, this relationship can be described using the following equation:
 
 $I = \frac{V}{R}.$
 

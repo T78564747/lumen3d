@@ -1,6 +1,6 @@
 # Newton's laws of motion
 
-- Newton's laws of motion** are three physical laws that describe the relationship between the motion of an object and the forces acting on it. These laws, which provide the basis for **Newtonian mechanics**, can be paraphrased as follows:
+**Newton's laws of motion** are three physical laws that describe the relationship between the motion of an object and the forces acting on it. These laws, which provide the basis for **Newtonian mechanics**, can be paraphrased as follows:
 - A body remains at rest, or in motion at a constant speed in a straight line, unless it is acted upon by a force.
 - At any instant of time, the net force on a body is equal to the body's acceleration multiplied by its mass or, equivalently, the rate at which the body's momentum is changing with time.
 - If two bodies exert forces on each other, these forces have the same magnitude but opposite directions.
@@ -267,7 +267,7 @@ During the 1650s, Huygens studied collisions between hard spheres and deduced a 
 
 Newton arrived at his set of three laws incrementally. In a 1684 manuscript written to Huygens, he listed four laws: the principle of inertia, the change of motion by force, a statement about relative motion that would today be called Galilean invariance, and the rule that interactions between bodies do not change the motion of their center of mass. In a later manuscript, Newton added a law of action and reaction, while saying that this law and the law regarding the center of mass implied one another. Newton probably settled on the presentation in the *Principia,* with three primary laws and then other statements reduced to corollaries, during 1685.
 
-### After the *Principia*
+### After the ''Principia''
 
 Newton expressed his second law by saying that the force on a body is proportional to its change of motion, or momentum. By the time he wrote the *Principia,* he had already developed calculus (which he called "the science of fluxions"), but in the *Principia* he made no explicit use of it, perhaps because he believed geometrical arguments in the tradition of Euclid to be more rigorous. Consequently, the *Principia* does not express acceleration as the second derivative of position, and so it does not give the second law as $F = ma$. This form of the second law was written (for the special case of constant force) at least as early as 1716, by Jakob Hermann; Leonhard Euler would employ it as a basic premise in the 1740s. Euler pioneered the study of rigid bodies and established the basic theory of fluid dynamics. Pierre-Simon Laplace's five-volume  (1798–1825) forsook geometry and developed mechanics purely through algebraic expressions, while resolving questions that the *Principia* had left open, like a full theory of the tides.
 

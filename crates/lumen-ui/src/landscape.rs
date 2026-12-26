@@ -52,6 +52,41 @@ pub fn from_expr(latex: &str) -> Result<Landscape, String> {
     Ok(Landscape { points, axes: ["x".into(), "z".into(), "y".into()], summary: tr!("surface-summary", latex = format!("${latex}$"), lo = format!("{lo:.3}"), hi = format!("{hi:.3}")), surface: true })
 }
 
+/// Plot an equation from a Concept Map (PRD §6.2.2): `y = f(a)` as a curve or `z = f(a, b)` as a surface, with
+/// its free variables over [0.05, 4] (physical quantities are mostly positive; undefined points are skipped).
+pub fn from_function(latex: &str) -> Result<Landscape, String> {
+    let eq = lumen_core::expr::parse(latex).map_err(|e| e.message)?;
+    let (name, f) = match (&eq.lhs, &eq.rhs) {
+        (lumen_core::expr::Expr::Var(v), Some(r)) => (v.clone(), r.clone()),
+        (l, None) => ("value".to_string(), l.clone()),
+        (_, Some(r)) => ("value".to_string(), r.clone()),
+    };
+    let mut vars = std::collections::BTreeSet::new();
+    f.variables(&mut vars);
+    let vars: Vec<String> = vars.into_iter().collect();
+    if vars.is_empty() || vars.len() > 2 { return Err(tr!("not-plottable", n = vars.len())); }
+    let (lo, hi, n) = (0.05, 4.0, if vars.len() == 1 { 160 } else { GRID });
+    let at = |k: usize| lo + (hi - lo) * k as f64 / (n - 1) as f64;
+    let mut samples = Vec::new();
+    for i in 0..n {
+        for j in 0..if vars.len() == 1 { 1 } else { n } {
+            let mut env = BTreeMap::from([(vars[0].clone(), at(i))]);
+            if vars.len() == 2 { env.insert(vars[1].clone(), at(j)); }
+            if let Ok(z) = f.eval(&env) && z.is_finite() { samples.push((at(i), if vars.len() == 2 { at(j) } else { 0.0 }, z)); }
+        }
+    }
+    if samples.len() < 2 { return Err(tr!("no-finite-values", latex = latex)); }
+    let (zlo, zhi) = span(samples.iter().map(|s| s.2));
+    let scale = |v: f64| (v - lo) / (hi - lo) * 8.0 - 4.0;
+    let points = samples.into_iter().map(|(a, b, z)| {
+        let t = (z - zlo) / (zhi - zlo);
+        let info = if vars.len() == 2 { format!("{} = {a:.2}, {} = {b:.2}, {name} = {z:.3}", vars[0], vars[1]) } else { format!("{} = {a:.2}, {name} = {z:.3}", vars[0]) };
+        Point { pos: Vec3::new(scale(a), t * 4.0, if vars.len() == 2 { scale(b) } else { 0.0 }), color: ramp(t), info }
+    }).collect();
+    let depth = vars.get(1).cloned().unwrap_or_default();
+    Ok(Landscape { points, axes: [vars[0].clone(), name.clone(), depth], summary: tr!("plot-summary", latex = format!("${latex}$"), lo = format!("{zlo:.3}"), hi = format!("{zhi:.3}")), surface: true })
+}
+
 /// Cells meaning "no value" (as in lumen-ingest's CSV reader).
 const MISSING: &[&str] = &["", "***", "****", "NA", "N/A", "n/a", "NaN", "nan", "null", "-", "--", "..."];
 

@@ -139,4 +139,4 @@ The term *subwavelength* is used to describe an object having one or more dimens
 
 A subwavelength particle is a particle smaller than the wavelength of light with which it interacts (see Rayleigh scattering). Subwavelength apertures are holes smaller than the wavelength of light propagating through them. Such structures have applications in extraordinary optical transmission, and zero-mode waveguides, among other areas of photonics.
 
-- Subwavelength* may also refer to a phenomenon involving subwavelength objects; for example, subwavelength imaging.
+*Subwavelength* may also refer to a phenomenon involving subwavelength objects; for example, subwavelength imaging.

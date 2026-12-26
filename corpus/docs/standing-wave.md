@@ -43,9 +43,9 @@ y_\text{L}(x,t) = y_\text{max}\sin \left({2\pi x \over \lambda} + \omega t \righ
 $$
 
 where
-- y*max is the amplitude of the displacement of the string for each wave,
-- ω* is the angular frequency or equivalently *2π* times the frequency *f*,
-- λ* is the wavelength of the wave.
+- *y*max is the amplitude of the displacement of the string for each wave,
+- *ω* is the angular frequency or equivalently *2π* times the frequency *f*,
+- *λ* is the wavelength of the wave.
 
 For identical right- and left-traveling waves on the same string, the total displacement of the string is the sum of *y*R and *y*L,
 $$
@@ -152,9 +152,9 @@ $$
 $$
 
 where
-- p*max is the pressure amplitude or the maximum increase or decrease in air pressure due to each wave,
-- ω* is the angular frequency or equivalently *2π* times the frequency *f*,
-- λ* is the wavelength of the wave.
+- *p*max is the pressure amplitude or the maximum increase or decrease in air pressure due to each wave,
+- *ω* is the angular frequency or equivalently *2π* times the frequency *f*,
+- *λ* is the wavelength of the wave.
 
 If identical right- and left-traveling waves travel through the pipe, the resulting superposition is described by the sum
 $$
@@ -235,8 +235,8 @@ $$
 $$
 
 where
-- z*(*x*,*y*,*t*) is the displacement of the surface,
-- c* is the speed of the wave.
+- *z*(*x*,*y*,*t*) is the displacement of the surface,
+- *c* is the speed of the wave.
 
 To solve this differential equation, let's first solve for its Fourier transform, with
 $$

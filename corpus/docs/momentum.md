@@ -54,7 +54,7 @@ Under the assumption of constant mass , it is equivalent to write
 $F = \frac{\text{d}(mv)}{\text{d}t} = m\frac{\text{d}v}{\text{d}t} = m a,$
 hence the net force is equal to the mass of the particle times its acceleration.
 
-- Example*: A model airplane of mass 1&nbsp;kg accelerates from rest to a velocity of 6&nbsp;m/s due north in 2&nbsp;s. The net force required to produce this acceleration is 3&nbsp;newtons due north. The change in momentum is 6&nbsp;kg⋅m/s due north. The rate of change of momentum is 3&nbsp;(kg⋅m/s)/s due north which is numerically equivalent to 3&nbsp;newtons.
+*Example*: A model airplane of mass 1&nbsp;kg accelerates from rest to a velocity of 6&nbsp;m/s due north in 2&nbsp;s. The net force required to produce this acceleration is 3&nbsp;newtons due north. The change in momentum is 6&nbsp;kg⋅m/s due north. The rate of change of momentum is 3&nbsp;(kg⋅m/s)/s due north which is numerically equivalent to 3&nbsp;newtons.
 
 ### Conservation
 In a closed system (one that does not exchange any matter with its surroundings and is not acted on by external forces) the total momentum remains constant. This fact, known as the **law of conservation of momentum**, is implied by Newton's laws of motion. Suppose, for example, that two particles interact. As explained by the third law, the forces between them are equal in magnitude but opposite in direction. If the particles are numbered 1 and 2, the second law states that  and . Therefore,

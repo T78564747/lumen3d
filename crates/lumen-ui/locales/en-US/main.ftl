@@ -8,6 +8,9 @@ previous = Previous
 next = Next
 parameters = Parameters
 param-keys-hint = Keys [ and ] change this; P picks another
+wait-click = Next step when you select { $what } (click it, or press Tab).
+wait-param = Next step when you change { $name }.
+wait-seconds = Next step after { $seconds } s of simulation.
 selected-idea = Selected idea
 click-a-node = Click a node to see where it came from.
 why = Why?
@@ -47,6 +50,8 @@ display = Display
 text-size = text size
 high-contrast = High contrast
 reduced-motion = Reduced motion (start paused)
+latency = Input to frame: { $p50 } ms median, { $p99 } ms p99 over { $n } input frames (target 16 ms)
+latency-none = Input to frame: no input measured yet
 
 ## Panel: physics switches
 world-switches = World switches
@@ -97,6 +102,10 @@ loc-row = row { $row }
 loc-row-col = row { $row }, column { $col }
 
 ## Data landscapes
+plot-it = Plot it
+back-to-map = Back to the map
+plot-summary = { $latex } with its variables from 0.05 to 4; result from { $lo } to { $hi }
+not-plottable = Not plottable here: it has { $n } free variables (one or two can be plotted)
 surface-summary = { $latex } on x, y in [-2, 2]; z from { $lo } to { $hi }
 landscape-summary = { $used } of { $total } rows{ $bins }: across = { $x }, up = { $y }, deep = { $z }{ $colour }
 landscape-bins = { " " }in { $n } bins
@@ -107,8 +116,19 @@ bin-info = { $n } rows here; e.g. { $source } row { $row } (line { $line }): { $
 need-3-columns = { $source }: a data landscape needs 3 numeric columns, found { $n }
 no-finite-values = { $latex } has no finite values on [-2, 2]²
 
+## Opening documents
+open-button = Open…
+open-hint = Open a PDF, Markdown, CSV or Spec file (Cmd+O). You can also drop a file on the window.
+open-failed = Could not open { $path }: { $error }
+drop-to-open = Drop to open
+offer-heading = Not sure which simulation fits this document. Pick one:
+arch-mechanics = Mechanics
+arch-waves = Waves & optics
+arch-data = Data landscape
+arch-concept-map = Concept Map
+
 ## Help
 help-mouse = Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom
     Click: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter
-help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · Esc deselect
+help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · Cmd+O open · Esc deselect
 keys-in-panel = Keyboard: panel (Tab, arrows, Space, Enter). F6 or Esc: back to the 3D view

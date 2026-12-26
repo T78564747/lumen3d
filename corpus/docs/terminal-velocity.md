@@ -1,6 +1,6 @@
 # Terminal velocity
 
-- Terminal velocity** is the maximum speed attainable by an object as it falls through a fluid (air is the most common example). It is reached when the sum of the drag force (*Fd*) and the buoyancy is equal to the downward force of gravity (*FG*) acting on the object. Since the net force on the object is zero, the object has zero acceleration. For objects falling through air at normal pressure, the buoyant force is usually dismissed and not taken into account, as its effects are negligible.
+**Terminal velocity** is the maximum speed attainable by an object as it falls through a fluid (air is the most common example). It is reached when the sum of the drag force (*Fd*) and the buoyancy is equal to the downward force of gravity (*FG*) acting on the object. Since the net force on the object is zero, the object has zero acceleration. For objects falling through air at normal pressure, the buoyant force is usually dismissed and not taken into account, as its effects are negligible.
 
 As the speed of an object increases, so does the drag force acting on it, which also depends on the substance it is passing through (for example air or water). At some speed, the drag or force of resistance will be equal to the gravitational pull on the object. At this point the object stops accelerating and continues falling at a constant speed called the terminal velocity (also called **settling velocity**).
 

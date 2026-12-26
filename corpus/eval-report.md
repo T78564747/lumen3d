@@ -16,10 +16,10 @@
 | Key-equation recall, md | 93% (25/27) |
 | Key-equation recall, pdf | 43% (3/7) |
 | Stated-value recall | 100% (1/1) |
-| Provenance accuracy (sampled citations), md | 99% (324/328) |
+| Provenance accuracy (sampled citations), md | 98% (323/328) |
 | Provenance accuracy (sampled citations), pdf | 95% (246/258) |
 | Provenance accuracy (sampled citations), csv | 100% (45/45) |
-| Ingest + select time, median / max | 11 ms / 244 ms |
+| Ingest + select time, median / max | 10 ms / 253 ms |
 
 ## Precision per chosen archetype
 

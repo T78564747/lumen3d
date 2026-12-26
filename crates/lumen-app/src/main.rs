@@ -3,7 +3,8 @@
 //! - a document or dataset (`.md`, `.markdown`, `.csv`, `.pdf`): ingested into a Concept Graph, an archetype is
 //!   selected and a Spec generated (PRD §6.1-§6.2), with no LLM;
 //!
-//! in the lumen-ui viewer, drawn by lumen-render's wgpu renderer. With no file: the built-in sandbox.
+//! in the lumen-ui viewer, drawn by lumen-render's wgpu renderer. With no file: the built-in sandbox. Inside the app,
+//! Open… (Cmd+O) or dropping a file on the window opens another document.
 //!
 //! Measurement modes for the M0 comparison (PRD §8.2):
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
@@ -11,51 +12,66 @@
 
 use eframe::egui;
 use lumen_core::build::{build, defaults};
-use lumen_core::spec::Session;
-use lumen_ui::{load_spec, Viewer};
+use lumen_core::spec::{Entity, SurfaceSource};
+use lumen_ui::{load_spec, Loaded, LoadedTable, Viewer};
+use std::path::Path;
 
-/// Spec files load directly; documents go through ingest and generation, reporting what was chosen and why.
-/// Also returns the table a `Surface(source: Dataset(..))` draws: from the ingested file, or for a Spec file,
-/// read from the dataset path relative to the Spec.
-fn open(path: Option<&str>) -> Result<(Session, Option<lumen_ingest::Table>), String> {
-    let is_document = path.is_some_and(|p| [".md", ".markdown", ".csv", ".pdf"].iter().any(|e| p.to_lowercase().ends_with(e)));
+/// Load a file for the viewer. Spec files load directly; documents go through ingest and generation
+/// (as `archetype` when given, else the selector's choice), reporting what was chosen and why. When the
+/// selector is unsure, its top archetypes come back as an offer. A `Surface(source: Dataset(..))` gets its
+/// table: from the ingested file, or for a Spec file, from the dataset path next to the Spec.
+fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> {
+    let is_document = path.is_some_and(|p| p.extension().is_some_and(|e| ["md", "markdown", "csv", "pdf"].contains(&e.to_string_lossy().to_lowercase().as_str())));
+    let wants_table = |spec: &lumen_core::spec::Session| spec.entities.iter().find_map(|e| match e {
+        Entity::Surface { source: SurfaceSource::Dataset(d), .. } => Some(d.clone()),
+        _ => None,
+    });
+    let to_table = |t: lumen_ingest::Table, source: String| LoadedTable { source, columns: t.columns, rows: t.rows, header_line: t.header_line };
     if !is_document {
-        let spec = load_spec(path)?;
-        let dataset = spec.entities.iter().find_map(|e| match e {
-            lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(d), .. } => Some(d.clone()),
-            _ => None,
-        });
-        let Some(d) = dataset else { return Ok((spec, None)) };
-        let file = std::path::Path::new(path.unwrap_or(".")).parent().unwrap_or(std::path::Path::new(".")).join(&d);
-        let table = lumen_ingest::ingest_path(&file).map_err(|e| format!("dataset {d:?}: {e}"))?.tables.into_iter().next();
-        return Ok((spec, table));
+        let spec = load_spec(path.map(|p| p.to_string_lossy()).as_deref())?;
+        let table = match wants_table(&spec) {
+            Some(d) => {
+                let file = path.and_then(Path::parent).unwrap_or(Path::new(".")).join(&d);
+                lumen_ingest::ingest_path(&file).map_err(|e| format!("dataset {d:?}: {e}"))?.tables.into_iter().next().map(|t| to_table(t, d))
+            }
+            None => None,
+        };
+        return Ok(Loaded { spec, table, offer: Vec::new(), archetype: String::new() });
     }
     let path = path.expect("checked");
-    let ingested = lumen_ingest::ingest_path(std::path::Path::new(path)).map_err(|e| e.to_string())?;
+    let ingested = lumen_ingest::ingest_path(path).map_err(|e| e.to_string())?;
     for w in &ingested.warnings { eprintln!("lumen-app: warning: {w}"); }
-    eprintln!("lumen-app: {} nodes, {} edges extracted from {path}", ingested.graph.nodes.len(), ingested.graph.edges.len());
-    for s in lumen_gen::suggest(&ingested.graph) {
-        eprintln!("lumen-app:   {:<15} score {:.2}  {}", s.archetype, s.score, s.reasons.join("; "));
-    }
-    let (spec, choice) = lumen_gen::generate_auto(&ingested.graph).map_err(|e| e.to_string())?;
-    if let lumen_gen::Choice::Offer(_) = choice { eprintln!("lumen-app: no archetype scored {:.2}; using the best match", lumen_gen::CHOOSE_AT); }
-    let wants_table = spec.entities.iter().any(|e| matches!(e, lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(_), .. }));
-    Ok((spec, ingested.tables.into_iter().next().filter(|_| wants_table)))
+    eprintln!("lumen-app: {} nodes, {} edges extracted from {}", ingested.graph.nodes.len(), ingested.graph.edges.len(), path.display());
+    let suggestions = lumen_gen::suggest(&ingested.graph);
+    for s in &suggestions { eprintln!("lumen-app:   {:<15} score {:.2}  {}", s.archetype, s.score, s.reasons.join("; ")); }
+    let choice = lumen_gen::select(&ingested.graph);
+    let offer = match &choice {
+        lumen_gen::Choice::Offer(list) => list.iter().map(|s| (s.archetype.clone(), s.score)).collect(),
+        _ => Vec::new(),
+    };
+    let (spec, archetype) = match archetype {
+        Some(a) => (lumen_gen::generate(&ingested.graph, a).map_err(|e| e.to_string())?, a.to_string()),
+        None => {
+            let (spec, used) = lumen_gen::generate_auto(&ingested.graph).map_err(|e| e.to_string())?;
+            if let lumen_gen::Choice::Offer(_) = choice { eprintln!("lumen-app: no archetype scored {:.2}; offering the top matches", lumen_gen::CHOOSE_AT); }
+            let a = match used { lumen_gen::Choice::Chosen(s) => s.archetype, lumen_gen::Choice::Offer(l) => l[0].archetype.clone(), lumen_gen::Choice::ConceptMap => "concept_map".into() };
+            (spec, a)
+        }
+    };
+    let source = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let table = wants_table(&spec).and(ingested.tables.into_iter().next()).map(|t| to_table(t, source));
+    Ok(Loaded { spec, table, offer, archetype })
 }
 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
-    let arg = std::env::args().nth(1);
-    // Save session writes beside the opened file under a new name, never over it.
-    let save_path = arg.as_deref().map(std::path::Path::new).map_or_else(|| "lumen-session.ron".into(), |p| {
-        p.with_file_name(format!("{}.session.ron", p.file_stem().map(|s| s.to_string_lossy()).unwrap_or_default().trim_end_matches(".session")))
-    });
-    let (spec, table) = match open(arg.as_deref()) {
-        Ok(s) => s,
+    let arg = std::env::args().nth(1).map(std::path::PathBuf::from);
+    let loaded = match load(arg.as_deref(), None) {
+        Ok(l) => l,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
     };
-    if let Err(e) = build(&spec, &defaults(&spec)) { eprintln!("lumen-app: cannot build the Spec:\n{e}"); std::process::exit(2) }
+    if let Err(e) = build(&loaded.spec, &defaults(&loaded.spec)) { eprintln!("lumen-app: cannot build the Spec:\n{e}"); std::process::exit(2) }
     let bench: Option<usize> = std::env::var("LUMEN_BENCH").ok().and_then(|v| v.parse().ok());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D — physics viewer (M0)"),
@@ -72,10 +88,13 @@ fn main() -> eframe::Result {
     };
     eframe::run_native("Lumen3D", options, Box::new(move |cc| {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
-        let source = spec.source.first().map(|p| p.doc.clone()).unwrap_or_default();
-        let mut v = Viewer::new(spec, gpu);
-        v.save_path = save_path;
-        if let Some(t) = &table && let Err(e) = v.set_table(&source, &t.columns, &t.rows, t.header_line) { eprintln!("lumen-app: {e}"); }
+        let mut v = Viewer::new(lumen_core::spec::Session::from_ron(lumen_ui::DEFAULT_SPEC).expect("built-in sandbox"), gpu);
+        v.loader = Some(Box::new(|p, a| load(Some(p), a)));
+        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "md", "markdown", "csv", "ron", "json"]).pick_file()));
+        match arg.as_deref() {
+            Some(path) => v.show(path, loaded),
+            None => v.save_path = "lumen-session.ron".into(), // the sandbox, already shown
+        }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
         Ok(Box::new(v))

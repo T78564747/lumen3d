@@ -14,6 +14,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Binary size (PRD §7: < 60 MB, < 5% growth)
+        run: cargo build --release -p lumen-app && ci/check-binary-size.sh
       - name: Eval corpus
         run: |
           corpus/tools/fetch_all.sh

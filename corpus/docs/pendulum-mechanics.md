@@ -237,7 +237,7 @@ The Jacobian elliptic function that expresses the position of a pendulum as a fu
 
 ## Coupled pendula
 
-- Coupled pendulums** can affect each other's motion, either through a direction connection (such as a spring connecting the bobs) or through motions in a supporting structure (such as a tabletop). The equations of motion for two identical simple pendulums coupled by a spring connecting the bobs can be obtained using Lagrangian mechanics.
+**Coupled pendulums** can affect each other's motion, either through a direction connection (such as a spring connecting the bobs) or through motions in a supporting structure (such as a tabletop). The equations of motion for two identical simple pendulums coupled by a spring connecting the bobs can be obtained using Lagrangian mechanics.
 
 The kinetic energy of the system is:
 $E_\text{K}=\frac{1}{2}mL^2\left(\dot\theta_1^2+\dot\theta_2^2\right)$

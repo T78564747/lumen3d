@@ -26,7 +26,7 @@ a_x = 0
 $$
 $a_y = -g$.*
 
-- The y acceleration can also be referred to as the force of the earth* $(-F_g/m)$ *on the object(s) of interest.*
+**The y acceleration can also be referred to as the force of the earth* $(-F_g/m)$ *on the object(s) of interest.*
 
 ### Velocity
 Let the projectile be launched with an initial velocity $\mathbf{v}(0) \equiv \mathbf{v}_0$, which can be expressed as the sum of horizontal and vertical components as follows:
@@ -194,7 +194,7 @@ $$
 $h = \frac{d\tan\theta}{4}$.
 
 If $h = R$
-- $\theta = \arctan(4)\approx 76.0^\circ$**
+**$\theta = \arctan(4)\approx 76.0^\circ$**
 
 ### Maximum distance of projectile
 
@@ -402,10 +402,10 @@ $$
 
 Where:
 
-- FD* is the drag force,
-- c* is the drag coefficient,
+- *FD* is the drag force,
+- *c* is the drag coefficient,
 - ρ is the air density,
-- A* is the cross sectional area of the projectile. Again $\mu=k/m :=$ $c\rho A/(2m)$ $= c \rho/(2\rho_p l)$. Compare this with theory/practice of the ballistic coefficient.
+- *A* is the cross sectional area of the projectile. Again $\mu=k/m :=$ $c\rho A/(2m)$ $= c \rho/(2\rho_p l)$. Compare this with theory/practice of the ballistic coefficient.
 
 #### Special cases
 Even though the general case of a projectile with Newton drag cannot be solved analytically, some special cases can. Here we denote the terminal velocity in free-fall as $v_\infty=\sqrt{g/\mu}$ and the characteristic *settling time* constant $t_f\equiv1/(v_\infty \mu) =1/\sqrt{g\mu}$. (Dimension of $g$ [m/s2], $\mu$ [1/m])

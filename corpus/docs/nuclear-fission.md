@@ -1,6 +1,6 @@
 # Nuclear fission
 
-- Nuclear fission** is a reaction in which the nucleus of an atom splits into two or more smaller nuclei. The fission process often produces neutrons and gamma rays, and releases a very large amount of energy even by the energetic standards of radioactive decay. The free energy released by the fission of one uranium-235 atom is about 100 million times the energy released by burning one carbon atom in air to produce CO2.
+**Nuclear fission** is a reaction in which the nucleus of an atom splits into two or more smaller nuclei. The fission process often produces neutrons and gamma rays, and releases a very large amount of energy even by the energetic standards of radioactive decay. The free energy released by the fission of one uranium-235 atom is about 100 million times the energy released by burning one carbon atom in air to produce CO2.
 
 Nuclear fission was discovered by chemists Otto Hahn and Fritz Strassmann and physicists Lise Meitner and Otto Robert Frisch. Hahn and Strassmann proved that a fission reaction had taken place on 19 December 1938, and Meitner and her nephew Frisch explained it theoretically in January 1939. Frisch named the process "fission" by analogy with biological fission of living cells. In their second publication on nuclear fission in February 1939, Hahn and Strassmann predicted the existence and liberation of additional neutrons during the fission process, opening up the possibility of a nuclear chain reaction by assembling a critical mass of fissile material.
 
@@ -91,9 +91,9 @@ Lee states, "One important comparison for the three major fissile nuclides, 235U
 Critical fission reactors are the most common type of nuclear reactor. In a critical fission reactor, neutrons produced by fission of fuel atoms are used to induce yet more fissions, to sustain a controllable amount of energy release. Devices that produce engineered but non-self-sustaining fission reactions are subcritical fission reactors. Such devices use radioactive decay or particle accelerators to trigger fissions.
 
 Critical fission reactors are built for three primary purposes, which typically involve different engineering trade-offs to take advantage of either the heat or the neutrons produced by the fission chain reaction:
-- power reactors* are intended to produce heat for nuclear power, either as part of a generating station or a local power system such as a nuclear submarine.
-- research reactors* are intended to produce neutrons and/or activate radioactive sources for scientific, medical, engineering, or other research purposes.
-- breeder reactors* are intended to produce nuclear fuels in bulk from more abundant isotopes. The better known fast breeder reactor makes 239Pu (a nuclear fuel) from the naturally very abundant 238U (not a nuclear fuel). Thermal breeder reactors previously tested using 232Th to breed the fissile isotope 233U (thorium fuel cycle) continue to be studied and developed.
+- *power reactors* are intended to produce heat for nuclear power, either as part of a generating station or a local power system such as a nuclear submarine.
+- *research reactors* are intended to produce neutrons and/or activate radioactive sources for scientific, medical, engineering, or other research purposes.
+- *breeder reactors* are intended to produce nuclear fuels in bulk from more abundant isotopes. The better known fast breeder reactor makes 239Pu (a nuclear fuel) from the naturally very abundant 238U (not a nuclear fuel). Thermal breeder reactors previously tested using 232Th to breed the fissile isotope 233U (thorium fuel cycle) continue to be studied and developed.
 
 While, in principle, all fission reactors can act in all three capacities, in practice the tasks lead to conflicting engineering goals and most reactors have been built with only one of the above tasks in mind. (There are several early counter-examples, such as the Hanford N reactor, now decommissioned).
 

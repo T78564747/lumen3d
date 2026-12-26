@@ -1,6 +1,6 @@
 # Snell's law
 
-- Snell's law** (also known as the **Snell–Descartes law**, and the **law of refraction**) is a formula used to describe the relationship between the angles of incidence and refraction, when referring to light or other waves passing through a boundary between two different isotropic media, such as water, glass, or air.
+**Snell's law** (also known as the **Snell–Descartes law**, and the **law of refraction**) is a formula used to describe the relationship between the angles of incidence and refraction, when referring to light or other waves passing through a boundary between two different isotropic media, such as water, glass, or air.
 In optics, the law is used in ray tracing to compute the angles of transmission or refraction, and in experimental optics to find the refractive index of a material. The law is also satisfied in meta-materials, which allow light to be bent "backward" at a negative angle of refraction with a negative refractive index.
 
 The law states that, for a given pair of media, the ratio of the sines of angle of incidence $\left(\theta_1 \right)$ and angle of refraction $\left(\theta_2\right)$ is equal to the refractive index of the second medium with regard to the first ($n_{2,1}$) which is equal to the ratio of the refractive indices $\left(\tfrac{n_2}{n_1}\right)$ of the two media, or equivalently, to the ratio of the phase velocities $\left(\tfrac{v_1}{v_2}\right)$ in the two media.

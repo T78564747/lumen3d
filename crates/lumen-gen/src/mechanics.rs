@@ -65,9 +65,18 @@ pub fn mechanics(g: &ConceptGraph) -> Session {
         source.extend(n.provenance.first().cloned());
     }
 
-    let pendulum = text.contains("pendulum") || has("T") && has("L") && has("g");
-    let spring = !pendulum && (find(g, &["k"], Some(Dimension::Stiffness)).is_some() || text.contains("spring"));
-    let projectile = !pendulum && !spring && (has("theta") || has("alpha") || ["projectile", "trajectory", "launch"].iter().any(|k| text.contains(k)));
+    // The scenario the document is most about: mentions over the whole text, with a matching equation or
+    // stated value counting like five mentions (a single passing "pendulum" must not win over 21 "trajectory").
+    let mentions = |words: &[&str]| -> f64 {
+        words.iter().map(|w| g.text.as_ref().filter(|t| t.words > 0).map_or_else(|| text.matches(w).count() as u64, |t| t.count(w)) as f64).sum()
+    };
+    let pendulum_score = mentions(&["pendulum"]) + if has("T") && has("L") && has("g") { 5.0 } else { 0.0 };
+    let spring_score = mentions(&["spring", "hooke"]) + if find(g, &["k"], Some(Dimension::Stiffness)).is_some() { 5.0 } else { 0.0 };
+    let projectile_score = mentions(&["projectile", "trajectory", "launch"]) + if has("theta") || has("alpha") { 5.0 } else { 0.0 };
+    let best = pendulum_score.max(spring_score).max(projectile_score);
+    let pendulum = best > 0.0 && pendulum_score == best;
+    let spring = best > 0.0 && !pendulum && spring_score == best;
+    let projectile = best > 0.0 && !pendulum && !spring && projectile_score == best;
     let (entities, params, bindings, interactions, archetype_steps);
     if pendulum {
         let len = value(g, &["L", "l"], Some(Dimension::Length), 1.0);

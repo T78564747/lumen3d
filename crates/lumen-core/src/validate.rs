@@ -290,6 +290,12 @@ pub fn validate(s: &Session) -> Validation {
     for (i, st) in s.steps.iter().enumerate() {
         let p = format!("steps[{i}]");
         if let Some(h) = &st.highlight && !ids.contains(h) { err(format!("{p}.highlight"), format!("no entity {h:?}")); }
+        match &st.wait_for {
+            Some(Event::Click(id)) if !ids.contains(id) && !graph_nodes.contains(id) => err(format!("{p}.wait_for"), format!("nothing named {id:?} to click")),
+            Some(Event::ParamChanged(name)) if param(name).is_none() => err(format!("{p}.wait_for"), format!("no param named {name:?}")),
+            Some(Event::Seconds(t)) if !(t.is_finite() && *t > 0.0) => err(format!("{p}.wait_for"), format!("seconds must be > 0, got {t}")),
+            _ => {}
+        }
         for (name, v) in &st.set_params {
             match param(name) {
                 Some(Param::Slider { range: (lo, hi), .. }) if !(lo..=hi).contains(&v) => err(format!("{p}.set_params.{name}"), format!("{v} is outside ({lo}, {hi})")),

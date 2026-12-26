@@ -1,6 +1,6 @@
 """Fetch Wikipedia articles (CC BY-SA 4.0) at a fixed revision and convert their wikitext to Markdown.
 
-Usage: python3 -I corpus/tools/fetch_wikipedia.py OUT_DIR "Title" ["Title" ...]
+Usage: python3 -I corpus/tools/fetch_wikipedia.py OUT_DIR "Title" ["Title@REVID" ...]  (@REVID pins an exact revision)
 Keeps headings, paragraphs, lists and <math> (as $...$ / $$...$$); drops templates, references, tables,
 files and HTML. Prints one JSON line per article: file, title, revision id, URL.
 """
@@ -11,7 +11,10 @@ UA = "lumen3d-corpus-builder/0.1"
 
 
 def fetch(title):
-    q = urllib.parse.urlencode({"action": "parse", "page": title, "prop": "wikitext|revid", "redirects": 1, "format": "json", "formatversion": 2})
+    name, _, rev = title.partition("@")
+    params = {"action": "parse", "prop": "wikitext|revid", "format": "json", "formatversion": 2}
+    params.update({"oldid": rev} if rev else {"page": name, "redirects": 1})
+    q = urllib.parse.urlencode(params)
     # curl uses the system certificate store (this Python may have none).
     # Polite: 1.5 s between requests, curl retries dropped connections.
     time.sleep(1.5)
@@ -46,7 +49,6 @@ def to_markdown(title, wt):
     wt = re.sub(r"\[https?://\S+ ([^\]]*)\]", r"\1", wt)
     wt = re.sub(r"\[https?://\S+\]", "", wt)
     wt = re.sub(r"<[^>]+>", "", wt)
-    wt = wt.replace("'''", "**").replace("''", "*")
     lines = []
     for line in wt.splitlines():
         s = line.strip()
@@ -57,8 +59,8 @@ def to_markdown(title, wt):
         display = re.match(r"^:+\s*\x00(\d+)\x00\s*[,.;]?\s*$", s)
         if display: lines.append(f"$$\n{maths[int(display.group(1))]}\n$$"); continue
         s = re.sub(r"^:+\s*", "", s)
-        s = re.sub(r"^[*#]+\s*", "- ", s)
-        lines.append(s)
+        s = re.sub(r"^[*#]+\s*", "- ", s)  # list items, before bold/italic quotes become asterisks
+        lines.append(s.replace("'''", "**").replace("''", "*"))
     md = "\n".join(lines)
     md = re.sub(r"\x00(\d+)\x00", lambda m: f"${maths[int(m.group(1))]}$", md)
     md = re.sub(r"\n{3,}", "\n\n", md).strip()

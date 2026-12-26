@@ -206,3 +206,14 @@ fn stated_values_outside_slider_ranges_widen_them() {
     assert!(spec.params.iter().any(|p| matches!(p, lumen_core::spec::Param::Slider { name, range: (_, hi), default, .. } if name == "n2" && *default == 4.0 && *hi >= 4.0)), "{:?}", spec.params);
     lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
 }
+
+/// The scenario follows what the document is mostly about (corpus: Wikipedia "Kinematics" mentions
+/// "trajectory" 21 times and "pendulum" once, and used to get a pendulum).
+#[test]
+fn the_mechanics_scenario_follows_the_most_discussed_topic() {
+    let text = format!("# Kinematics\n\n{}A pendulum is mentioned once in passing.\n", "The trajectory of a body is its path; each trajectory follows from the velocity. ".repeat(10));
+    let spec = generate(&md(&text), "mechanics").unwrap();
+    assert!(spec.entities.iter().any(|e| e.id() == "ball") && !spec.rules.iter().any(|r| matches!(r, lumen_core::spec::Rule::Rod { .. })), "projectile, not pendulum: {:?}", spec.entities.iter().map(|e| e.id()).collect::<Vec<_>>());
+    let pendulum = generate(&md("# Pendulum\n\nA pendulum swings; the pendulum period depends on its length. Each pendulum here is simple.\n"), "mechanics").unwrap();
+    assert!(pendulum.rules.iter().any(|r| matches!(r, lumen_core::spec::Rule::Rod { .. })));
+}
