@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-lumen-sim = { path = "../lumen-sim" }
 eframe = "0.38.1"
-bytemuck = { version = "1.25", features = ["derive"] }
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
+lumen-render = { version = "0.1.0", path = "../lumen-render" }
+lumen-ui = { version = "0.1.0", path = "../lumen-ui" }
