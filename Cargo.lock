@@ -1904,6 +1904,8 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "lumen-core",
+ "lumen-gen",
+ "lumen-ingest",
  "lumen-render",
  "lumen-ui",
 ]
@@ -1917,6 +1919,17 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "lumen-gen"
+version = "0.1.0"
+dependencies = [
+ "lumen-core",
+ "lumen-ingest",
+ "lumen-sim",
+ "ron",
+ "serde",
 ]
 
 [[package]]

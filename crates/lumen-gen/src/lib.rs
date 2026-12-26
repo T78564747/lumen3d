@@ -1,0 +1,174 @@
+//! lumen-gen (PRD §6.2): Concept Graph -> Session Spec, without an LLM.
+//!
+//! The Archetype Selector scores every archetype's match manifest (`templates/<archetype>/manifest.ron`)
+//! against the graph: equations 0.5, units 0.25, data shape 0.15, keywords 0.10 (PRD starting values,
+//! to be tuned on the eval corpus). Score >= 0.6 picks the archetype, 0.35-0.6 offers the top three,
+//! below that the Concept Map fallback. The Spec Builder then fills that archetype's template.
+//! Implemented builders: mechanics. Waves, data landscapes and the Concept Map are selected but not built yet.
+
+mod mechanics;
+
+use lumen_core::expr::Expr;
+use lumen_core::graph::{ConceptGraph, DType, NodeKind};
+use lumen_core::spec::Session;
+use lumen_core::units::Dimension;
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub use mechanics::mechanics;
+
+/// PRD §6.2.2 weights and thresholds (starting values).
+pub const WEIGHTS: (f64, f64, f64, f64) = (0.5, 0.25, 0.15, 0.10);
+pub const CHOOSE_AT: f64 = 0.6;
+pub const OFFER_AT: f64 = 0.35;
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    pub archetype: String,
+    pub title: String,
+    /// Symbol sets an equation must use (subscripts ignored).
+    pub equations: Vec<Vec<String>>,
+    pub units: Vec<Dimension>,
+    pub keywords: BTreeMap<String, f64>,
+    #[serde(default)]
+    pub min_numeric_columns: Option<usize>,
+}
+
+/// The compiled-in v1 manifests (PRD §8.3: v1 archetypes are compiled in).
+pub fn manifests() -> Vec<Manifest> {
+    [include_str!("../../../templates/mechanics/manifest.ron"), include_str!("../../../templates/waves/manifest.ron"),
+     include_str!("../../../templates/data_landscape/manifest.ron")]
+        .iter().map(|t| ron::from_str(t).expect("built-in manifests parse")).collect()
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Suggestion { pub archetype: String, pub score: f64, pub reasons: Vec<String> }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Choice {
+    Chosen(Suggestion),
+    /// Ask the user (or agent) to pick one of these.
+    Offer(Vec<Suggestion>),
+    ConceptMap,
+}
+
+/// `v_0` -> `v`, `E_{k}` -> `E`.
+fn stem(symbol: &str) -> &str { symbol.split('_').next().unwrap_or(symbol) }
+
+fn symbols(e: &Expr, out: &mut BTreeSet<String>) {
+    match e {
+        Expr::Num(_) => {}
+        Expr::Var(v) => { out.insert(stem(v).to_string()); }
+        Expr::Neg(a) => symbols(a, out),
+        Expr::Func(f, a) => { out.insert(f.clone()); symbols(a, out); }
+        Expr::Add(a, b) | Expr::Sub(a, b) | Expr::Mul(a, b) | Expr::Div(a, b) | Expr::Pow(a, b) => { symbols(a, out); symbols(b, out); }
+    }
+}
+
+/// Stemmed symbols and function names of each parsed equation, with its LaTeX.
+pub(crate) fn equation_symbols(g: &ConceptGraph) -> Vec<(String, BTreeSet<String>)> {
+    g.of_kind(NodeKind::Equation).filter_map(|n| {
+        let info = n.equation.as_ref()?;
+        let ast = info.ast.as_ref()?;
+        let mut s = BTreeSet::new();
+        symbols(&ast.lhs, &mut s);
+        if let Some(r) = &ast.rhs { symbols(r, &mut s); }
+        Some((info.latex.clone(), s))
+    }).collect()
+}
+
+/// All text in the graph, lower-cased, for keyword matching.
+pub(crate) fn corpus(g: &ConceptGraph) -> String {
+    g.nodes.iter().flat_map(|n| [Some(n.label.as_str()), n.text.as_deref()]).flatten().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+pub fn score(g: &ConceptGraph, m: &Manifest) -> Suggestion {
+    let mut reasons = Vec::new();
+    let eqs = equation_symbols(g);
+    let matched: Vec<&String> = eqs.iter().filter(|(_, s)| m.equations.iter().any(|sig| sig.iter().all(|x| s.contains(x)))).map(|(l, _)| l).collect();
+    let eq = (matched.len() as f64 / 2.0).min(1.0);
+    if !matched.is_empty() { reasons.push(format!("{} equation(s) match {} signatures: {}", matched.len(), m.archetype, matched.iter().map(|l| format!("${l}$")).collect::<Vec<_>>().join(", "))); }
+
+    let dims: BTreeSet<String> = g.nodes.iter().flat_map(|n| {
+        let v = n.variable.as_ref().and_then(|v| v.unit);
+        let c = n.dataset.iter().flat_map(|d| d.columns.iter().filter_map(|c| c.unit)).collect::<Vec<_>>();
+        v.into_iter().chain(c)
+    }).filter(|d| m.units.contains(d)).map(|d| format!("{d:?}")).collect();
+    let units = (dims.len() as f64 / 3.0).min(1.0);
+    if !dims.is_empty() { reasons.push(format!("units: {}", dims.iter().cloned().collect::<Vec<_>>().join(", "))); }
+
+    let data = match m.min_numeric_columns {
+        Some(n) if g.of_kind(NodeKind::Dataset).any(|d| d.dataset.as_ref().is_some_and(|d| d.columns.iter().filter(|c| c.dtype == DType::Number).count() >= n)) => {
+            reasons.push(format!("a dataset with at least {n} numeric columns"));
+            1.0
+        }
+        _ => 0.0,
+    };
+
+    let text = corpus(g);
+    let found: Vec<(&String, &f64)> = m.keywords.iter().filter(|(k, _)| text.contains(k.as_str())).collect();
+    let kw = found.iter().map(|(_, w)| **w).sum::<f64>().min(1.0);
+    if !found.is_empty() { reasons.push(format!("keywords: {}", found.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join(", "))); }
+
+    let (we, wu, wd, wk) = WEIGHTS;
+    Suggestion { archetype: m.archetype.clone(), score: we * eq + wu * units + wd * data + wk * kw, reasons }
+}
+
+/// Every archetype's score, best first (PRD `suggest_archetypes`).
+pub fn suggest(g: &ConceptGraph) -> Vec<Suggestion> {
+    let mut s: Vec<Suggestion> = manifests().iter().map(|m| score(g, m)).collect();
+    s.sort_by(|a, b| b.score.total_cmp(&a.score));
+    s
+}
+
+pub fn select(g: &ConceptGraph) -> Choice {
+    let s = suggest(g);
+    match s.first() {
+        Some(top) if top.score >= CHOOSE_AT => Choice::Chosen(top.clone()),
+        Some(top) if top.score >= OFFER_AT => Choice::Offer(s.into_iter().filter(|x| x.score > 0.0).take(3).collect()),
+        _ => Choice::ConceptMap,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum GenError {
+    /// The archetype is recognised but its Spec Builder is not written yet.
+    NotImplemented(String),
+    /// The generated Spec failed validation (a builder bug).
+    Invalid(Vec<String>),
+}
+
+impl std::fmt::Display for GenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            GenError::NotImplemented(a) => write!(f, "the {a} archetype cannot be generated yet"),
+            GenError::Invalid(e) => write!(f, "generated Spec is invalid: {}", e.join("; ")),
+        }
+    }
+}
+
+/// Build the Spec for an archetype, and check it with the Validator.
+pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> {
+    let spec = match archetype {
+        "mechanics" => mechanics(g),
+        other => return Err(GenError::NotImplemented(other.to_string())),
+    };
+    let v = lumen_core::validate(&spec);
+    if !v.is_ok() { return Err(GenError::Invalid(v.errors.iter().map(|i| format!("{}: {}", i.path, i.message)).collect())); }
+    Ok(spec)
+}
+
+/// Select, then generate. With an Offer, the top suggestion is used.
+pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
+    let choice = select(g);
+    let archetype = match &choice {
+        Choice::Chosen(s) => s.archetype.clone(),
+        Choice::Offer(list) => list[0].archetype.clone(),
+        Choice::ConceptMap => return Err(GenError::NotImplemented("concept_map".into())),
+    };
+    Ok((generate(g, &archetype)?, choice))
+}
+
+#[cfg(test)]
+mod tests;

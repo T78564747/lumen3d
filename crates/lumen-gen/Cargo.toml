@@ -1,0 +1,13 @@
+[package]
+name = "lumen-gen"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lumen-core = { version = "0.1.0", path = "../lumen-core" }
+ron = "0.12"
+serde = { version = "1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+lumen-ingest = { path = "../lumen-ingest" }
+lumen-sim = { path = "../lumen-sim" }

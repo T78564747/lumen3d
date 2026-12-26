@@ -1,0 +1,11 @@
+// Archetype match manifest (PRD §6.2.2): data with three or more numeric columns, or z = f(x, y).
+Manifest(
+  archetype: "data_landscape",
+  title: "Data landscapes & equation surfaces",
+  equations: [["z", "x", "y"]],
+  units: [],
+  keywords: {
+    "dataset": 0.7, "measurement": 0.5, "correlation": 0.8, "surface": 0.6, "scatter": 0.8, "regression": 0.6, "3d plot": 0.8,
+  },
+  min_numeric_columns: Some(3),
+)

@@ -6,5 +6,7 @@ edition = "2024"
 [dependencies]
 eframe = "0.38.1"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
+lumen-gen = { version = "0.1.0", path = "../lumen-gen" }
+lumen-ingest = { version = "0.1.0", path = "../lumen-ingest" }
 lumen-render = { version = "0.1.0", path = "../lumen-render" }
 lumen-ui = { version = "0.1.0", path = "../lumen-ui" }

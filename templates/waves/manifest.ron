@@ -1,0 +1,14 @@
+// Archetype match manifest (PRD §6.2.2).
+Manifest(
+  archetype: "waves",
+  title: "Waves & optics",
+  equations: [
+    ["v", "f", "lambda"], ["omega", "k"], ["A", "sin", "k", "x"], ["A", "cos", "k", "x"], ["n", "sin", "theta"], ["d", "sin", "theta", "lambda"],
+  ],
+  units: [Length, Time, Speed, Angle],
+  keywords: {
+    "wave": 0.9, "wavelength": 1.0, "frequency": 0.7, "interference": 1.0, "diffraction": 1.0, "refraction": 0.9,
+    "amplitude": 0.6, "standing wave": 0.8, "optics": 0.8, "lens": 0.7, "oscillation": 0.4,
+  },
+  min_numeric_columns: None,
+)

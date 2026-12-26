@@ -1,0 +1,16 @@
+// Archetype match manifest (PRD §6.2.2). Equation signatures list the symbols an equation must use
+// (subscripts ignored: v_0 counts as v); function names such as "sin" count as symbols.
+Manifest(
+  archetype: "mechanics",
+  title: "Classical mechanics",
+  equations: [
+    ["F", "m", "a"], ["v", "a", "t"], ["y", "g", "t"], ["h", "g", "t"], ["x", "v", "t"], ["R", "v", "g"],
+    ["k", "x"], ["p", "m", "v"], ["E", "m", "v"], ["T", "L", "g"], ["F", "k", "x"],
+  ],
+  units: [Acceleration, Speed, Mass, Length, Time, Angle, Stiffness],
+  keywords: {
+    "projectile": 1.0, "trajectory": 0.8, "launch": 0.6, "free fall": 0.8, "gravity": 0.6, "velocity": 0.4,
+    "acceleration": 0.4, "force": 0.5, "momentum": 0.5, "spring": 0.6, "pendulum": 0.7, "friction": 0.5, "collision": 0.6,
+  },
+  min_numeric_columns: None,
+)

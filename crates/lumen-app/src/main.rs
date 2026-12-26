@@ -1,5 +1,9 @@
-//! Lumen3D desktop app: `lumen-app [file.ron | file.json]` opens a Session Spec (default: the sandbox)
-//! in the lumen-ui viewer, drawn by lumen-render's wgpu renderer.
+//! Lumen3D desktop app. `lumen-app [file]` opens:
+//! - a Session Spec (`.ron`, `.json`), or
+//! - a document or dataset (`.md`, `.markdown`, `.csv`): ingested into a Concept Graph, an archetype is
+//!   selected and a Spec generated (PRD §6.1-§6.2), with no LLM;
+//!
+//! in the lumen-ui viewer, drawn by lumen-render's wgpu renderer. With no file: the built-in sandbox.
 //!
 //! Measurement modes for the M0 comparison (PRD §8.2):
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
@@ -7,12 +11,29 @@
 
 use eframe::egui;
 use lumen_core::build::{build, defaults};
+use lumen_core::spec::Session;
 use lumen_ui::{load_spec, Viewer};
+
+/// Spec files load directly; documents go through ingest and generation, reporting what was chosen and why.
+fn open(path: Option<&str>) -> Result<Session, String> {
+    let is_document = path.is_some_and(|p| [".md", ".markdown", ".csv"].iter().any(|e| p.to_lowercase().ends_with(e)));
+    if !is_document { return load_spec(path); }
+    let path = path.expect("checked");
+    let ingested = lumen_ingest::ingest_path(std::path::Path::new(path)).map_err(|e| e.to_string())?;
+    for w in &ingested.warnings { eprintln!("lumen-app: warning: {w}"); }
+    eprintln!("lumen-app: {} nodes, {} edges extracted from {path}", ingested.graph.nodes.len(), ingested.graph.edges.len());
+    for s in lumen_gen::suggest(&ingested.graph) {
+        eprintln!("lumen-app:   {:<15} score {:.2}  {}", s.archetype, s.score, s.reasons.join("; "));
+    }
+    let (spec, choice) = lumen_gen::generate_auto(&ingested.graph).map_err(|e| e.to_string())?;
+    if let lumen_gen::Choice::Offer(_) = choice { eprintln!("lumen-app: no archetype scored {:.2}; using the best match", lumen_gen::CHOOSE_AT); }
+    Ok(spec)
+}
 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
-    let spec = match load_spec(std::env::args().nth(1).as_deref()) {
+    let spec = match open(std::env::args().nth(1).as_deref()) {
         Ok(s) => s,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
     };
