@@ -7,3 +7,4 @@ edition = "2024"
 lumen-sim = { path = "../lumen-sim" }
 eframe = "0.38.1"
 bytemuck = { version = "1.25", features = ["derive"] }
+lumen-core = { version = "0.1.0", path = "../lumen-core" }

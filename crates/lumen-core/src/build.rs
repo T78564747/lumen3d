@@ -1,0 +1,272 @@
+//! Spec -> simulation: turns a validated Session into a `lumen-sim` space (mechanics archetype).
+//!
+//! Rule meanings: `Gravity(g)` pulls down at g m/s^2 (no rule = no gravity); `Drag { coeff }` gives every
+//! movable body quadratic drag with an area from its shape; `Spring` and `Coulomb` are forces applied
+//! every physics step; `Collision` selects the rapier solver and supplies default restitution and friction.
+//! Param values reach the scene through `bindings`, converted to SI with the slider's unit; launch speeds
+//! are applied before launch angles, so the result does not depend on param names.
+
+use crate::spec::*;
+use crate::units;
+use crate::validate::{self, BodyProp, Issue, Target, WorldProp};
+use lumen_sim::report::Grade;
+use lumen_sim::{BodyHandle, BodySettings, Drag, Quat, RigidBody, Shape, Solver, Transform, Vec3, World, WorldSettings};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ParamValue { Number(f64), Switch(bool), Choice(usize) }
+
+/// Each param's default value.
+pub fn defaults(s: &Session) -> BTreeMap<String, ParamValue> {
+    s.params.iter().map(|p| (p.name().to_string(), match p {
+        Param::Slider { default, .. } => ParamValue::Number(*default),
+        Param::Toggle { default, .. } => ParamValue::Switch(*default),
+        Param::Choice { default, .. } => ParamValue::Choice(*default),
+    })).collect()
+}
+
+#[derive(Debug, PartialEq)]
+pub enum BuildError {
+    Invalid(Vec<Issue>),
+    /// Valid Spec features this builder cannot simulate yet.
+    Unsupported(Vec<String>),
+    BadParam(String),
+}
+
+impl std::fmt::Display for BuildError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BuildError::Invalid(issues) => { for i in issues { writeln!(f, "{}: {}", i.path, i.message)?; } Ok(()) }
+            BuildError::Unsupported(what) => write!(f, "not supported yet: {}", what.join(", ")),
+            BuildError::BadParam(m) => write!(f, "{m}"),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Spring { a: BodyHandle, b: BodyHandle, k: f64, rest: f64 }
+
+/// A running scene built from a Spec.
+pub struct Scene {
+    pub world: World,
+    /// Body id -> handle, in Spec order.
+    pub bodies: Vec<(String, BodyHandle)>,
+    pub solver: SolverChoice,
+    pub grade: Grade,
+    springs: Vec<Spring>,
+    coulomb: Option<f64>,
+}
+
+impl Scene {
+    pub fn handle(&self, id: &str) -> Option<BodyHandle> { self.bodies.iter().find(|(i, _)| i == id).map(|(_, h)| *h) }
+
+    /// Advance by one rendered frame (fixed steps inside); returns the interpolation fraction.
+    pub fn advance(&mut self, frame_dt: f64) -> f64 {
+        let (springs, coulomb, handles) = (&self.springs, self.coulomb, &self.bodies);
+        self.world.advance(frame_dt, |w| apply_forces(w, springs, coulomb, handles))
+    }
+
+    /// One fixed step of `dt`.
+    pub fn step(&mut self, dt: f64) {
+        apply_forces(&mut self.world, &self.springs, self.coulomb, &self.bodies);
+        self.world.step(dt);
+    }
+}
+
+fn apply_forces(w: &mut World, springs: &[Spring], coulomb: Option<f64>, handles: &[(String, BodyHandle)]) {
+    for s in springs {
+        let (pa, pb) = (w.body(s.a).transform.position, w.body(s.b).transform.position);
+        let d = pb - pa;
+        let len = d.length();
+        if len < 1e-12 { continue; }
+        let f = d * (s.k * (len - s.rest) / len); // pulls the ends together when stretched
+        w.body_mut(s.a).apply_force(f);
+        w.body_mut(s.b).apply_force(-f);
+    }
+    if let Some(k) = coulomb {
+        let charged: Vec<(BodyHandle, Vec3, f64)> = handles.iter().map(|(_, h)| (*h, w.body(*h).transform.position, w.body(*h).charge)).filter(|c| c.2 != 0.0).collect();
+        for i in 0..charged.len() {
+            for j in i + 1..charged.len() {
+                let (a, b) = (charged[i], charged[j]);
+                let r = b.1 - a.1;
+                let d = r.length();
+                if d < 1e-9 { continue; }
+                let f = r * (k * a.2 * b.2 / (d * d * d)); // like charges repel
+                w.body_mut(a.0).apply_force(-f);
+                w.body_mut(b.0).apply_force(f);
+            }
+        }
+    }
+}
+
+fn shape(s: &ShapeSpec) -> Option<Shape> {
+    Some(match s {
+        ShapeSpec::Sphere(r) => Shape::Sphere { radius: *r },
+        ShapeSpec::Box(size) => Shape::Cuboid { half_extents: Vec3::new(size[0] / 2.0, size[1] / 2.0, size[2] / 2.0) },
+        ShapeSpec::Capsule { radius, length } => Shape::Capsule { half_height: length / 2.0, radius: *radius },
+        ShapeSpec::Mesh(_) => return None,
+    })
+}
+
+/// Frontal area used by the Drag rule.
+fn drag_area(s: Shape) -> f64 {
+    match s {
+        Shape::Sphere { radius } => std::f64::consts::PI * radius * radius,
+        Shape::Cuboid { half_extents: h } => 4.0 * (h.x * h.y).max(h.y * h.z).max(h.x * h.z),
+        Shape::Capsule { half_height, radius } => 2.0 * radius * (2.0 * half_height + 2.0 * radius),
+    }
+}
+
+fn v3(a: [f64; 3]) -> Vec3 { Vec3::new(a[0], a[1], a[2]) }
+
+pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene, BuildError> {
+    let v = validate::validate(s);
+    if !v.is_ok() { return Err(BuildError::Invalid(v.errors)); }
+
+    let mut unsupported = Vec::new();
+    for e in &s.entities {
+        match e {
+            Entity::Body(b) if matches!(b.shape, ShapeSpec::Mesh(_)) => unsupported.push(format!("mesh body {:?}", b.id)),
+            Entity::Body(_) | Entity::Label { .. } => {}
+            other => unsupported.push(format!("{} entity {:?}", entity_kind(other), other.id())),
+        }
+    }
+    for r in &s.rules {
+        if matches!(r, Rule::Ode { .. } | Rule::Wave { .. } | Rule::Diffusion { .. }) { unsupported.push(format!("{} rule", r.kind())); }
+    }
+    if let SolverChoice::Backend(name) = &v.solver { unsupported.push(format!("backend {name:?}")); }
+    if !unsupported.is_empty() { return Err(BuildError::Unsupported(unsupported)); }
+
+    let mut world = World::new(if v.solver == SolverChoice::Rapier { Solver::Rapier } else { Solver::Native });
+    if let Some(sw) = s.physics.settings {
+        world.settings = WorldSettings { gravity: sw.gravity, drag: sw.drag, damping: sw.damping, collisions: sw.collisions, electromagnetism: sw.electromagnetism };
+    }
+    if let Some(f) = s.physics.fields { world.electric_field = v3(f.electric); world.magnetic_field = v3(f.magnetic); }
+    world.gravity = Vec3::ZERO;
+    let (mut drag, mut collision, mut coulomb) = (None, None, None);
+    for r in &s.rules {
+        match r {
+            Rule::Gravity(g) => world.gravity = Vec3::new(0.0, -g, 0.0),
+            Rule::Drag { coeff } => drag = Some(*coeff),
+            Rule::Collision { restitution, friction } => collision = Some((*restitution, *friction)),
+            Rule::Coulomb { k } => coulomb = Some(*k),
+            _ => {}
+        }
+    }
+
+    let mut bodies = Vec::new();
+    for e in &s.entities {
+        let Entity::Body(b) = e else { continue };
+        let sh = shape(&b.shape).expect("meshes rejected above");
+        let t = Transform { position: v3(b.position), orientation: Quat::IDENTITY };
+        let mut body = if b.fixed { let mut f = RigidBody::fixed(t); f.shape = Some(sh); f } else { RigidBody::with_shape(t, b.mass, sh) };
+        body.linear_velocity = v3(b.velocity);
+        body.restitution = b.restitution.or(collision.map(|c| c.0)).unwrap_or(0.0);
+        body.friction = b.friction.or(collision.map(|c| c.1)).unwrap_or(0.5);
+        body.charge = b.charge;
+        if let Some(sw) = b.settings {
+            body.settings = BodySettings { simulate: sw.simulate, gravity: sw.gravity, drag: sw.drag, damping: sw.damping, rotation: sw.rotation,
+                gyroscopic: sw.gyroscopic, external_forces: sw.external_forces, collisions: sw.collisions, electromagnetism: sw.electromagnetism };
+        }
+        if let Some(c) = drag && !b.fixed { body.drag = Some(Drag { coefficient: c, area: drag_area(sh) }); }
+        bodies.push((b.id.clone(), world.add_body(body)));
+    }
+
+    // Bindings, speeds before angles.
+    let mut bound: Vec<(&String, Target)> = s.bindings.iter().map(|(name, path)| (name, validate::parse_target(path, s).expect("validated"))).collect();
+    bound.sort_by_key(|(_, t)| matches!(t, Target::Body { prop: BodyProp::LaunchAngle, .. }));
+    for (name, target) in bound {
+        let prm = s.params.iter().find(|p| p.name() == name.as_str()).expect("validated");
+        let value = params.get(name.as_str()).copied().unwrap_or_else(|| defaults(s)[name.as_str()]);
+        let si = match (prm, value) {
+            (Param::Slider { unit, range: (lo, hi), .. }, ParamValue::Number(x)) => {
+                if !(lo..=hi).contains(&&x) { return Err(BuildError::BadParam(format!("{name} = {x} is outside ({lo}, {hi})"))); }
+                ParamValue::Number(x * units::parse(unit).expect("validated").1)
+            }
+            (Param::Toggle { .. }, ParamValue::Switch(on)) => ParamValue::Switch(on),
+            _ => return Err(BuildError::BadParam(format!("wrong kind of value for {name}"))),
+        };
+        apply(&mut world, &bodies, &target, si);
+    }
+
+    let springs = s.rules.iter().filter_map(|r| match r {
+        Rule::Spring { a, b, k, rest } => Some(Spring { a: find(&bodies, a), b: find(&bodies, b), k: *k, rest: *rest }),
+        _ => None,
+    }).collect();
+    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, springs, coulomb })
+}
+
+fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter().find(|(i, _)| i == id).expect("validated").1 }
+
+fn entity_kind(e: &Entity) -> &'static str {
+    match e {
+        Entity::Body(_) => "Body", Entity::Particles { .. } => "Particles", Entity::Field { .. } => "Field", Entity::Surface { .. } => "Surface",
+        Entity::Graph { .. } => "Graph", Entity::Molecule { .. } => "Molecule", Entity::Label { .. } => "Label",
+    }
+}
+
+fn set_switch(s: &mut BodySettings, name: &str, on: bool) {
+    match name {
+        "simulate" => s.simulate = on, "gravity" => s.gravity = on, "drag" => s.drag = on, "damping" => s.damping = on,
+        "rotation" => s.rotation = on, "gyroscopic" => s.gyroscopic = on, "external_forces" => s.external_forces = on,
+        "collisions" => s.collisions = on, "electromagnetism" => s.electromagnetism = on, _ => unreachable!("validated"),
+    }
+}
+
+fn apply(world: &mut World, bodies: &[(String, BodyHandle)], target: &Target, v: ParamValue) {
+    match (target, v) {
+        (Target::World(w), ParamValue::Number(x)) => match w {
+            WorldProp::Gravity => world.gravity = Vec3::new(0.0, -x, 0.0),
+            WorldProp::Electric(a) => set_axis(&mut world.electric_field, *a, x),
+            WorldProp::Magnetic(a) => set_axis(&mut world.magnetic_field, *a, x),
+            WorldProp::Switch(_) => unreachable!("validated"),
+        },
+        (Target::World(WorldProp::Switch(name)), ParamValue::Switch(on)) => {
+            let s = &mut world.settings;
+            match name.as_str() {
+                "gravity" => s.gravity = on, "drag" => s.drag = on, "damping" => s.damping = on,
+                "collisions" => s.collisions = on, "electromagnetism" => s.electromagnetism = on, _ => unreachable!("validated"),
+            }
+        }
+        (Target::Body { id, prop }, value) => {
+            let b = world.body_mut(find(bodies, id));
+            match (prop, value) {
+                (BodyProp::Mass, ParamValue::Number(x)) => {
+                    if b.body_type != lumen_sim::BodyType::Dynamic { return; } // fixed bodies have no mass to set
+                    // Rebuild mass properties from the shape so inertia stays consistent.
+                    let mut nb = RigidBody::with_shape(b.transform, x, b.shape.expect("built from a Spec"));
+                    nb.linear_velocity = b.linear_velocity;
+                    nb.restitution = b.restitution;
+                    nb.friction = b.friction;
+                    nb.charge = b.charge;
+                    nb.settings = b.settings;
+                    nb.drag = b.drag;
+                    *b = nb;
+                }
+                (BodyProp::Restitution, ParamValue::Number(x)) => b.restitution = x,
+                (BodyProp::Friction, ParamValue::Number(x)) => b.friction = x,
+                (BodyProp::Charge, ParamValue::Number(x)) => b.charge = x,
+                (BodyProp::Position(a), ParamValue::Number(x)) => set_axis(&mut b.transform.position, *a, x),
+                (BodyProp::Velocity(a), ParamValue::Number(x)) => set_axis(&mut b.linear_velocity, *a, x),
+                (BodyProp::LaunchSpeed, ParamValue::Number(x)) => {
+                    let v = b.linear_velocity;
+                    let dir = if v.length() > 0.0 { v.normalized() } else { Vec3::new(1.0, 0.0, 0.0) };
+                    b.linear_velocity = dir * x;
+                }
+                (BodyProp::LaunchAngle, ParamValue::Number(x)) => {
+                    // Angle above horizontal in the x-y plane, keeping the horizontal-plane speed.
+                    let v = b.linear_velocity;
+                    let speed = (v.x * v.x + v.y * v.y).sqrt();
+                    b.linear_velocity = Vec3::new(speed * x.cos(), speed * x.sin(), v.z);
+                }
+                (BodyProp::Switch(name), ParamValue::Switch(on)) => set_switch(&mut b.settings, name, on),
+                _ => unreachable!("validated"),
+            }
+        }
+        _ => unreachable!("validated"),
+    }
+}
+
+fn set_axis(v: &mut Vec3, a: usize, x: f64) {
+    match a { 0 => v.x = x, 1 => v.y = x, _ => v.z = x }
+}

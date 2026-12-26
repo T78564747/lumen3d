@@ -1,0 +1,197 @@
+use crate::build::{build, defaults, BuildError, ParamValue};
+use crate::spec::*;
+use crate::validate::validate;
+use lumen_sim::report::Grade;
+use std::collections::BTreeMap;
+
+/// The RON example from PRD §8.6, verbatim.
+const PRD_EXAMPLE: &str = r#"
+Session(
+  version: 1, seed: 42, archetype: "mechanics", level: Intro,
+  title: "Projectile Motion with Drag",
+  source: [Provenance(doc: "paper.pdf", locator: Page(n: 4), quote: "…")],
+  entities: [Body(id: "ball", shape: Sphere(0.1), mass: 0.5)],
+  rules: [Gravity(9.81), Drag(coeff: 0.47)],
+  params: [Slider(name: "angle", unit: "deg", range: (0, 90), default: 45, step: 1)],
+  bindings: {"angle": "ball.launch_angle"},
+  interactions: [DragToThrow("ball")],
+  steps: [Step(text: "Change the angle…", highlight: Some("ball"))],
+  labels: {"ball": (trust: Template), "Drag": (trust: Sourced)},
+)
+"#;
+
+#[test]
+fn prd_example_parses_validates_and_round_trips_through_json() {
+    let s = Session::from_ron(PRD_EXAMPLE).unwrap();
+    assert_eq!(s.title, "Projectile Motion with Drag");
+    assert_eq!(s.rules, vec![Rule::Gravity(9.81), Rule::Drag { coeff: 0.47 }]);
+    let v = validate(&s);
+    assert!(v.is_ok(), "{:?}", v.errors);
+    assert_eq!(v.solver, SolverChoice::Native, "no Collision rule, so no contacts");
+    assert_eq!(Session::from_json(&s.to_json()).unwrap(), s, "JSON is the canonical form of the same Spec");
+}
+
+/// Projectile with a 45 degree launch bound from a slider: the range must match v^2 / g.
+#[test]
+fn projectile_spec_flies_the_analytic_range() {
+    let json = r#"{
+        "version": 1, "seed": 1, "title": "Projectile", "archetype": "mechanics", "level": "Intro",
+        "entities": [{"Body": {"id": "ball", "shape": {"Sphere": 0.1}, "mass": 1.0, "velocity": [20.0, 0.0, 0.0]}}],
+        "rules": [{"Gravity": 9.81}],
+        "params": [{"Slider": {"name": "angle", "unit": "deg", "range": [0.0, 90.0], "default": 45.0}}],
+        "bindings": {"angle": "ball.launch_angle"}
+    }"#;
+    let s = Session::from_json(json).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    assert_eq!(scene.grade, Grade::VerifiedEngineering, "contact-free rigid bodies are Verified");
+    let h = scene.handle("ball").unwrap();
+    let v0 = scene.world.body(h).linear_velocity;
+    assert!((v0.x - v0.y).abs() < 1e-12 && (v0.length() - 20.0).abs() < 1e-12, "45 degrees, speed kept");
+    loop {
+        scene.step(1.0 / 960.0);
+        if scene.world.body(h).transform.position.y < 0.0 { break; }
+    }
+    let range = 20.0 * 20.0 / 9.81;
+    assert!((scene.world.body(h).transform.position.x - range).abs() / range < 0.005);
+
+    let mut steep = defaults(&s);
+    steep.insert("angle".into(), ParamValue::Number(80.0));
+    let scene = build(&s, &steep).unwrap();
+    assert!(scene.world.body(h).linear_velocity.y > 19.0, "a slider change rebuilds with the new angle");
+    steep.insert("angle".into(), ParamValue::Number(120.0));
+    assert!(matches!(build(&s, &steep), Err(BuildError::BadParam(_))), "out-of-range values are refused");
+}
+
+#[test]
+fn spring_rule_oscillates_with_the_reduced_mass_period() {
+    let s = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Spring", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "a", shape: Sphere(0.1), mass: 1.0, position: (0, 0, 0)),
+                   Body(id: "b", shape: Sphere(0.1), mass: 3.0, position: (1.5, 0, 0))],
+        rules: [Spring(a: "a", b: "b", k: 12.0, rest: 1.0)])"#).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    let mu: f64 = 1.0 * 3.0 / 4.0;
+    let period = 2.0 * std::f64::consts::PI * (mu / 12.0).sqrt();
+    let dt = 1.0 / 4000.0;
+    for _ in 0..(period / dt).round() as usize { scene.step(dt); }
+    let (a, b) = (scene.handle("a").unwrap(), scene.handle("b").unwrap());
+    let len = (scene.world.body(b).transform.position - scene.world.body(a).transform.position).length();
+    assert!((len - 1.5).abs() < 0.01, "back to the starting stretch after one period: {len}");
+    let p = scene.world.body(a).linear_momentum() + scene.world.body(b).linear_momentum();
+    assert!(p.length() < 1e-9, "internal forces conserve momentum");
+}
+
+#[test]
+fn collision_rule_selects_rapier_and_the_ball_lands() {
+    let s = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Drop", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "floor", shape: Box(10, 1, 10), mass: 0, fixed: true, position: (0, -0.5, 0)),
+                   Body(id: "ball", shape: Sphere(0.25), mass: 1, position: (0, 2, 0))],
+        rules: [Gravity(9.81), Collision(restitution: 0.0, friction: 0.6)])"#).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    assert_eq!(scene.solver, SolverChoice::Rapier);
+    assert_eq!(scene.grade, Grade::SimplifiedPreview, "contact scenes are capped at preview");
+    for _ in 0..360 { scene.step(1.0 / 120.0); }
+    let y = scene.world.body(scene.handle("ball").unwrap()).transform.position.y;
+    assert!((y - 0.25).abs() < 0.01, "rests on the floor: {y}");
+}
+
+#[test]
+fn coulomb_rule_pushes_like_charges_apart() {
+    let s = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Charges", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "p", shape: Sphere(0.1), mass: 1, charge: 1e-3, position: (0, 0, 0)),
+                   Body(id: "q", shape: Sphere(0.1), mass: 1, charge: 1e-3, position: (1, 0, 0))],
+        rules: [Coulomb(k: 8.9875517923e9)])"#).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    scene.step(1e-4);
+    let a = scene.world.body(scene.handle("q").unwrap()).linear_velocity.x;
+    let expected = 8.9875517923e9 * 1e-6 * 1e-4; // F = k q^2 / r^2 with r = 1, m = 1
+    assert!((a - expected).abs() / expected < 1e-9);
+}
+
+#[test]
+fn validator_reports_every_problem_with_a_path() {
+    let s = Session::from_ron(r#"Session(version: 2, seed: 0, title: "Broken", archetype: "mechanics", level: Intro,
+        physics: (solver: Some(native)),
+        entities: [Body(id: "ball", shape: Sphere(-1), mass: 1), Body(id: "ball", shape: Sphere(1), mass: 0)],
+        rules: [Collision(restitution: 2.0, friction: 0.5), Spring(a: "ball", b: "ghost", k: 1, rest: 1)],
+        params: [Slider(name: "m", unit: "m/s", range: (1, 5), default: 9)],
+        bindings: {"m": "ball.mass", "nope": "ball.mass"},
+        steps: [Step(text: "x", highlight: Some("ghost"))],
+        labels: {"Gravity": (trust: Sourced)})"#).unwrap();
+    let v = validate(&s);
+    let paths: Vec<&str> = v.errors.iter().map(|i| i.path.as_str()).collect();
+    for want in ["version", "entities[0].shape", "entities[1]", "entities[1].mass", "rules[0]", "rules[1]", "physics.solver",
+        "params[0]", "bindings.m", "bindings.nope", "steps[0].highlight", "labels.Gravity"] {
+        assert!(paths.contains(&want), "missing error at {want}; got {paths:?}");
+    }
+    assert!(v.errors.iter().any(|i| i.path == "bindings.m" && i.message.contains("Speed")), "unit dimension mismatch is explained");
+    assert!(matches!(build(&s, &defaults(&s)), Err(BuildError::Invalid(_))));
+}
+
+#[test]
+fn unknown_fields_are_rejected_so_a_spec_cannot_claim_a_grade() {
+    let err = Session::from_json(r#"{"version": 1, "seed": 0, "title": "t", "archetype": "mechanics", "level": "Intro", "grade": "VerifiedEngineering"}"#);
+    assert!(err.is_err());
+    let err = Session::from_ron(r#"Session(version: 1, seed: 0, title: "t", archetype: "m", level: Intro, entities: [Body(id: "a", shape: Sphere(1), mass: 1, colour: "red")])"#);
+    assert!(err.is_err());
+}
+
+#[test]
+fn toggles_drive_switches_and_unsupported_features_are_named() {
+    let s = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Float", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "ball", shape: Sphere(0.1), mass: 1, position: (0, 5, 0))],
+        rules: [Gravity(9.81)],
+        params: [Toggle(name: "g_on", default: false)],
+        bindings: {"g_on": "ball.settings.gravity"})"#).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    for _ in 0..120 { scene.step(1.0 / 120.0); }
+    assert_eq!(scene.world.body(scene.handle("ball").unwrap()).transform.position.y, 5.0, "toggle switched gravity off for the ball");
+
+    let w = Session::from_ron(r#"Session(version: 1, seed: 0, title: "W", archetype: "waves", level: Intro, rules: [Wave(speed: 1, damping: 0)])"#).unwrap();
+    assert_eq!(build(&w, &BTreeMap::new()).err(), Some(BuildError::Unsupported(vec!["Wave rule".into()])));
+}
+
+/// `schemas/session-spec.v1.json` is the published schema (PRD §6.4.1). Regenerate with
+/// `LUMEN_WRITE_SCHEMA=1 cargo test -p lumen-core schema`.
+#[test]
+fn schema_file_is_up_to_date() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schemas/session-spec.v1.json");
+    let generated = crate::spec::json_schema();
+    if std::env::var("LUMEN_WRITE_SCHEMA").is_ok() {
+        std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
+        std::fs::write(path, &generated).unwrap();
+    }
+    let on_disk = std::fs::read_to_string(path).unwrap_or_default();
+    assert_eq!(on_disk, generated, "schema changed: regenerate with LUMEN_WRITE_SCHEMA=1");
+}
+
+/// The example specs shipped in `examples/` must validate and build.
+#[test]
+fn example_specs_validate_and_build() {
+    for (name, text) in [("sandbox", include_str!("../../../examples/sandbox.ron")), ("projectile", include_str!("../../../examples/projectile.ron"))] {
+        let s = Session::from_ron(text).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let v = validate(&s);
+        assert!(v.is_ok(), "{name}: {:?}", v.errors);
+        build(&s, &defaults(&s)).unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+}
+
+/// The lesson's claim: without drag, complementary launch angles land (almost) together; with drag, the
+/// steeper one falls short.
+#[test]
+fn projectile_lesson_claims_hold() {
+    let s = Session::from_ron(include_str!("../../../examples/projectile.ron")).unwrap();
+    let land = |angle: f64, drag: bool| {
+        let mut p = defaults(&s);
+        p.insert("angle".into(), ParamValue::Number(angle));
+        p.insert("air_drag".into(), ParamValue::Switch(drag));
+        let mut scene = build(&s, &p).unwrap();
+        let h = scene.handle("ball").unwrap();
+        let mut t = 0.0;
+        while t < 0.2 || scene.world.body(h).transform.position.y > 0.21 { scene.step(1.0 / 240.0); t += 1.0 / 240.0; if t > 10.0 { break; } }
+        scene.world.body(h).transform.position.x
+    };
+    let (a30, a60) = (land(30.0, false), land(60.0, false));
+    assert!((a30 - a60).abs() / a30 < 0.03, "no drag: {a30} vs {a60}");
+    let (d30, d60) = (land(30.0, true), land(60.0, true));
+    assert!(d60 < d30 * 0.97, "with drag the steep shot falls short: {d30} vs {d60}");
+}

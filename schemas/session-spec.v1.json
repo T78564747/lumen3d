@@ -1,0 +1,1577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Session",
+  "type": "object",
+  "properties": {
+    "archetype": {
+      "type": "string"
+    },
+    "bindings": {
+      "description": "Param name -> property path, e.g. `\"angle\": \"ball.launch_angle\"` or `\"g\": \"world.gravity\"`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    },
+    "entities": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Entity"
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Interaction"
+      }
+    },
+    "labels": {
+      "description": "Trust label per element: an entity id, a param name, or a rule kind (e.g. \"Drag\").",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Label"
+      },
+      "default": {}
+    },
+    "level": {
+      "$ref": "#/$defs/Level"
+    },
+    "params": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Param"
+      }
+    },
+    "physics": {
+      "$ref": "#/$defs/Physics",
+      "default": {
+        "fields": null,
+        "settings": null,
+        "solver": null
+      }
+    },
+    "quizzes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Quiz"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "seed": {
+      "description": "Seed for every random choice in the session (PRD §6.2.5).",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "source": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Step"
+      }
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version; drives migrations. Only 1 exists.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "seed",
+    "title",
+    "archetype",
+    "level"
+  ],
+  "$defs": {
+    "Body": {
+      "description": "A rigid body. Fields beyond PRD v0.5's `{id, shape, mass, material}` give its starting state and the\nper-object physics switches (PRD §6.8).",
+      "type": "object",
+      "properties": {
+        "charge": {
+          "description": "Electric charge, C.",
+          "type": "number",
+          "format": "double",
+          "default": 0.0
+        },
+        "fixed": {
+          "description": "Never moves (floors, walls).",
+          "type": "boolean",
+          "default": false
+        },
+        "friction": {
+          "description": "Friction coefficient; defaults to the `Collision` rule's value.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "mass": {
+          "description": "kg. Ignored for fixed bodies.",
+          "type": "number",
+          "format": "double"
+        },
+        "material": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "position": {
+          "description": "Starting position, m.",
+          "type": "array",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "restitution": {
+          "description": "Bounciness 0..=1; defaults to the `Collision` rule's value.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "default": null
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BodySwitches"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeSpec"
+        },
+        "velocity": {
+          "description": "Starting velocity, m/s.",
+          "type": "array",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "shape",
+        "mass"
+      ]
+    },
+    "BodySwitches": {
+      "description": "Per-object physics switches (PRD §6.8). All on when absent.",
+      "type": "object",
+      "properties": {
+        "collisions": {
+          "type": "boolean",
+          "default": true
+        },
+        "damping": {
+          "type": "boolean",
+          "default": true
+        },
+        "drag": {
+          "type": "boolean",
+          "default": true
+        },
+        "electromagnetism": {
+          "type": "boolean",
+          "default": true
+        },
+        "external_forces": {
+          "type": "boolean",
+          "default": true
+        },
+        "gravity": {
+          "type": "boolean",
+          "default": true
+        },
+        "gyroscopic": {
+          "type": "boolean",
+          "default": true
+        },
+        "rotation": {
+          "type": "boolean",
+          "default": true
+        },
+        "simulate": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "CameraSpec": {
+      "type": "object",
+      "properties": {
+        "distance": {
+          "type": "number",
+          "format": "double"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "format": "double"
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "yaw_deg": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "yaw_deg",
+        "pitch_deg",
+        "distance"
+      ]
+    },
+    "Emitter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Point": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Point"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Box": {
+              "type": "object",
+              "properties": {
+                "max": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3
+                },
+                "min": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Box"
+          ]
+        }
+      ]
+    },
+    "Entity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Body": {
+              "$ref": "#/$defs/Body"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Body"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Particles": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                "emitter": {
+                  "$ref": "#/$defs/Emitter"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "count",
+                "emitter"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Particles"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Field": {
+              "type": "object",
+              "properties": {
+                "expr": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "$ref": "#/$defs/FieldKind"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "expr"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Field"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Surface": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "source": {
+                  "$ref": "#/$defs/SurfaceSource"
+                }
+              },
+              "required": [
+                "id",
+                "source"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Surface"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Graph": {
+              "type": "object",
+              "properties": {
+                "edges": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "nodes",
+                "edges"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Graph"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Molecule": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "source": {
+                  "$ref": "#/$defs/MoleculeSource"
+                }
+              },
+              "required": [
+                "id",
+                "source"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Molecule"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Label": {
+              "type": "object",
+              "properties": {
+                "anchor": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "anchor"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Label"
+          ]
+        }
+      ]
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Click": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Click"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ParamChanged": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "ParamChanged"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Seconds": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Seconds"
+          ]
+        }
+      ]
+    },
+    "FieldKind": {
+      "type": "string",
+      "enum": [
+        "Vector",
+        "Scalar"
+      ]
+    },
+    "Fields": {
+      "type": "object",
+      "properties": {
+        "electric": {
+          "description": "Uniform electric field, V/m.",
+          "type": "array",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "magnetic": {
+          "description": "Uniform magnetic field, T.",
+          "type": "array",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        }
+      },
+      "additionalProperties": false
+    },
+    "Interaction": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Orbit",
+            "Scrub",
+            "SlicePlane",
+            "BrushSelect"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "DragToThrow": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "DragToThrow"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Drag": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Drag"
+          ]
+        }
+      ]
+    },
+    "Label": {
+      "type": "object",
+      "properties": {
+        "provenance": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          }
+        },
+        "trust": {
+          "$ref": "#/$defs/Trust"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "trust"
+      ]
+    },
+    "Level": {
+      "type": "string",
+      "enum": [
+        "Intro",
+        "Intermediate",
+        "Advanced"
+      ]
+    },
+    "Locator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Page": {
+              "type": "object",
+              "properties": {
+                "bbox": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "default": null,
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 4,
+                  "minItems": 4
+                },
+                "n": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "n"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Page"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Line": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "file",
+                "line"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Line"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Heading": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Heading"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Cell": {
+              "type": "object",
+              "properties": {
+                "idx": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                "line": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "idx",
+                "line"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Cell"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Row": {
+              "type": "object",
+              "properties": {
+                "col": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "row",
+                "col"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Row"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Dom": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Dom"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Pointer": {
+              "type": "object",
+              "properties": {
+                "json_pointer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "json_pointer"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Pointer"
+          ]
+        }
+      ]
+    },
+    "MoleculeSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Smiles": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Smiles"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Pdb": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Pdb"
+          ]
+        }
+      ]
+    },
+    "Param": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Slider": {
+              "type": "object",
+              "properties": {
+                "default": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "range": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "format": "double"
+                    },
+                    {
+                      "type": "number",
+                      "format": "double"
+                    }
+                  ]
+                },
+                "step": {
+                  "type": "number",
+                  "format": "double",
+                  "default": 0.0
+                },
+                "unit": {
+                  "type": "string",
+                  "default": ""
+                }
+              },
+              "required": [
+                "name",
+                "range",
+                "default"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Slider"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Toggle": {
+              "type": "object",
+              "properties": {
+                "default": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "default"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Toggle"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Choice": {
+              "type": "object",
+              "properties": {
+                "default": {
+                  "type": "integer",
+                  "format": "uint",
+                  "default": 0,
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "options"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Choice"
+          ]
+        }
+      ]
+    },
+    "Physics": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fields"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "settings": {
+          "description": "World master switches (PRD §6.8). All on when absent.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldSwitches"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "solver": {
+          "description": "Chosen by the Spec Builder; when absent the Validator picks `rapier` if the scene has contacts.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SolverChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "description": "Where an element came from (PRD §8.5).",
+      "type": "object",
+      "properties": {
+        "doc": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "quote": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "doc",
+        "locator"
+      ]
+    },
+    "Quiz": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "MultipleChoice": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "integer",
+                  "format": "uint",
+                  "minimum": 0
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "question": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "options",
+                "answer"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "MultipleChoice"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Numeric": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "tolerance": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "tolerance"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Numeric"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "PredictOutcome": {
+              "type": "object",
+              "properties": {
+                "observable": {
+                  "type": "string"
+                },
+                "setup": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "setup",
+                "observable"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "PredictOutcome"
+          ]
+        }
+      ]
+    },
+    "Rule": {
+      "description": "Whitelisted physics rules; no code (PRD §8.6, §9.3).",
+      "oneOf": [
+        {
+          "description": "Downward gravitational acceleration, m/s^2.",
+          "type": "object",
+          "properties": {
+            "Gravity": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Gravity"
+          ]
+        },
+        {
+          "description": "Quadratic air drag with this drag coefficient on every movable body.",
+          "type": "object",
+          "properties": {
+            "Drag": {
+              "type": "object",
+              "properties": {
+                "coeff": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "coeff"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Drag"
+          ]
+        },
+        {
+          "description": "Spring between two bodies: stiffness k (N/m), rest length (m).",
+          "type": "object",
+          "properties": {
+            "Spring": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "b": {
+                  "type": "string"
+                },
+                "k": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "rest": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "a",
+                "b",
+                "k",
+                "rest"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Spring"
+          ]
+        },
+        {
+          "description": "Coulomb force between charged bodies, with this constant (N m^2 / C^2).",
+          "type": "object",
+          "properties": {
+            "Coulomb": {
+              "type": "object",
+              "properties": {
+                "k": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "k"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Coulomb"
+          ]
+        },
+        {
+          "description": "Bodies collide (contacts; selects the rapier solver), with these default coefficients.",
+          "type": "object",
+          "properties": {
+            "Collision": {
+              "type": "object",
+              "properties": {
+                "friction": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "restitution": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "restitution",
+                "friction"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Collision"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Ode": {
+              "type": "object",
+              "properties": {
+                "rhs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "state": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "state",
+                "rhs"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Ode"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Wave": {
+              "type": "object",
+              "properties": {
+                "damping": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "speed": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "speed",
+                "damping"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Wave"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Diffusion": {
+              "type": "object",
+              "properties": {
+                "coeff": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "coeff"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Diffusion"
+          ]
+        }
+      ]
+    },
+    "ShapeSpec": {
+      "oneOf": [
+        {
+          "description": "Radius, m.",
+          "type": "object",
+          "properties": {
+            "Sphere": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Sphere"
+          ]
+        },
+        {
+          "description": "Edge lengths (x, y, z), m. RON: `Box(1, 2, 3)`; JSON: `{\"Box\": [1, 2, 3]}`.",
+          "type": "object",
+          "properties": {
+            "Box": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Box"
+          ]
+        },
+        {
+          "description": "Along y: radius and cylinder length (excluding the caps), m.",
+          "type": "object",
+          "properties": {
+            "Capsule": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "radius": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "radius",
+                "length"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Capsule"
+          ]
+        },
+        {
+          "description": "A mesh asset (rendering only; no collision shape yet).",
+          "type": "object",
+          "properties": {
+            "Mesh": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Mesh"
+          ]
+        }
+      ]
+    },
+    "SolverChoice": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "native",
+            "rapier"
+          ]
+        },
+        {
+          "description": "An external engineering backend, by name.",
+          "type": "object",
+          "properties": {
+            "backend": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "backend"
+          ]
+        }
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CameraSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "highlight": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "set_params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          },
+          "default": {}
+        },
+        "text": {
+          "type": "string"
+        },
+        "wait_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Event"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ]
+    },
+    "SurfaceSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Expr": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Expr"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Dataset": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Dataset"
+          ]
+        }
+      ]
+    },
+    "Trust": {
+      "description": "PRD §6.2.7 trust labels.",
+      "type": "string",
+      "enum": [
+        "Sourced",
+        "Template",
+        "Assumed",
+        "AiGenerated"
+      ]
+    },
+    "WorldSwitches": {
+      "type": "object",
+      "properties": {
+        "collisions": {
+          "type": "boolean",
+          "default": true
+        },
+        "damping": {
+          "type": "boolean",
+          "default": true
+        },
+        "drag": {
+          "type": "boolean",
+          "default": true
+        },
+        "electromagnetism": {
+          "type": "boolean",
+          "default": true
+        },
+        "gravity": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

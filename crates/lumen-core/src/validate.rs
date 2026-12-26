@@ -1,0 +1,247 @@
+//! The Spec Validator (PRD §6.2.1, §6.3.4, §8.6): every check, all errors at once, each with a path.
+//! It also resolves the solver (PRD §6.8) and computes the physics grade (PRD §6.2.7), which a Spec
+//! can never set.
+
+use crate::spec::*;
+use crate::units::{self, Dimension};
+use lumen_sim::report::{self, Domain, Grade};
+use std::collections::BTreeSet;
+
+/// PRD §8.6 limits.
+pub const MAX_ENTITIES: usize = 10_000;
+pub const MAX_PARTICLES: u64 = 200_000;
+pub const MAX_STEPS: usize = 100;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Issue { pub path: String, pub message: String }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Validation {
+    pub errors: Vec<Issue>,
+    pub solver: SolverChoice,
+    pub has_contacts: bool,
+    pub grade: Grade,
+}
+
+impl Validation {
+    pub fn is_ok(&self) -> bool { self.errors.is_empty() }
+}
+
+/// What a binding points at.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp) }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum BodyProp { Mass, Restitution, Friction, Charge, Position(usize), Velocity(usize), LaunchAngle, LaunchSpeed, Switch(String) }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum WorldProp { Gravity, Electric(usize), Magnetic(usize), Switch(String) }
+
+const BODY_SWITCHES: &[&str] = &["simulate", "gravity", "drag", "damping", "rotation", "gyroscopic", "external_forces", "collisions", "electromagnetism"];
+const WORLD_SWITCHES: &[&str] = &["gravity", "drag", "damping", "collisions", "electromagnetism"];
+
+fn axis(s: &str) -> Option<usize> { match s { "x" => Some(0), "y" => Some(1), "z" => Some(2), _ => None } }
+
+/// Resolve `body_id.property` or `world.property`.
+pub fn parse_target(path: &str, session: &Session) -> Result<Target, String> {
+    let parts: Vec<&str> = path.split('.').collect();
+    let world = |rest: &[&str]| -> Option<WorldProp> {
+        Some(match rest {
+            ["gravity"] => WorldProp::Gravity,
+            ["electric_field", a] => WorldProp::Electric(axis(a)?),
+            ["magnetic_field", a] => WorldProp::Magnetic(axis(a)?),
+            ["settings", s] if WORLD_SWITCHES.contains(s) => WorldProp::Switch(s.to_string()),
+            _ => return None,
+        })
+    };
+    match parts.as_slice() {
+        ["world", rest @ ..] => world(rest).map(Target::World).ok_or_else(|| format!("unknown world property {path:?}")),
+        [id, rest @ ..] => {
+            match session.entities.iter().find(|e| e.id() == *id) {
+                Some(Entity::Body(_)) => {}
+                Some(_) => return Err(format!("{id:?} is not a body")),
+                None => return Err(format!("no entity {id:?}")),
+            }
+            let prop = match rest {
+                ["mass"] => BodyProp::Mass,
+                ["restitution"] => BodyProp::Restitution,
+                ["friction"] => BodyProp::Friction,
+                ["charge"] => BodyProp::Charge,
+                ["position", a] => BodyProp::Position(axis(a).ok_or("axis must be x, y or z")?),
+                ["velocity", a] => BodyProp::Velocity(axis(a).ok_or("axis must be x, y or z")?),
+                ["launch_angle"] => BodyProp::LaunchAngle,
+                ["launch_speed"] => BodyProp::LaunchSpeed,
+                ["settings", s] if BODY_SWITCHES.contains(s) => BodyProp::Switch(s.to_string()),
+                _ => return Err(format!("unknown body property {path:?}")),
+            };
+            Ok(Target::Body { id: id.to_string(), prop })
+        }
+        [] => Err("empty binding target".into()),
+    }
+}
+
+/// The dimension a numeric target expects; None for on/off switches.
+pub fn target_dimension(t: &Target) -> Option<Dimension> {
+    use Dimension::*;
+    match t {
+        Target::Body { prop, .. } => match prop {
+            BodyProp::Mass => Some(Mass), BodyProp::Restitution | BodyProp::Friction => Some(Dimensionless),
+            BodyProp::Charge => Some(Charge), BodyProp::Position(_) => Some(Length),
+            BodyProp::Velocity(_) | BodyProp::LaunchSpeed => Some(Speed), BodyProp::LaunchAngle => Some(Angle),
+            BodyProp::Switch(_) => None,
+        },
+        Target::World(w) => match w {
+            WorldProp::Gravity => Some(Acceleration), WorldProp::Electric(_) => Some(ElectricField),
+            WorldProp::Magnetic(_) => Some(MagneticField), WorldProp::Switch(_) => None,
+        },
+    }
+}
+
+pub fn validate(s: &Session) -> Validation {
+    let mut errors = Vec::new();
+    let mut err = |path: String, message: String| errors.push(Issue { path, message });
+    let finite = |v: f64| v.is_finite();
+
+    if s.version != 1 { err("version".into(), format!("unsupported schema version {}", s.version)); }
+    if s.entities.len() > MAX_ENTITIES { err("entities".into(), format!("{} entities (limit {MAX_ENTITIES})", s.entities.len())); }
+    if s.steps.len() > MAX_STEPS { err("steps".into(), format!("{} steps (limit {MAX_STEPS})", s.steps.len())); }
+    let particles: u64 = s.entities.iter().map(|e| if let Entity::Particles { count, .. } = e { *count as u64 } else { 0 }).sum();
+    if particles > MAX_PARTICLES { err("entities".into(), format!("{particles} particles (limit {MAX_PARTICLES})")); }
+
+    // Entities
+    let mut ids = BTreeSet::new();
+    for (i, e) in s.entities.iter().enumerate() {
+        let p = format!("entities[{i}]");
+        if e.id().is_empty() { err(p.clone(), "empty id".into()); }
+        if !ids.insert(e.id().to_string()) { err(p.clone(), format!("duplicate id {:?}", e.id())); }
+        if let Entity::Body(b) = e {
+            if !b.fixed && !(finite(b.mass) && b.mass > 0.0) { err(format!("{p}.mass"), format!("mass must be positive, got {}", b.mass)); }
+            let positive = |v: f64| finite(v) && v > 0.0;
+            match &b.shape {
+                ShapeSpec::Sphere(r) if !positive(*r) => err(format!("{p}.shape"), format!("radius must be positive, got {r}")),
+                ShapeSpec::Box(size) if !size.iter().all(|v| positive(*v)) => err(format!("{p}.shape"), format!("box sizes must be positive, got {size:?}")),
+                ShapeSpec::Capsule { radius, length } if !(positive(*radius) && finite(*length) && *length >= 0.0) =>
+                    err(format!("{p}.shape"), "capsule needs radius > 0 and length >= 0".into()),
+                _ => {}
+            }
+            if !b.position.iter().chain(&b.velocity).all(|v| finite(*v)) { err(p.clone(), "position and velocity must be finite".into()); }
+            if let Some(r) = b.restitution && !(0.0..=1.0).contains(&r) { err(format!("{p}.restitution"), format!("must be 0..=1, got {r}")); }
+            if let Some(f) = b.friction && !(finite(f) && f >= 0.0) { err(format!("{p}.friction"), format!("must be >= 0, got {f}")); }
+            if !finite(b.charge) { err(format!("{p}.charge"), "must be finite".into()); }
+        }
+    }
+    let is_body = |id: &str| s.entities.iter().any(|e| matches!(e, Entity::Body(b) if b.id == id));
+
+    // Rules
+    let mut contacts = false;
+    for (i, r) in s.rules.iter().enumerate() {
+        let p = format!("rules[{i}]");
+        match r {
+            Rule::Gravity(g) if !finite(*g) => err(p, "gravity must be finite".into()),
+            Rule::Drag { coeff } if !(finite(*coeff) && *coeff >= 0.0) => err(p, format!("drag coefficient must be >= 0, got {coeff}")),
+            Rule::Spring { a, b, k, rest } => {
+                for id in [a, b] { if !is_body(id) { err(p.clone(), format!("spring end {id:?} is not a body")); } }
+                if a == b { err(p.clone(), "a spring needs two different bodies".into()); }
+                if !(finite(*k) && *k > 0.0 && finite(*rest) && *rest >= 0.0) { err(p, "spring needs k > 0 and rest >= 0".into()); }
+            }
+            Rule::Coulomb { k } if !finite(*k) => err(p, "Coulomb constant must be finite".into()),
+            Rule::Collision { restitution, friction } => {
+                contacts = true;
+                if !(0.0..=1.0).contains(restitution) || !(finite(*friction) && *friction >= 0.0) {
+                    err(p, "collision needs restitution in 0..=1 and friction >= 0".into());
+                }
+            }
+            Rule::Wave { speed, damping } if !(finite(*speed) && *speed > 0.0 && finite(*damping) && *damping >= 0.0) =>
+                err(p, "wave needs speed > 0 and damping >= 0".into()),
+            Rule::Diffusion { coeff } if !(finite(*coeff) && *coeff > 0.0) => err(p, "diffusion coefficient must be positive".into()),
+            Rule::Ode { state, rhs } if state.len() != rhs.len() || state.is_empty() =>
+                err(p, "an ODE needs one right-hand side per state variable".into()),
+            _ => {}
+        }
+    }
+
+    // Solver (PRD §6.8): fixed at load; contacts need rapier.
+    let solver = match &s.physics.solver {
+        Some(SolverChoice::Native) if contacts => {
+            err("physics.solver".into(), "the scene has a Collision rule, which needs the rapier solver".into());
+            SolverChoice::Native
+        }
+        Some(choice) => choice.clone(),
+        None => if contacts { SolverChoice::Rapier } else { SolverChoice::Native },
+    };
+
+    // Params
+    let mut names = BTreeSet::new();
+    for (i, prm) in s.params.iter().enumerate() {
+        let p = format!("params[{i}]");
+        if !names.insert(prm.name().to_string()) { err(p.clone(), format!("duplicate param {:?}", prm.name())); }
+        match prm {
+            Param::Slider { unit, range: (lo, hi), default, step, .. } => {
+                if !(finite(*lo) && finite(*hi) && lo < hi) { err(p.clone(), format!("range must satisfy lo < hi, got ({lo}, {hi})")); }
+                if !(lo..=hi).contains(&default) { err(p.clone(), format!("default {default} is outside ({lo}, {hi})")); }
+                if !(finite(*step) && *step >= 0.0) { err(p.clone(), "step must be >= 0".into()); }
+                if units::parse(unit).is_none() { err(format!("{p}.unit"), format!("unknown unit {unit:?}")); }
+            }
+            Param::Choice { options, default, .. } if *default >= options.len() => err(p, "default choice out of range".into()),
+            _ => {}
+        }
+    }
+    let param = |n: &str| s.params.iter().find(|p| p.name() == n);
+
+    // Bindings: param -> target, with matching kinds and dimensions.
+    for (name, path) in &s.bindings {
+        let p = format!("bindings.{name}");
+        let Some(prm) = param(name) else { err(p, format!("no param named {name:?}")); continue };
+        let target = match parse_target(path, s) { Ok(t) => t, Err(e) => { err(p, e); continue } };
+        match (prm, target_dimension(&target)) {
+            (Param::Slider { unit, .. }, Some(want)) => {
+                if let Some((have, _)) = units::parse(unit) && have != want {
+                    err(p, format!("slider unit {unit:?} is {have:?}, but {path} needs {want:?}"));
+                }
+            }
+            (Param::Toggle { .. }, None) => {}
+            (Param::Toggle { .. }, Some(_)) => err(p, format!("a toggle can only drive an on/off setting, not {path}")),
+            (Param::Slider { .. }, None) => err(p, format!("{path} is an on/off setting; bind a toggle")),
+            (Param::Choice { .. }, _) => err(p, "choice params cannot be bound yet".into()),
+        }
+    }
+
+    // Interactions, steps, labels
+    for (i, it) in s.interactions.iter().enumerate() {
+        if let Interaction::DragToThrow(id) | Interaction::Drag(id) = it && !is_body(id) {
+            err(format!("interactions[{i}]"), format!("{id:?} is not a body"));
+        }
+    }
+    for (i, st) in s.steps.iter().enumerate() {
+        let p = format!("steps[{i}]");
+        if let Some(h) = &st.highlight && !ids.contains(h) { err(format!("{p}.highlight"), format!("no entity {h:?}")); }
+        for (name, v) in &st.set_params {
+            match param(name) {
+                Some(Param::Slider { range: (lo, hi), .. }) if !(lo..=hi).contains(&v) => err(format!("{p}.set_params.{name}"), format!("{v} is outside ({lo}, {hi})")),
+                Some(Param::Slider { .. }) => {}
+                Some(_) => err(format!("{p}.set_params.{name}"), "only sliders can be set by a step".into()),
+                None => err(format!("{p}.set_params.{name}"), format!("no param named {name:?}")),
+            }
+        }
+    }
+    let rule_kinds: BTreeSet<&str> = s.rules.iter().map(Rule::kind).collect();
+    for key in s.labels.keys() {
+        if !ids.contains(key) && param(key).is_none() && !rule_kinds.contains(key.as_str()) {
+            err(format!("labels.{key}"), "labels must name an entity, a param or a rule kind in this Spec".into());
+        }
+    }
+
+    // Grade: Verified only if every physics domain the scene uses is Verified (PRD §6.2.7).
+    let mut domains = Vec::new();
+    if s.entities.iter().any(|e| matches!(e, Entity::Body(_))) { domains.push(if contacts { Domain::RigidContacts } else { Domain::RigidContactFree }); }
+    if rule_kinds.contains("Wave") { domains.push(Domain::Waves); }
+    if rule_kinds.contains("Diffusion") { domains.push(Domain::Thermodynamics); }
+    let backend = matches!(solver, SolverChoice::Backend(_));
+    let grade = if !backend && domains.iter().all(|d| report::info(*d).grade() == Grade::VerifiedEngineering) && !domains.is_empty() {
+        Grade::VerifiedEngineering
+    } else {
+        Grade::SimplifiedPreview
+    };
+
+    Validation { errors, solver, has_contacts: contacts, grade }
+}

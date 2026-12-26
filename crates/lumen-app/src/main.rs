@@ -1,5 +1,6 @@
-//! Lumen3D M0 viewer prototype: a `lumen-sim` space (rapier solver) shown in an eframe window, with an
-//! orbit camera, click-to-select, drag-to-throw, and the physics settings panel (PRD §6.3.3, §6.8).
+//! Lumen3D viewer: loads a Session Spec (`lumen-app [file.ron | file.json]`, default
+//! `examples/sandbox.ron`), builds it with lumen-core, and shows it with an orbit camera, click-to-select,
+//! drag-to-throw, the Spec's params and guided steps, and the physics settings panel (PRD §6.3, §6.8).
 //!
 //! The 3D view is drawn on the GPU (`gpu`: instanced meshes in egui's wgpu render pass, M0 option B).
 //! Without a wgpu backend it falls back to projecting shapes onto egui's 2D painter.
@@ -12,12 +13,30 @@ mod gpu;
 
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use std::time::Instant;
-use lumen_sim::report::{self, Domain, Grade};
-use lumen_sim::{BodyHandle, BodyType, Drag, Quat, RigidBody, Shape, Solver, Transform, Vec3, World};
+use lumen_core::build::{build, defaults, ParamValue, Scene};
+use lumen_core::spec::{Param, Session, SolverChoice};
+use lumen_sim::report::Grade;
+use lumen_sim::{BodyHandle, BodyType, Quat, RigidBody, Shape, Transform, Vec3};
+use std::collections::BTreeMap;
+
+const DEFAULT_SPEC: &str = include_str!("../../../examples/sandbox.ron");
+
+/// Read a Spec from a file (RON or JSON by extension), or the built-in sandbox.
+fn load_spec(path: Option<&str>) -> Result<Session, String> {
+    let Some(path) = path else { return Session::from_ron(DEFAULT_SPEC).map_err(|e| e.to_string()) };
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let parsed = if path.ends_with(".json") { Session::from_json(&text) } else { Session::from_ron(&text) };
+    parsed.map_err(|e| format!("{path}: {e}"))
+}
 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
+    let spec = match load_spec(std::env::args().nth(1).as_deref()) {
+        Ok(s) => s,
+        Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
+    };
+    if let Err(e) = build(&spec, &defaults(&spec)) { eprintln!("lumen-app: cannot build the Spec:\n{e}"); std::process::exit(2) }
     let bench: Option<usize> = std::env::var("LUMEN_BENCH").ok().and_then(|v| v.parse().ok());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D — physics viewer (M0)"),
@@ -34,7 +53,7 @@ fn main() -> eframe::Result {
     };
     eframe::run_native("Lumen3D", options, Box::new(move |cc| {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| gpu::init(rs, DEPTH_BITS)).is_some();
-        let mut v = Viewer::new(gpu);
+        let mut v = Viewer::new(spec, gpu);
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
         Ok(Box::new(v))
@@ -86,7 +105,11 @@ impl Camera {
 struct Object { handle: BodyHandle, name: String, color: Color32 }
 
 struct Viewer {
-    world: World,
+    spec: Session,
+    params: BTreeMap<String, ParamValue>,
+    /// Current guided step (PRD §6.3.3).
+    step: usize,
+    scene: Scene,
     objects: Vec<Object>,
     camera: Camera,
     selected: Option<usize>,
@@ -101,44 +124,47 @@ struct Viewer {
 fn at(x: f64, y: f64, z: f64) -> Transform { Transform { position: Vec3::new(x, y, z), orientation: Quat::IDENTITY } }
 
 impl Viewer {
-    fn new(gpu: bool) -> Self {
-        let mut v = Self { world: World::new(Solver::Rapier), objects: Vec::new(), selected: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None,
+    fn new(spec: Session, gpu: bool) -> Self {
+        let params = defaults(&spec);
+        let scene = build(&spec, &params).expect("main checks the Spec builds");
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
-        v.reset();
+        if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v
     }
 
     fn add(&mut self, body: RigidBody, name: &str, color: Color32) -> usize {
-        let handle = self.world.add_body(body);
+        let handle = self.scene.world.add_body(body);
         self.objects.push(Object { handle, name: name.into(), color });
         self.objects.len() - 1
     }
 
+    /// Rebuild the scene from the Spec with the current param values.
     fn reset(&mut self) {
-        self.world = World::new(Solver::Rapier);
-        self.objects.clear();
-        self.selected = None;
-        let mut ground = RigidBody::fixed(at(0.0, -0.5, 0.0));
-        ground.shape = Some(Shape::Cuboid { half_extents: Vec3::new(8.0, 0.5, 8.0) });
-        ground.friction = 0.8;
-        self.add(ground, "Ground", Color32::from_gray(90));
-        for i in 0..3 {
-            let b = RigidBody::with_shape(at(-1.5, 0.5 + i as f64, 0.0), 1.0, Shape::Cuboid { half_extents: Vec3::new(0.5, 0.5, 0.5) });
-            self.add(b, &format!("Crate {}", i + 1), Color32::from_rgb(196, 140, 80));
+        match build(&self.spec, &self.params) {
+            Ok(scene) => self.scene = scene,
+            Err(e) => { eprintln!("lumen-app: {e}"); return; } // keep the old scene; params are range-checked by the sliders
         }
-        let mut ball = RigidBody::with_shape(at(1.5, 4.0, 0.5), 0.5, Shape::Sphere { radius: 0.4 });
-        ball.restitution = 0.7;
-        ball.drag = Some(Drag { coefficient: 0.47, area: std::f64::consts::PI * 0.16 });
-        self.add(ball, "Bouncy ball", Color32::from_rgb(220, 70, 70));
-        let mut heavy = RigidBody::with_shape(at(3.0, 2.0, -1.5), 4.0, Shape::Sphere { radius: 0.6 });
-        heavy.restitution = 0.1;
-        self.add(heavy, "Heavy ball", Color32::from_rgb(70, 110, 200));
-        let mut charged = RigidBody::with_shape(at(-3.0, 3.0, 2.0), 1.0, Shape::Sphere { radius: 0.3 });
-        charged.charge = 2.0;
-        self.add(charged, "Charged ball (+2 C)", Color32::from_rgb(240, 200, 60));
-        let mut capsule = RigidBody::with_shape(at(0.5, 3.0, -2.5), 1.5, Shape::Capsule { half_height: 0.5, radius: 0.3 });
-        capsule.transform.orientation = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), 1.2);
-        self.add(capsule, "Capsule", Color32::from_rgb(90, 180, 120));
+        let materials: BTreeMap<&str, &str> = self.spec.entities.iter().filter_map(|e| match e {
+            lumen_core::spec::Entity::Body(b) => Some((b.id.as_str(), b.material.as_deref().unwrap_or(""))),
+            _ => None,
+        }).collect();
+        self.objects = self.scene.bodies.iter().map(|(id, h)| Object { handle: *h, name: id.clone(), color: material_color(id, materials.get(id.as_str()).copied().unwrap_or("")) }).collect();
+        self.selected = None;
+        self.alpha = 0.0;
+    }
+
+    /// Show a guided step: apply its param values, rebuild, and select what it highlights.
+    fn go_to_step(&mut self, k: usize) {
+        self.step = k;
+        let st = self.spec.steps[k].clone();
+        for (name, v) in st.set_params { self.params.insert(name, ParamValue::Number(v)); }
+        if let Some(c) = st.camera {
+            self.camera = Camera { yaw: c.yaw_deg.to_radians() as f32, pitch: (c.pitch_deg.to_radians() as f32).clamp(0.05, 1.5),
+                distance: (c.distance as f32).clamp(3.0, 60.0), target: Vec3::new(c.target[0], c.target[1], c.target[2]), fov_y: self.camera.fov_y };
+        }
+        self.reset();
+        self.selected = st.highlight.and_then(|h| self.objects.iter().position(|o| o.name == h));
     }
 
     /// Add `n` objects in a grid above the floor and start timing frames.
@@ -158,8 +184,8 @@ impl Viewer {
     /// Nearest object hit by a screen ray (bounding-sphere test).
     fn pick(&self, s: Pos2, rect: Rect) -> Option<usize> {
         let (o, d) = self.camera.ray(s, rect);
-        self.objects.iter().enumerate().filter(|(_, ob)| self.world.body(ob.handle).body_type == BodyType::Dynamic).filter_map(|(i, ob)| {
-            let b = self.world.body(ob.handle);
+        self.objects.iter().enumerate().filter(|(_, ob)| self.scene.world.body(ob.handle).body_type == BodyType::Dynamic).filter_map(|(i, ob)| {
+            let b = self.scene.world.body(ob.handle);
             let radius = bounding_radius(b.shape?);
             let c = b.transform.position - o;
             let t = c.dot(d);
@@ -188,7 +214,7 @@ impl Viewer {
         if response.drag_stopped() && let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) {
             // Drag-to-throw (PRD DragToThrow): impulse along the drag in the camera plane, plus a little lift.
             let (r, u, _) = self.camera.basis();
-            let b = self.world.body_mut(self.objects[i].handle);
+            let b = self.scene.world.body_mut(self.objects[i].handle);
             let dir = r * drag.x as f64 - u * drag.y as f64 + Vec3::new(0.0, 0.3 * drag.length() as f64, 0.0);
             let p = b.transform.position;
             let m = b.mass();
@@ -219,16 +245,17 @@ impl Viewer {
             translation: [p.x as f32, p.y as f32, p.z as f32, 0.0], rotation: [q.x as f32, q.y as f32, q.z as f32, q.w as f32],
             scale_mode: [s[0], s[1], s[2], mode], color };
         let (mut cubes, mut spheres, mut cylinders, mut shadows) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        cubes.push(inst(Vec3::new(0.0, -0.5, 0.0), Quat::IDENTITY, [8.0, 0.5, 8.0], 1.0, linear(Color32::from_rgb(70, 78, 88))));
-        for (i, o) in self.objects.iter().enumerate().skip(1) {
-            let t = self.world.interpolated_transform(o.handle, self.alpha);
-            let body = self.world.body(o.handle);
+        for (i, o) in self.objects.iter().enumerate() {
+            let t = self.scene.world.interpolated_transform(o.handle, self.alpha);
+            let body = self.scene.world.body(o.handle);
             let mut color = if body.settings.simulate { o.color } else { Color32::from_gray(150) };
             if self.selected == Some(i) { color = shade(color, 1.45); }
             let c = linear(color);
             let shape = body.shape.unwrap();
+            let fixed = body.body_type == BodyType::Static;
             match shape {
-                Shape::Cuboid { half_extents: h } => cubes.push(inst(t.position, t.orientation, f3(h), 0.0, c)),
+                // Fixed boxes are floors and walls: drawn with the checkerboard.
+                Shape::Cuboid { half_extents: h } => cubes.push(inst(t.position, t.orientation, f3(h), if fixed { 1.0 } else { 0.0 }, c)),
                 Shape::Sphere { radius: r } => spheres.push(inst(t.position, Quat::IDENTITY, [r as f32; 3], 0.0, c)),
                 Shape::Capsule { half_height, radius } => {
                     let r = radius as f32;
@@ -237,6 +264,7 @@ impl Viewer {
                     for p in [t.position + axis, t.position - axis] { spheres.push(inst(p, Quat::IDENTITY, [r; 3], 0.0, c)); }
                 }
             }
+            if fixed { continue; }
             let h = t.position.y.max(0.0) as f32;
             let k = 1.0 / (1.0 + 0.25 * h);
             let r = bounding_radius(shape) as f32 * 0.9 * k;
@@ -268,13 +296,13 @@ impl Viewer {
             }
         }
         // Dynamic objects, far to near (painter's algorithm per object).
-        let mut order: Vec<(usize, f64, Transform)> = self.objects.iter().enumerate().skip(1).filter_map(|(i, o)| {
-            let t = self.world.interpolated_transform(o.handle, self.alpha);
+        let mut order: Vec<(usize, f64, Transform)> = self.objects.iter().enumerate().filter(|(_, o)| self.scene.world.body(o.handle).body_type != BodyType::Static).filter_map(|(i, o)| {
+            let t = self.scene.world.interpolated_transform(o.handle, self.alpha);
             cam.project(t.position, rect).map(|(_, z)| (i, z, t))
         }).collect();
         // Blob shadows first, on the floor.
         for &(i, _, t) in &order {
-            let r = bounding_radius(self.world.body(self.objects[i].handle).shape.unwrap()) * 0.9;
+            let r = bounding_radius(self.scene.world.body(self.objects[i].handle).shape.unwrap()) * 0.9;
             let h = t.position.y.max(0.0);
             let scale = 1.0 / (1.0 + 0.25 * h);
             let pts: Vec<Pos2> = (0..16).filter_map(|k| {
@@ -286,7 +314,7 @@ impl Viewer {
         order.sort_by(|a, b| b.1.total_cmp(&a.1));
         for (i, _, t) in order {
             let o = &self.objects[i];
-            let body = self.world.body(o.handle);
+            let body = self.scene.world.body(o.handle);
             let outline = if self.selected == Some(i) { Stroke::new(2.5, Color32::YELLOW) } else { Stroke::NONE };
             let frozen = !body.settings.simulate;
             let base = if frozen { Color32::from_gray(150) } else { o.color };
@@ -308,10 +336,39 @@ impl Viewer {
     }
 
     fn panel(&mut self, ui: &mut egui::Ui) {
+        ui.heading(&self.spec.title);
+        if !self.spec.steps.is_empty() {
+            let n = self.spec.steps.len();
+            ui.label(egui::RichText::new(format!("Step {} of {n}", self.step + 1)).small());
+            ui.label(&self.spec.steps[self.step].text);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(self.step > 0, egui::Button::new("◀ Previous")).clicked() { self.go_to_step(self.step - 1); }
+                if ui.add_enabled(self.step + 1 < n, egui::Button::new("Next ▶")).clicked() { self.go_to_step(self.step + 1); }
+            });
+        }
+        if !self.spec.params.is_empty() {
+            ui.separator();
+            ui.heading("Parameters");
+            let mut changed = false;
+            for p in self.spec.params.clone() {
+                let value = self.params.get_mut(p.name()).expect("defaults cover every param");
+                match (&p, value) {
+                    (Param::Slider { name, unit, range: (lo, hi), step, .. }, ParamValue::Number(x)) => {
+                        let mut slider = egui::Slider::new(x, *lo..=*hi).text(format!("{name} ({unit})"));
+                        if *step > 0.0 { slider = slider.step_by(*step); }
+                        changed |= ui.add(slider).changed();
+                    }
+                    (Param::Toggle { name, .. }, ParamValue::Switch(on)) => changed |= ui.checkbox(on, name.as_str()).changed(),
+                    _ => {}
+                }
+            }
+            if changed { self.reset(); } // params set starting conditions, so the scene restarts
+        }
+        ui.separator();
         ui.heading("Simulation");
         ui.horizontal(|ui| {
             if ui.button(if self.paused { "▶ Run" } else { "⏸ Pause" }).clicked() { self.paused = !self.paused; }
-            if ui.button("Step").clicked() { self.world.step(self.world.fixed_dt); self.alpha = 1.0; }
+            if ui.button("Step").clicked() { { let dt = self.scene.world.fixed_dt; self.scene.step(dt) }; self.alpha = 1.0; }
             if ui.button("Reset").clicked() { self.reset(); }
         });
         ui.horizontal(|ui| {
@@ -327,28 +384,29 @@ impl Viewer {
                 self.selected = Some(self.add(b, &format!("Crate {n}"), Color32::from_rgb(170, 120, 70)));
             }
         });
-        let grade = match report::info(Domain::RigidContacts).grade() { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
-        ui.label(format!("Physics grade: {grade} (rapier contacts)"));
+        let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
+        let solver = match &self.scene.solver { SolverChoice::Native => "native".to_string(), SolverChoice::Rapier => "rapier".to_string(), SolverChoice::Backend(b) => b.clone() };
+        ui.label(format!("Physics grade: {grade} · solver: {solver}"));
         ui.separator();
 
         ui.heading("World switches");
-        let s = &mut self.world.settings;
+        let s = &mut self.scene.world.settings;
         ui.checkbox(&mut s.gravity, "Gravity");
         ui.checkbox(&mut s.drag, "Air drag");
         ui.checkbox(&mut s.damping, "Damping");
         ui.checkbox(&mut s.collisions, "Collisions");
         ui.checkbox(&mut s.electromagnetism, "Electromagnetism");
-        let mut g = -self.world.gravity.y;
+        let mut g = -self.scene.world.gravity.y;
         ui.add(egui::Slider::new(&mut g, 0.0..=25.0).text("gravity m/s²"));
-        self.world.gravity.y = -g;
-        ui.add(egui::Slider::new(&mut self.world.magnetic_field.y, -20.0..=20.0).text("magnetic field By (T)"));
-        ui.add(egui::Slider::new(&mut self.world.electric_field.x, -50.0..=50.0).text("electric field Ex (V/m)"));
+        self.scene.world.gravity.y = -g;
+        ui.add(egui::Slider::new(&mut self.scene.world.magnetic_field.y, -20.0..=20.0).text("magnetic field By (T)"));
+        ui.add(egui::Slider::new(&mut self.scene.world.electric_field.x, -50.0..=50.0).text("electric field Ex (V/m)"));
         ui.separator();
 
         ui.heading("Selected object");
         let Some(i) = self.selected else { ui.label("Click an object to select it."); return; };
         ui.label(egui::RichText::new(&self.objects[i].name).strong());
-        let b = self.world.body_mut(self.objects[i].handle);
+        let b = self.scene.world.body_mut(self.objects[i].handle);
         let st = &mut b.settings;
         ui.checkbox(&mut st.simulate, "Simulate (off = frozen)");
         ui.checkbox(&mut st.gravity, "Gravity");
@@ -375,7 +433,7 @@ impl eframe::App for Viewer {
         if !self.paused {
             let dt = ui.ctx().input(|i| i.stable_dt).min(0.1) as f64;
             let started = Instant::now();
-            self.alpha = self.world.advance(dt, |_| {});
+            self.alpha = self.scene.advance(dt);
             let physics = started.elapsed().as_secs_f64();
             ui.ctx().request_repaint(); // render on demand: no repaint while paused (PRD §7.4)
             if let Some(b) = self.bench.as_mut() {
@@ -403,6 +461,23 @@ impl eframe::App for Viewer {
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
+    }
+}
+
+/// Display colour for a body, from its Spec material name (or its id when unnamed).
+fn material_color(id: &str, material: &str) -> Color32 {
+    match material {
+        "ground" => Color32::from_rgb(70, 78, 88),
+        "wood" => Color32::from_rgb(196, 140, 80),
+        "red" => Color32::from_rgb(220, 70, 70),
+        "blue" => Color32::from_rgb(70, 110, 200),
+        "yellow" => Color32::from_rgb(240, 200, 60),
+        "green" => Color32::from_rgb(90, 180, 120),
+        "steel" => Color32::from_rgb(170, 175, 185),
+        _ => {
+            let h = id.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
+            Color32::from_rgb(90 + (h % 140) as u8, 90 + (h / 140 % 140) as u8, 90 + (h / 19600 % 140) as u8)
+        }
     }
 }
 
@@ -461,6 +536,7 @@ fn draw_box(painter: &egui::Painter, cam: &Camera, rect: Rect, t: Transform, h: 
 mod tests {
     use super::*;
 
+    fn sandbox() -> Session { load_spec(None).unwrap() }
     fn cam() -> Camera { Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } }
     fn screen() -> Rect { Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0)) }
 
@@ -486,35 +562,52 @@ mod tests {
 
     #[test]
     fn picking_finds_the_nearest_object_under_the_cursor() {
-        let v = Viewer::new(false);
+        let v = Viewer::new(sandbox(), false);
         let rect = screen();
-        let heavy = v.objects.iter().position(|o| o.name == "Heavy ball").unwrap();
-        let (s, _) = v.camera.project(v.world.body(v.objects[heavy].handle).transform.position, rect).unwrap();
+        let heavy = v.objects.iter().position(|o| o.name == "heavy_ball").unwrap();
+        let (s, _) = v.camera.project(v.scene.world.body(v.objects[heavy].handle).transform.position, rect).unwrap();
         assert_eq!(v.pick(s, rect), Some(heavy));
         assert_eq!(v.pick(Pos2::new(2.0, 2.0), rect), None, "empty corner");
     }
 
     #[test]
     fn bench_mode_adds_objects_and_gpu_frame_has_every_object() {
-        let mut v = Viewer::new(false);
+        let mut v = Viewer::new(sandbox(), false);
         let before = v.objects.len();
         v.start_bench(50);
         assert_eq!(v.objects.len(), before + 50);
         let f = v.gpu_frame(screen());
         let drawn: usize = f.groups.iter().take(3).map(|g| g.1.len()).sum();
-        // floor + one instance per object, capsules use three (a cylinder and two spheres)
-        assert_eq!(drawn, 1 + (v.objects.len() - 1) + 2);
-        assert_eq!(f.groups[3].1.len(), v.objects.len() - 1, "one shadow per object");
+        // one instance per object (the floor is an object), capsules use three (a cylinder and two spheres)
+        assert_eq!(drawn, v.objects.len() + 2);
+        assert_eq!(f.groups[3].1.len(), v.objects.len() - 1, "one shadow per moving object, none for the floor");
+    }
+
+    #[test]
+    fn guided_steps_set_params_and_rebuild() {
+        let lesson = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut v = Viewer::new(lesson, false);
+        assert_eq!(v.step, 0);
+        assert_eq!(v.selected.map(|i| v.objects[i].name.as_str()), Some("ball"), "step 1 highlights the ball");
+        v.go_to_step(1);
+        assert_eq!(v.params["angle"], ParamValue::Number(30.0));
+        let vel = v.scene.world.body(v.scene.handle("ball").unwrap()).linear_velocity;
+        assert!((vel.y.atan2(vel.x).to_degrees() - 30.0).abs() < 1e-9, "the scene was rebuilt at 30 degrees");
+    }
+
+    #[test]
+    fn missing_files_are_reported() {
+        assert!(load_spec(Some("/no/such/spec.ron")).unwrap_err().contains("/no/such/spec.ron"));
     }
 
     #[test]
     fn panel_switches_reach_the_physics() {
-        let mut v = Viewer::new(false);
-        let ball = v.objects.iter().position(|o| o.name == "Bouncy ball").unwrap();
+        let mut v = Viewer::new(sandbox(), false);
+        let ball = v.objects.iter().position(|o| o.name == "bouncy_ball").unwrap();
         let h = v.objects[ball].handle;
-        v.world.body_mut(h).settings.gravity = false;
-        let y0 = v.world.body(h).transform.position.y;
-        for _ in 0..60 { v.world.step(1.0 / 120.0); }
-        assert!((v.world.body(h).transform.position.y - y0).abs() < 1e-9, "the switched-off ball floats");
+        v.scene.world.body_mut(h).settings.gravity = false;
+        let y0 = v.scene.world.body(h).transform.position.y;
+        for _ in 0..60 { v.scene.world.step(1.0 / 120.0); }
+        assert!((v.scene.world.body(h).transform.position.y - y0).abs() < 1e-9, "the switched-off ball floats");
     }
 }

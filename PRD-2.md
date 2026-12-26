@@ -2,7 +2,7 @@
 
 **Version:** 0.6 (Draft) | **Date:** 26 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
 
-> **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1).
+> **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1). Spec `Body` gains `position`, `velocity`, `fixed` (§8.6); implemented in `crates/lumen-core` with the published schema at `schemas/session-spec.v1.json`.
 >
 > **Changes from 0.4:** per-object physics settings with world master switches (§6.3.3, §6.8, §8.6); body `settings`, `charge`, `restitution`, `friction` and world `fields` in the Spec.
 >
@@ -384,9 +384,9 @@ Provenance { doc, locator: Page{n, bbox} | Line{file, line} | Heading{path} | Ce
 |---|---|
 | `version`, `seed`, `title`, `archetype`, `level` | metadata; `version` drives migrations |
 | `source` | `[Provenance]` |
-| `entities` | `Body{id, shape: Sphere\|Box\|Capsule\|Mesh(asset), mass, material, restitution?, friction?, charge?, settings?}` where `settings` holds the per-object switches of §6.8 (all default on), `Particles{id, count, emitter}`, `Field{id, kind: Vector\|Scalar, expr}`, `Surface{id, expr \| dataset}`, `Graph{id, nodes, edges}`, `Molecule{id, smiles \| pdb}`, `Label{id, text, anchor}` |
+| `entities` | `Body{id, shape: Sphere(radius)\|Box(sx, sy, sz)\|Capsule{radius, length}\|Mesh(asset), mass, material?, position?, velocity?, fixed?, restitution?, friction?, charge?, settings?}` where `settings` holds the per-object switches of §6.8 (all default on) and `fixed` bodies never move, `Particles{id, count, emitter}`, `Field{id, kind: Vector\|Scalar, expr}`, `Surface{id, expr \| dataset}`, `Graph{id, nodes, edges}`, `Molecule{id, smiles \| pdb}`, `Label{id, text, anchor}` |
 | `physics` | `{solver: native \| rapier \| backend:<name>, settings?: {gravity, drag, damping, collisions, electromagnetism}, fields?: {electric, magnetic}}`; `solver` is fixed at load (§6.8), `settings` are the world master switches (default on). The physics grade is not a Spec field: the Validator computes it (§6.2.7) |
-| `rules` | `Gravity(g)`, `Drag(coeff)`, `Spring{a, b, k, rest}`, `Coulomb{k}`, `Collision{restitution, friction}`, `Ode{state, rhs: expr}`, `Wave{speed, damping}`, `Diffusion{coeff}` — whitelisted, no code |
+| `rules` | (No `Gravity` rule means no gravity; `Collision` means contacts and the `rapier` solver.) `Gravity(g)`, `Drag(coeff)`, `Spring{a, b, k, rest}`, `Coulomb{k}`, `Collision{restitution, friction}`, `Ode{state, rhs: expr}`, `Wave{speed, damping}`, `Diffusion{coeff}` — whitelisted, no code |
 | `params` | `Slider{name, unit, range, default, step}`, `Toggle{name, default}`, `Choice{name, options}` |
 | `bindings` | `{param or variable → entity.property}` |
 | `interactions` | `DragToThrow(id)`, `Drag(id)`, `Orbit`, `Scrub`, `SlicePlane`, `BrushSelect` |
