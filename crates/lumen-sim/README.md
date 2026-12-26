@@ -2,7 +2,7 @@
 
 Physics engine for Lumen3D (PRD §6.8). Rust, f64 throughout. One dependency: `rapier3d-f64` (with `enhanced-determinism`) for collisions. Each module's header comment gives its method, sources and validity limits.
 
-Run the tests: `cargo test -p lumen-sim` (107 tests, about 12 s in a debug build).
+Run the tests: `cargo test -p lumen-sim` (108 tests, about 12 s in a debug build).
 
 ## Physics settings (per object, plus master switches)
 
@@ -35,7 +35,7 @@ Grades come from `report::info(domain).grade()`: **Verified engineering** needs 
 |---|---|---|---|---|---|
 | Rigid bodies, contact-free | `dynamics` | ✅ analytic + convergence | ✅ closed-form | ✅ `step_with_error` | Verified engineering |
 | Rigid bodies with contacts | `contacts` | behaviour tests only (rest height, bounce, stacking, switches) | ❌ no reference named | ❌ | Simplified preview |
-| Waves | `waves` | ✅ | ✅ closed-form | ❌ | Simplified preview |
+| Waves | `waves` | ✅ | ✅ closed-form | ✅ Richardson (coarse companion) | Verified engineering |
 | Optics | `optics` | ✅ | ✅ closed-form | ✅ exact formulas | Verified engineering |
 | Electromagnetism | `em` | ✅ | ✅ closed-form | ✅ exact formulas (field lines: none) | Verified engineering |
 | Thermodynamics | `gas`, `diffusion` | ✅ | ✅ PV = NkT, Gaussian | ✅ standard error, step doubling | Verified engineering |
@@ -55,7 +55,6 @@ Reference data lives in `tests/fixtures/`: `ngspice/` (netlists + `generate.sh`,
 
 - **Aeronautics validation**: needs NACA wind-tunnel or lifting-surface reference data.
 - **External solvers**: none installed. LAMMPS (Homebrew, pulls GCC and Open MPI), OpenFOAM, SU2, Project Chrono and a PIC code each need installing before their adapters can be written and tested. The safety layer they must go through (`backends`) is done.
-- **Waves** error estimate (leapfrog is a two-level scheme, so step doubling needs care).
 - **Contact validation reference** for rapier scenes.
 - **Kinetics**: no third-body, falloff or equilibrium reverse rates, so GRI-Mech 3.0 itself cannot run yet.
 - **Electronics**: no BJTs, MOSFET body effect or device capacitances.

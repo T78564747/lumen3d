@@ -1,6 +1,10 @@
 //! Waves: the 1D wave equation u_tt = c^2 u_xx on a string with fixed ends, by the leapfrog
 //! finite-difference scheme (second order in space and time), plus two-source interference.
 //!
+//! Error estimate (`enable_error_estimate`): a coarse companion string (every other point, twice the
+//! time step) runs alongside; the scheme is second order in dx and dt together, so
+//! (fine - coarse) / 3 estimates the fine solution's error (Richardson extrapolation).
+//!
 //! Limits: linear waves, uniform speed, fixed (u = 0) ends; stable only for c dt / dx <= 1 (checked).
 
 use crate::{Decimal, Vec3};
@@ -14,6 +18,9 @@ pub struct WaveString {
     length: Decimal,
     dx: Decimal,
     started: bool,
+    /// Coarse companion for the error estimate, and fine steps taken since `pluck`.
+    coarse: Option<Box<WaveString>>,
+    steps: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -24,17 +31,36 @@ impl WaveString {
     pub fn new(length: Decimal, n: usize, speed: Decimal) -> Self {
         assert!(length > 0.0 && n >= 2 && speed > 0.0, "invalid string");
         let dx = length / (n + 1) as Decimal;
-        Self { speed, u: vec![0.0; n], u_prev: vec![0.0; n], length, dx, started: false }
+        Self { speed, u: vec![0.0; n], u_prev: vec![0.0; n], length, dx, started: false, coarse: None, steps: 0 }
+    }
+
+    /// Run a coarse companion so `error_estimate` works. Needs an odd number of points (so every other
+    /// point lines up); call before `pluck`.
+    pub fn enable_error_estimate(&mut self) {
+        let n = self.u.len();
+        assert!(!n.is_multiple_of(2) && n >= 5, "error estimate needs an odd number of points (>= 5), got {n}");
+        self.coarse = Some(Box::new(WaveString::new(self.length, (n - 1) / 2, self.speed)));
+    }
+
+    /// Estimated largest displacement error of the fine solution; available after an even number of steps.
+    pub fn error_estimate(&self) -> Option<Decimal> {
+        let c = self.coarse.as_ref()?;
+        if !self.steps.is_multiple_of(2) { return None; }
+        Some(c.u.iter().enumerate().map(|(j, v)| (self.u[2 * j + 1] - v).abs()).fold(0.0, Decimal::max) / 3.0)
     }
     pub fn x(&self, i: usize) -> Decimal { (i + 1) as Decimal * self.dx }
     pub fn length(&self) -> Decimal { self.length }
     pub fn displacement(&self) -> &[Decimal] { &self.u }
 
     /// Start from displacement f(x) at rest.
-    pub fn pluck(&mut self, f: impl Fn(Decimal) -> Decimal) {
+    pub fn pluck(&mut self, f: impl Fn(Decimal) -> Decimal) { self.pluck_with(&f); }
+
+    fn pluck_with(&mut self, f: &dyn Fn(Decimal) -> Decimal) {
         self.u = (0..self.u.len()).map(|i| f(self.x(i))).collect();
         self.u_prev = self.u.clone();
         self.started = false;
+        self.steps = 0;
+        if let Some(c) = self.coarse.as_mut() { c.pluck_with(f); }
     }
 
     fn laplacian(&self, i: usize) -> Decimal {
@@ -53,6 +79,8 @@ impl WaveString {
         }).collect();
         self.u_prev = std::mem::replace(&mut self.u, next);
         self.started = true;
+        self.steps += 1;
+        if self.steps.is_multiple_of(2) && let Some(c) = self.coarse.as_mut() { c.step(2.0 * dt)?; }
         Ok(())
     }
 }
@@ -92,6 +120,28 @@ mod tests {
     fn leapfrog_converges_at_second_order() {
         let (e1, e2, e3) = (mode_error(49, 0.5), mode_error(99, 0.5), mode_error(199, 0.5));
         for ratio in [e1 / e2, e2 / e3] { assert!((3.6..4.4).contains(&ratio), "ratio {ratio} ({e1:e} {e2:e} {e3:e})"); }
+    }
+
+    /// The Richardson estimate must track the true error and fall 4x when the grid is refined.
+    #[test]
+    fn error_estimate_tracks_the_true_error() {
+        let run = |n: usize| {
+            let (l, c, mode) = (1.0, 2.0, 3.0);
+            let mut s = WaveString::new(l, n, c);
+            s.enable_error_estimate();
+            s.pluck(|x| (mode * PI * x / l).sin());
+            let dt = 0.5 * s.dx / c;
+            let steps = 2 * ((0.4 / dt) / 2.0).round() as usize;
+            for _ in 0..steps { s.step(dt).unwrap(); }
+            let t = steps as Decimal * dt;
+            let truth = (0..n).map(|i| (s.displacement()[i] - (mode * PI * s.x(i) / l).sin() * (mode * PI * c * t / l).cos()).abs()).fold(0.0, Decimal::max);
+            (s.error_estimate().unwrap(), truth)
+        };
+        for n in [99, 199] {
+            let (est, truth) = run(n);
+            assert!(est > 0.5 * truth && est < 2.0 * truth, "n={n}: estimate {est:e} vs true {truth:e}");
+        }
+        assert!(run(99).0 / run(199).0 > 3.5);
     }
 
     #[test]

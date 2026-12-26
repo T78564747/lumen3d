@@ -41,8 +41,8 @@ pub fn info(d: Domain) -> DomainInfo {
             &["no contacts", "first order in time (error ~ g dt t / 2 in free fall)", "error estimates from World::step_with_error"]),
         RigidContacts => i("rapier3d-f64", false, false, false, "none named",
             &["game-style contact model", "drag and fields applied once per step"]),
-        Waves => i("leapfrog finite differences", true, true, false, "closed-form modes and interference",
-            &["linear, 1D string, fixed ends", "c dt / dx <= 1", "no error estimate yet (two-level scheme)"]),
+        Waves => i("leapfrog finite differences", true, true, true, "closed-form modes and interference",
+            &["linear, 1D string, fixed ends", "c dt / dx <= 1", "Richardson error estimate from a coarse companion"]),
         Optics => i("geometric ray optics", true, true, true, "Snell's law, thin-lens equation",
             &["no diffraction or polarisation", "paraxial thin lens", "closed-form: error is floating-point rounding only"]),
         Electromagnetism => i("Coulomb / Biot-Savart superposition", true, true, true, "closed-form fields",
@@ -76,7 +76,7 @@ mod tests {
     fn grade_needs_all_three_and_previews_stay_previews() {
         assert_eq!(info(Domain::Electronics).grade(), Grade::VerifiedEngineering);
         assert_eq!(info(Domain::Kinetics).grade(), Grade::VerifiedEngineering);
-        assert_eq!(info(Domain::Waves).grade(), Grade::SimplifiedPreview, "no error estimate yet");
+        assert_eq!(info(Domain::Waves).grade(), Grade::VerifiedEngineering);
         assert_eq!(info(Domain::Aeronautics).grade(), Grade::SimplifiedPreview, "NACA validation pending");
         for d in [Domain::Fluids, Domain::SoftBodies, Domain::Fracture, Domain::RigidContacts] {
             assert_eq!(info(d).grade(), Grade::SimplifiedPreview);

@@ -1,3 +1,3 @@
 [workspace]
 resolver = "3"
-members = ["crates/lumen-sim"]
+members = ["crates/lumen-app","crates/lumen-sim"]
