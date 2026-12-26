@@ -170,6 +170,8 @@ impl RigidBody {
     pub fn with_shape(transform: Transform, mass: Decimal, shape: Shape) -> Self {
         Self { shape: Some(shape), ..Self::dynamic(transform, mass, shape.inertia(mass)) }
     }
+    /// Move the body to `t` at once (no interpolated sweep from where it was), e.g. when a user drags it.
+    pub fn teleport(&mut self, t: Transform) { self.transform = t; self.prev_transform = t; }
     pub fn kinematic(transform: Transform) -> Self { Self::new(BodyType::Kinematic, transform) }
     pub fn fixed(transform: Transform) -> Self { Self::new(BodyType::Static, transform) }
 

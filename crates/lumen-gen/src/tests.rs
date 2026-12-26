@@ -171,3 +171,18 @@ fn a_bare_table_is_chosen_as_a_data_landscape() {
     let notes = md("# Projectile\n\n$R = \\frac{v^2 \\sin 2\\theta}{g}$\n\n| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n");
     assert!(suggest(&notes).iter().all(|s| s.archetype != "data_landscape" || s.score < 0.35), "notes with equations keep the old weighting");
 }
+
+#[test]
+fn pendulum_notes_build_a_rod_pendulum_with_the_stated_length() {
+    let g = md("# Simple pendulum\n\nA pendulum of length L = 2 m has period $T = 2\\pi \\sqrt{\\frac{L}{g}}$ for small swings.\n");
+    assert_eq!(suggest(&g)[0].archetype, "mechanics");
+    let (spec, _) = generate_auto(&g).unwrap();
+    assert!(spec.rules.iter().any(|r| matches!(r, lumen_core::spec::Rule::Rod { length, .. } if *length == 2.0)), "{:?}", spec.rules);
+    assert_eq!(spec.labels["length"].trust, Trust::Sourced);
+    assert!(spec.steps.iter().any(|s| s.text.contains("2.84 s")), "small-angle period 2π√(2/9.81): {:?}", spec.steps);
+    let mut p = lumen_core::defaults(&spec);
+    p.insert("amplitude".into(), lumen_core::build::ParamValue::Number(30.0));
+    let scene = lumen_core::build(&spec, &p).unwrap();
+    let bob = scene.world.body(scene.handle("bob").unwrap()).transform.position;
+    assert!((bob.x - 2.0 * 30f64.to_radians().sin()).abs() < 1e-9, "amplitude slider sets the starting angle: {bob:?}");
+}

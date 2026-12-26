@@ -269,3 +269,44 @@ fn wave_setups_are_validated_and_bindings_checked() {
     let scene = build(&ok, &defaults(&ok)).unwrap();
     assert!(matches!(scene.waves[0].setup, WaveSetup::TwoSource { wavelength, .. } if (wavelength - 5e-7).abs() < 1e-18), "nm converted to metres");
 }
+
+/// A rod pendulum's period matches 2π√(L/g) with the finite-amplitude correction (1 + θ0²/16).
+#[test]
+fn rod_pendulum_period_matches_theory() {
+    let s = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Pendulum", archetype: "mechanics", level: Intro,
+        entities: [Body(id: "pivot", shape: Sphere(0.05), mass: 1, fixed: true, position: (0, 3, 0)),
+                   Body(id: "bob", shape: Sphere(0.1), mass: 1, position: (0.17364817766693033, 2.0151922469877919, 0))],
+        rules: [Gravity(9.81), Rod(a: "pivot", b: "bob", length: 1.0)])"#).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    let bob = scene.handle("bob").unwrap();
+    let dt = 1.0 / 120.0;
+    let (mut t, mut last_x, mut crossings) = (0.0, scene.world.body(bob).transform.position.x, Vec::new());
+    while crossings.len() < 5 && t < 20.0 {
+        scene.step(dt);
+        t += dt;
+        let x = scene.world.body(bob).transform.position.x;
+        if last_x > 0.0 && x <= 0.0 || last_x < 0.0 && x >= 0.0 { crossings.push(t - dt * x / (x - last_x)); }
+        last_x = x;
+    }
+    let period = (crossings[4] - crossings[0]) / 2.0;
+    let theta0: f64 = 10f64.to_radians();
+    let expected = std::f64::consts::TAU * (1.0f64 / 9.81).sqrt() * (1.0 + theta0 * theta0 / 16.0);
+    assert!((period - expected).abs() / expected < 0.005, "period {period:.4} s vs {expected:.4} s");
+    let len = (scene.world.body(bob).transform.position - lumen_sim::Vec3::new(0.0, 3.0, 0.0)).length();
+    assert!((len - 1.0).abs() < 1e-3, "rod length held: {len}");
+}
+
+#[test]
+fn particles_are_seeded_deterministic_and_stay_above_the_floor() {
+    let spec = r#"Session(version: 1, seed: 7, title: "Spray", archetype: "mechanics", level: Intro,
+        entities: [Particles(id: "spray", count: 500, emitter: Point(0, 0.5, 0))], rules: [Gravity(9.81)])"#;
+    let s = Session::from_ron(spec).unwrap();
+    let run = |s: &Session| { let mut sc = build(s, &defaults(s)).unwrap(); for _ in 0..240 { sc.advance(1.0 / 60.0); } sc };
+    let (a, b) = (run(&s), run(&s));
+    assert_eq!(a.particles[0].positions.len(), 500);
+    assert_eq!(a.state_hash(), b.state_hash(), "same seed, same cloud");
+    assert!(a.particles[0].positions.iter().all(|p| p.y >= 0.0), "bounced off the floor");
+    let other = Session { seed: 8, ..s };
+    assert_ne!(run(&other).state_hash(), a.state_hash(), "a different seed gives a different cloud");
+    assert_eq!(a.grade, Grade::SimplifiedPreview, "floor bounces have no named validation reference");
+}

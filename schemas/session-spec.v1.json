@@ -1302,6 +1302,36 @@
           ]
         },
         {
+          "description": "A rigid massless rod holding two bodies a fixed distance apart (m), e.g. a pendulum.",
+          "type": "object",
+          "properties": {
+            "Rod": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "b": {
+                  "type": "string"
+                },
+                "length": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "a",
+                "b",
+                "length"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Rod"
+          ]
+        },
+        {
           "description": "Coulomb force between charged bodies, with this constant (N m^2 / C^2).",
           "type": "object",
           "properties": {

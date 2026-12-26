@@ -32,7 +32,7 @@ impl Validation {
 pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp), /** A numeric field of a Wave setup. */ Wave { id: String, field: String } }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum BodyProp { Mass, Restitution, Friction, Charge, Position(usize), Velocity(usize), LaunchAngle, LaunchSpeed, Switch(String) }
+pub enum BodyProp { Mass, Restitution, Friction, Charge, Position(usize), Velocity(usize), LaunchAngle, LaunchSpeed, Switch(String), /** Length of the rod ending at this body. */ RodLength, /** Starting angle from straight below the rod's other end. */ RodAngle }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorldProp { Gravity, Electric(usize), Magnetic(usize), Switch(String) }
@@ -76,6 +76,10 @@ pub fn parse_target(path: &str, session: &Session) -> Result<Target, String> {
                 ["velocity", a] => BodyProp::Velocity(axis(a).ok_or("axis must be x, y or z")?),
                 ["launch_angle"] => BodyProp::LaunchAngle,
                 ["launch_speed"] => BodyProp::LaunchSpeed,
+                ["rod_length" | "rod_angle"] if !session.rules.iter().any(|r| matches!(r, Rule::Rod { b, .. } if b == id)) =>
+                    return Err(format!("{path:?}: no Rod rule ends at {id:?} (b: {id:?})")),
+                ["rod_length"] => BodyProp::RodLength,
+                ["rod_angle"] => BodyProp::RodAngle,
                 ["settings", s] if BODY_SWITCHES.contains(s) => BodyProp::Switch(s.to_string()),
                 _ => return Err(format!("unknown body property {path:?}")),
             };
@@ -104,7 +108,7 @@ pub fn target_dimension(t: &Target) -> Option<Dimension> {
         }),
         Target::Body { prop, .. } => match prop {
             BodyProp::Mass => Some(Mass), BodyProp::Restitution | BodyProp::Friction => Some(Dimensionless),
-            BodyProp::Charge => Some(Charge), BodyProp::Position(_) => Some(Length),
+            BodyProp::Charge => Some(Charge), BodyProp::Position(_) | BodyProp::RodLength => Some(Length), BodyProp::RodAngle => Some(Angle),
             BodyProp::Velocity(_) | BodyProp::LaunchSpeed => Some(Speed), BodyProp::LaunchAngle => Some(Angle),
             BodyProp::Switch(_) => None,
         },
@@ -146,6 +150,10 @@ pub fn validate(s: &Session) -> Validation {
             if let Some(r) = b.restitution && !(0.0..=1.0).contains(&r) { err(format!("{p}.restitution"), format!("must be 0..=1, got {r}")); }
             if let Some(f) = b.friction && !(finite(f) && f >= 0.0) { err(format!("{p}.friction"), format!("must be >= 0, got {f}")); }
             if !finite(b.charge) { err(format!("{p}.charge"), "must be finite".into()); }
+        }
+        if let Entity::Particles { emitter, .. } = e {
+            let ok = match emitter { Emitter::Point(c) => c.iter().all(|v| finite(*v)), Emitter::Box { min, max } => min.iter().zip(max).all(|(a, b)| finite(*a) && finite(*b) && a <= b) };
+            if !ok { err(format!("{p}.emitter"), "emitter needs finite coordinates (and min <= max for a box)".into()); }
         }
     }
     // Graph nodes: unique, distinct from entity ids, edges between existing nodes.
@@ -205,6 +213,11 @@ pub fn validate(s: &Session) -> Validation {
                 for id in [a, b] { if !is_body(id) { err(p.clone(), format!("spring end {id:?} is not a body")); } }
                 if a == b { err(p.clone(), "a spring needs two different bodies".into()); }
                 if !(finite(*k) && *k > 0.0 && finite(*rest) && *rest >= 0.0) { err(p, "spring needs k > 0 and rest >= 0".into()); }
+            }
+            Rule::Rod { a, b, length } => {
+                for id in [a, b] { if !is_body(id) { err(p.clone(), format!("rod end {id:?} is not a body")); } }
+                if a == b { err(p.clone(), "a rod needs two different bodies".into()); }
+                if !(finite(*length) && *length > 0.0) { err(p, format!("rod length must be > 0, got {length}")); }
             }
             Rule::Coulomb { k } if !finite(*k) => err(p, "Coulomb constant must be finite".into()),
             Rule::Collision { restitution, friction } => {
@@ -297,6 +310,8 @@ pub fn validate(s: &Session) -> Validation {
     let mut domains = Vec::new();
     if s.entities.iter().any(|e| matches!(e, Entity::Body(_))) { domains.push(if contacts { Domain::RigidContacts } else { Domain::RigidContactFree }); }
     if rule_kinds.contains("Wave") { domains.push(Domain::Waves); }
+    // Particles bounce off the floor: a contact model with no named validation reference.
+    if s.entities.iter().any(|e| matches!(e, Entity::Particles { .. })) { domains.push(Domain::RigidContacts); }
     for e in &s.entities {
         if let Entity::Wave { setup, .. } = e { domains.push(if matches!(setup, WaveSetup::Refraction { .. }) { Domain::Optics } else { Domain::Waves }); }
     }

@@ -46,6 +46,52 @@ impl std::fmt::Display for BuildError {
 #[derive(Clone, Debug)]
 struct Spring { a: BodyHandle, b: BodyHandle, k: f64, rest: f64 }
 
+/// A rigid rod between two bodies, enforced by projection before every fixed step.
+#[derive(Clone, Debug)]
+struct Rod { a: BodyHandle, b: BodyHandle, length: f64 }
+
+/// A particle cloud (PRD §6.3.4 P0): point masses under world gravity that bounce off the floor (y = 0).
+#[derive(Clone, Debug)]
+pub struct ParticleRun {
+    pub id: String,
+    pub positions: Vec<Vec3>,
+    pub velocities: Vec<Vec3>,
+}
+
+impl ParticleRun {
+    const RESTITUTION: f64 = 0.6;
+
+    /// Point emitters spray upward in a 35-degree cone at 2-5 m/s; box emitters fill the box at rest.
+    fn new(id: String, count: u32, emitter: &Emitter, seed: u64) -> Self {
+        let mut rng = lumen_sim::Rng::new(seed ^ id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)));
+        let (mut positions, mut velocities) = (Vec::new(), Vec::new());
+        for _ in 0..count {
+            match emitter {
+                Emitter::Point(c) => {
+                    let (phi, tilt, speed) = (rng.uniform() * std::f64::consts::TAU, rng.uniform() * 35f64.to_radians(), 2.0 + 3.0 * rng.uniform());
+                    positions.push(v3(*c));
+                    velocities.push(Vec3::new(tilt.sin() * phi.cos(), tilt.cos(), tilt.sin() * phi.sin()) * speed);
+                }
+                Emitter::Box { min, max } => {
+                    let mut p = [0.0; 3];
+                    for k in 0..3 { p[k] = min[k] + (max[k] - min[k]) * rng.uniform(); }
+                    positions.push(v3(p));
+                    velocities.push(Vec3::ZERO);
+                }
+            }
+        }
+        Self { id, positions, velocities }
+    }
+
+    fn step(&mut self, dt: f64, gravity: Vec3, floor: bool) {
+        for (p, v) in self.positions.iter_mut().zip(&mut self.velocities) {
+            *v = *v + gravity * dt;
+            *p = *p + *v * dt;
+            if floor && p.y < 0.0 { p.y = -p.y * Self::RESTITUTION; v.y = -v.y * Self::RESTITUTION; }
+        }
+    }
+}
+
 /// A running wave demonstration: its setup (with bound params applied) and, for a string, the solver.
 #[derive(Clone, Debug)]
 pub struct WaveRun {
@@ -90,7 +136,10 @@ pub struct Scene {
     pub grade: Grade,
     /// Wave demonstrations (PRD §6.2.3), in Spec order.
     pub waves: Vec<WaveRun>,
+    /// Particle clouds, in Spec order.
+    pub particles: Vec<ParticleRun>,
     springs: Vec<Spring>,
+    rods: Vec<Rod>,
     coulomb: Option<f64>,
 }
 
@@ -100,8 +149,13 @@ impl Scene {
     /// Advance by one rendered frame (fixed steps inside); returns the interpolation fraction.
     pub fn advance(&mut self, frame_dt: f64) -> f64 {
         for w in &mut self.waves { w.advance(frame_dt.clamp(0.0, 0.1)); }
-        let (springs, coulomb, handles) = (&self.springs, self.coulomb, &self.bodies);
-        self.world.advance(frame_dt, |w| apply_forces(w, springs, coulomb, handles))
+        let (springs, rods, coulomb, handles, particles) = (&self.springs, &self.rods, self.coulomb, &self.bodies, &mut self.particles);
+        self.world.advance(frame_dt, |w| {
+            apply_forces(w, springs, coulomb, handles);
+            enforce_rods(w, rods);
+            let (g, floor) = (if w.settings.gravity { w.gravity } else { Vec3::ZERO }, w.settings.collisions);
+            for p in particles.iter_mut() { p.step(w.fixed_dt, g, floor); }
+        })
     }
 
     /// A stable hash of the simulation state (PRD §6.2.5, `get_state.state_hash`): FNV-1a over the exact
@@ -115,6 +169,7 @@ impl Scene {
             let (t, v, w) = (b.transform, b.linear_velocity, b.angular_velocity);
             for x in [t.position.x, t.position.y, t.position.z, t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w, v.x, v.y, v.z, w.x, w.y, w.z] { eat(x); }
         }
+        for p in &self.particles { for (a, b) in p.positions.iter().zip(&p.velocities) { for x in [a.x, a.y, a.z, b.x, b.y, b.z] { eat(x); } } }
         for w in &self.waves {
             eat(w.time);
             if let Some(s) = &w.string { for &u in s.displacement() { eat(u); } }
@@ -125,8 +180,32 @@ impl Scene {
     /// One fixed step of `dt`.
     pub fn step(&mut self, dt: f64) {
         apply_forces(&mut self.world, &self.springs, self.coulomb, &self.bodies);
+        enforce_rods(&mut self.world, &self.rods);
+        let (g, floor) = (if self.world.settings.gravity { self.world.gravity } else { Vec3::ZERO }, self.world.settings.collisions);
+        for p in &mut self.particles { p.step(dt, g, floor); }
         self.world.step(dt);
         for w in &mut self.waves { w.advance(dt); }
+    }
+}
+
+/// Put each rod's ends back at its length and remove their relative velocity along it, sharing the
+/// correction by inverse mass (a fixed end does not move). Done before each step, so the drift a step
+/// adds (order v² dt² / L) never accumulates.
+fn enforce_rods(w: &mut World, rods: &[Rod]) {
+    for r in rods {
+        let inv = |b: &RigidBody| if b.body_type == lumen_sim::BodyType::Dynamic { 1.0 / b.mass() } else { 0.0 };
+        let (wa, wb) = (inv(w.body(r.a)), inv(w.body(r.b)));
+        if wa + wb == 0.0 { continue; }
+        let (pa, pb) = (w.body(r.a).transform.position, w.body(r.b).transform.position);
+        let d = pb - pa;
+        let len = d.length();
+        if len < 1e-12 { continue; }
+        let n = d * (1.0 / len);
+        let (fa, fb) = (wa / (wa + wb), wb / (wa + wb));
+        let fix = n * (len - r.length);
+        let rel = (w.body(r.b).linear_velocity - w.body(r.a).linear_velocity).dot(n);
+        { let a = w.body_mut(r.a); a.transform.position = a.transform.position + fix * fa; a.linear_velocity = a.linear_velocity + n * (rel * fa); }
+        { let b = w.body_mut(r.b); b.transform.position = b.transform.position - fix * fb; b.linear_velocity = b.linear_velocity - n * (rel * fb); }
     }
 }
 
@@ -184,7 +263,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
     for e in &s.entities {
         match e {
             Entity::Body(b) if matches!(b.shape, ShapeSpec::Mesh(_)) => unsupported.push(format!("mesh body {:?}", b.id)),
-            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } | Entity::Surface { .. } => {} // Graph, Label and Surface are drawn by the viewer; Wave runs below
+            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } | Entity::Surface { .. } | Entity::Particles { .. } => {} // Graph, Label and Surface are drawn by the viewer; Wave runs below
             other => unsupported.push(format!("{} entity {:?}", entity_kind(other), other.id())),
         }
     }
@@ -231,7 +310,11 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
 
     // Bindings, speeds before angles.
     let mut bound: Vec<(&String, Target)> = s.bindings.iter().map(|(name, path)| (name, validate::parse_target(path, s).expect("validated"))).collect();
-    bound.sort_by_key(|(_, t)| matches!(t, Target::Body { prop: BodyProp::LaunchAngle, .. }));
+    bound.sort_by_key(|(_, t)| matches!(t, Target::Body { prop: BodyProp::LaunchAngle | BodyProp::RodAngle, .. }));
+    let mut rods: Vec<Rod> = s.rules.iter().filter_map(|r| match r {
+        Rule::Rod { a, b, length } => Some(Rod { a: find(&bodies, a), b: find(&bodies, b), length: *length }),
+        _ => None,
+    }).collect();
     for (name, target) in bound {
         if matches!(target, Target::Wave { .. }) { continue; } // applied to the wave setups below
         let prm = s.params.iter().find(|p| p.name() == name.as_str()).expect("validated");
@@ -244,7 +327,20 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
             (Param::Toggle { .. }, ParamValue::Switch(on)) => ParamValue::Switch(on),
             _ => return Err(BuildError::BadParam(format!("wrong kind of value for {name}"))),
         };
-        apply(&mut world, &bodies, &target, si);
+        match (&target, si) {
+            (Target::Body { id, prop: prop @ (BodyProp::RodLength | BodyProp::RodAngle) }, ParamValue::Number(x)) => {
+                let h = find(&bodies, id);
+                let rod = rods.iter_mut().find(|r| r.b == h).expect("validated");
+                let pa = world.body(rod.a).transform.position;
+                let rel = world.body(h).transform.position - pa;
+                let mut angle = rel.x.atan2(-rel.y);
+                if *prop == BodyProp::RodLength { rod.length = x } else { angle = x }
+                let b = world.body_mut(h);
+                b.teleport(Transform { position: pa + Vec3::new(angle.sin(), -angle.cos(), 0.0) * rod.length, orientation: b.transform.orientation });
+                b.linear_velocity = Vec3::ZERO;
+            }
+            _ => apply(&mut world, &bodies, &target, si),
+        }
     }
 
     let mut waves: Vec<WaveRun> = Vec::new();
@@ -278,7 +374,11 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
         Rule::Spring { a, b, k, rest } => Some(Spring { a: find(&bodies, a), b: find(&bodies, b), k: *k, rest: *rest }),
         _ => None,
     }).collect();
-    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, waves, springs, coulomb })
+    let particles = s.entities.iter().filter_map(|e| match e {
+        Entity::Particles { id, count, emitter } => Some(ParticleRun::new(id.clone(), *count, emitter, s.seed)),
+        _ => None,
+    }).collect();
+    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, waves, particles, springs, rods, coulomb })
 }
 
 fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter().find(|(i, _)| i == id).expect("validated").1 }

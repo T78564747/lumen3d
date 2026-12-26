@@ -233,6 +233,8 @@ pub enum Rule {
     Drag { coeff: f64 },
     /// Spring between two bodies: stiffness k (N/m), rest length (m).
     Spring { a: String, b: String, k: f64, rest: f64 },
+    /// A rigid massless rod holding two bodies a fixed distance apart (m), e.g. a pendulum.
+    Rod { a: String, b: String, length: f64 },
     /// Coulomb force between charged bodies, with this constant (N m^2 / C^2).
     Coulomb { k: f64 },
     /// Bodies collide (contacts; selects the rapier solver), with these default coefficients.
@@ -246,7 +248,7 @@ impl Rule {
     /// The rule's kind name, as used in `labels`.
     pub fn kind(&self) -> &'static str {
         match self {
-            Rule::Gravity(_) => "Gravity", Rule::Drag { .. } => "Drag", Rule::Spring { .. } => "Spring",
+            Rule::Gravity(_) => "Gravity", Rule::Drag { .. } => "Drag", Rule::Spring { .. } => "Spring", Rule::Rod { .. } => "Rod",
             Rule::Coulomb { .. } => "Coulomb", Rule::Collision { .. } => "Collision", Rule::Ode { .. } => "Ode",
             Rule::Wave { .. } => "Wave", Rule::Diffusion { .. } => "Diffusion",
         }

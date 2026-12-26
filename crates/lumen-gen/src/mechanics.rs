@@ -65,10 +65,38 @@ pub fn mechanics(g: &ConceptGraph) -> Session {
         source.extend(n.provenance.first().cloned());
     }
 
-    let spring = find(g, &["k"], Some(Dimension::Stiffness)).is_some() || text.contains("spring");
-    let projectile = !spring && (has("theta") || has("alpha") || ["projectile", "trajectory", "launch"].iter().any(|k| text.contains(k)));
+    let pendulum = text.contains("pendulum") || has("T") && has("L") && has("g");
+    let spring = !pendulum && (find(g, &["k"], Some(Dimension::Stiffness)).is_some() || text.contains("spring"));
+    let projectile = !pendulum && !spring && (has("theta") || has("alpha") || ["projectile", "trajectory", "launch"].iter().any(|k| text.contains(k)));
     let (entities, params, bindings, interactions, archetype_steps);
-    if projectile {
+    if pendulum {
+        let len = value(g, &["L", "l"], Some(Dimension::Length), 1.0);
+        let amp = value(g, &["theta_0", "theta", "alpha"], Some(Dimension::Angle), 15f64.to_radians());
+        let (l, a) = (len.v.clamp(0.1, 20.0), amp.v.to_degrees().clamp(1.0, 80.0));
+        let mut pivot = body("pivot", ShapeSpec::Box([0.4, 0.1, 0.4]), 0.0, [0.0, l + 1.0, 0.0]);
+        pivot.fixed = true;
+        pivot.material = Some("steel".into());
+        let mut bob = body("bob", ShapeSpec::Sphere((l * 0.08).clamp(0.08, 0.4)), 1.0, [l * a.to_radians().sin(), l + 1.0 - l * a.to_radians().cos(), 0.0]);
+        bob.material = Some("yellow".into());
+        entities = vec![Entity::Body(pivot), Entity::Body(bob)];
+        rules.push(Rule::Rod { a: "pivot".into(), b: "bob".into(), length: l });
+        params = vec![
+            Param::Slider { name: "length".into(), unit: "m".into(), range: (0.1, (l * 3.0).max(3.0).round()), default: l, step: 0.05 },
+            Param::Slider { name: "amplitude".into(), unit: "deg".into(), range: (1.0, 80.0), default: a.round(), step: 1.0 },
+            gravity_slider(),
+        ];
+        bindings = BTreeMap::from([("length".to_string(), "bob.rod_length".to_string()), ("amplitude".to_string(), "bob.rod_angle".to_string()), ("gravity".to_string(), "world.gravity".to_string())]);
+        labels.insert("length".into(), label(&len));
+        labels.insert("amplitude".into(), label(&amp));
+        labels.insert("bob".into(), Label { trust: Trust::Template, provenance: Vec::new() });
+        interactions = vec![Interaction::Drag("bob".into()), Interaction::Orbit];
+        let small = std::f64::consts::TAU * (l / gravity.v).sqrt();
+        archetype_steps = vec![
+            Step { text: format!("A {l:.2} m pendulum swings with period 2π√(L/g) ≈ {small:.2} s for small swings; at {a:.0}° it is about {:.2} s.", small * (1.0 + a.to_radians().powi(2) / 16.0)),
+                highlight: Some("bob".into()), set_params: BTreeMap::new(), camera: Some(CameraSpec { target: [0.0, l * 0.6 + 0.5, 0.0], yaw_deg: 0.0, pitch_deg: 5.0, distance: (l * 3.5).clamp(5.0, 50.0) }), wait_for: None },
+            Step { text: "Make the pendulum longer: does it swing faster or slower? Does the mass of the bob matter?".into(), highlight: Some("bob".into()), set_params: BTreeMap::new(), camera: None, wait_for: None },
+        ];
+    } else if projectile {
         let speed = value(g, &["v_0", "v0", "u", "v"], Some(Dimension::Speed), 12.0);
         let angle = value(g, &["theta", "alpha", "angle"], Some(Dimension::Angle), 45f64.to_radians());
         let angle_deg = angle.v.to_degrees().clamp(1.0, 89.0);
