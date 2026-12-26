@@ -6,7 +6,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
-use lumen_core::spec::{Label, Locator, Param, Session, SolverChoice, Trust};
+use lumen_core::spec::{Label, Locator, Param, Session, SolverChoice, Trust, WaveSetup};
 
 mod map;
 use lumen_sim::report::Grade;
@@ -208,6 +208,17 @@ impl Viewer {
                 painter.text(at + egui::vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, &n.label, egui::FontId::proportional(if chosen { 15.0 } else { 12.0 }), color);
             }
         }
+        for w in &self.scene.waves {
+            if let WaveSetup::Refraction { n1, n2, angle_deg } = w.setup {
+                let (inc, out) = refraction_rays(n1, n2, angle_deg);
+                let font = egui::FontId::proportional(14.0);
+                if let Some((at, _)) = self.camera.project(-inc * 2.0, rect) { painter.text(at, egui::Align2::RIGHT_CENTER, format!("θ1 = {angle_deg:.0}°  (n = {n1:.2})"), font.clone(), Color32::WHITE); }
+                if let Some((at, _)) = self.camera.project(out.0 * 2.0, rect) {
+                    let t = if out.1 { "total internal reflection".to_string() } else { format!("θ2 = {:.1}°  (n = {n2:.2})", (-out.0.y).acos().to_degrees()) };
+                    painter.text(at, egui::Align2::LEFT_CENTER, t, font, Color32::WHITE);
+                }
+            }
+        }
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
             painter.arrow(start - drag, drag, Stroke::new(2.0, Color32::YELLOW));
         }
@@ -314,6 +325,7 @@ impl Viewer {
             shape: Shape::Sphere { radius: node_radius(&n.kind) }, transform: at(n.pos.x, n.pos.y, n.pos.z),
             color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
         }));
+        for w in &self.scene.waves { out.extend(wave_drawables(w)); }
         out.extend(self.objects.iter().enumerate().map(|(i, o)| {
             let b = self.scene.world.body(o.handle);
             Drawable {
@@ -376,7 +388,18 @@ impl Viewer {
                 }
             }
         }
-        if self.objects.is_empty() { return; } // nothing to simulate (e.g. a Concept Map)
+        if !self.scene.waves.is_empty() {
+            ui.separator();
+            ui.heading("Waves");
+            ui.horizontal(|ui| {
+                if ui.button(if self.paused { "Run" } else { "Pause" }).clicked() { self.paused = !self.paused; }
+                if ui.button("Reset").clicked() { self.reset(); }
+            });
+            for w in &self.scene.waves { ui.label(wave_readout(&w.setup)); }
+            let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
+            ui.label(format!("Physics grade: {grade}"));
+        }
+        if self.objects.is_empty() { return; } // nothing more to show (a Concept Map or a wave demo)
         ui.separator();
         ui.heading("Simulation");
         ui.horizontal(|ui| {
@@ -450,6 +473,86 @@ impl Viewer {
         ui.label(egui::RichText::new("Why?").strong());
         for line in why_lines(self.spec.labels.get(&name)) { ui.label(line); }
     }
+}
+
+/// The numbers a learner should see for a wave setup.
+fn wave_readout(setup: &WaveSetup) -> String {
+    match *setup {
+        WaveSetup::String { length, mode, speed } => format!("Mode {mode:.0}: wavelength 2L/n = {:.3} m, frequency n·c/(2L) = {:.3} Hz, {:.0} node(s) between the ends",
+            2.0 * length / mode, mode * speed / (2.0 * length), mode - 1.0),
+        WaveSetup::TwoSource { wavelength, separation, screen } => format!("Fringe spacing λL/d = {:.3} mm (λ = {:.0} nm, d = {:.3} mm, L = {screen:.2} m)",
+            wavelength * screen / separation * 1e3, wavelength * 1e9, separation * 1e3),
+        WaveSetup::Refraction { n1, n2, angle_deg } => {
+            let s = n1 / n2 * angle_deg.to_radians().sin();
+            if s > 1.0 { format!("θ1 = {angle_deg:.0}° is past the critical angle {:.1}°: total internal reflection", (n2 / n1).asin().to_degrees()) }
+            else { format!("Snell: {n1:.2} sin {angle_deg:.0}° = {n2:.2} sin θ2, so θ2 = {:.1}°", s.asin().to_degrees()) }
+        }
+    }
+}
+
+/// Unit direction of the incident ray (travelling down onto the y = 0 interface) and of the outgoing ray
+/// (refracted, or reflected when the flag is true), from lumen-sim's optics.
+fn refraction_rays(n1: f64, n2: f64, angle_deg: f64) -> (Vec3, (Vec3, bool)) {
+    let a = angle_deg.to_radians();
+    let inc = Vec3::new(a.sin(), -a.cos(), 0.0);
+    let normal = Vec3::new(0.0, 1.0, 0.0);
+    let out = match lumen_sim::optics::refract(inc, normal, n1, n2) { Some(t) => (t, false), None => (lumen_sim::optics::reflect(inc, normal), true) };
+    (inc, out)
+}
+
+fn segment(a: Vec3, b: Vec3, radius: f64, color: Color32) -> Drawable {
+    let d = b - a;
+    Drawable { shape: Shape::Capsule { half_height: d.length() / 2.0, radius }, transform: Transform { position: (a + b) * 0.5, orientation: rotation_from_y(d) }, color, fixed: true, selected: false }
+}
+
+fn ball(p: Vec3, radius: f64, color: Color32) -> Drawable {
+    Drawable { shape: Shape::Sphere { radius }, transform: at(p.x, p.y, p.z), color, fixed: true, selected: false }
+}
+
+fn slab(centre: Vec3, half: Vec3, color: Color32) -> Drawable {
+    Drawable { shape: Shape::Cuboid { half_extents: half }, transform: at(centre.x, centre.y, centre.z), color, fixed: true, selected: false }
+}
+
+/// Wave demonstrations as drawables.
+fn wave_drawables(w: &lumen_core::build::WaveRun) -> Vec<Drawable> {
+    let mut out = Vec::new();
+    match w.setup {
+        WaveSetup::String { length, .. } => {
+            let s = w.string.as_ref().expect("string setups carry a solver");
+            let scale = if length > 12.0 { 12.0 / length } else { 1.0 }; // keep long strings on screen
+            let half = length * scale / 2.0;
+            let mut pts = vec![Vec3::new(-half, 1.5, 0.0)];
+            pts.extend(s.displacement().iter().enumerate().map(|(i, u)| Vec3::new(s.x(i) * scale - half, 1.5 + u * 0.8, 0.0)));
+            pts.push(Vec3::new(half, 1.5, 0.0));
+            for pair in pts.windows(2) { out.push(segment(pair[0], pair[1], 0.02, Color32::from_rgb(240, 200, 90))); }
+            for p in [pts[0], pts[pts.len() - 1]] { out.push(slab(p - Vec3::new(0.0, 0.75, 0.0), Vec3::new(0.08, 0.75, 0.08), Color32::from_rgb(170, 175, 185))); }
+        }
+        WaveSetup::TwoSource { wavelength, separation, screen } => {
+            let spacing = wavelength * screen / separation;
+            for z in [-0.6, 0.6] { out.push(ball(Vec3::new(-4.0, 1.25, z), 0.2, Color32::from_rgb(240, 160, 60))); }
+            // Screen strip k shows the physical screen position y = (k / n - 0.5) * 6 fringe spacings.
+            let n = 160;
+            let at_screen = |y: f64| lumen_sim::waves::two_source_intensity(lumen_sim::Vec3::new(screen, y, 0.0),
+                lumen_sim::Vec3::new(0.0, separation / 2.0, 0.0), lumen_sim::Vec3::new(0.0, -separation / 2.0, 0.0), wavelength);
+            let peak = at_screen(0.0);
+            for k in 0..n {
+                let y = (k as f64 / (n - 1) as f64 - 0.5) * 6.0 * spacing;
+                let b = (at_screen(y) / peak).clamp(0.0, 1.0);
+                let c = Color32::from_rgb((40.0 + 215.0 * b) as u8, (40.0 + 200.0 * b) as u8, (50.0 + 90.0 * b) as u8);
+                let z = (k as f64 / (n - 1) as f64 - 0.5) * 8.0;
+                out.push(slab(Vec3::new(4.0, 1.25, z), Vec3::new(0.05, 1.25, 8.0 / n as f64 / 2.0), c));
+            }
+        }
+        WaveSetup::Refraction { n1, n2, angle_deg } => {
+            let (inc, (outd, _)) = refraction_rays(n1, n2, angle_deg);
+            let shade = (60.0 + 60.0 * (n2 - 1.0).clamp(0.0, 1.5)) as u8;
+            out.push(slab(Vec3::new(0.0, -1.5, 0.0), Vec3::new(4.0, 1.5, 1.5), Color32::from_rgb(50, shade, shade + 40)));
+            out.push(segment(Vec3::new(0.0, -3.0, 0.0), Vec3::new(0.0, 3.0, 0.0), 0.01, Color32::from_gray(150)));
+            out.push(segment(-inc * 4.0, Vec3::ZERO, 0.04, Color32::from_rgb(255, 230, 90)));
+            out.push(segment(Vec3::ZERO, outd * 4.0, 0.04, Color32::from_rgb(255, 150, 60)));
+        }
+    }
+    out
 }
 
 fn node_radius(kind: &str) -> f64 { if kind == "Concept" { 0.45 } else { 0.3 } }
@@ -842,6 +945,39 @@ mod keyboard_tests {
         key(&mut h, Key::ArrowLeft);
         key(&mut h, Key::Minus);
         assert!(h.state().camera.yaw > yaw && h.state().camera.distance > dist);
+    }
+}
+
+#[cfg(test)]
+mod wave_view_tests {
+    use super::*;
+
+    fn spec(setup: &str) -> Session {
+        Session::from_ron(&format!(r#"Session(version: 1, seed: 0, title: "W", archetype: "waves", level: Intro, entities: [Wave(id: "w", setup: {setup})])"#)).unwrap()
+    }
+
+    #[test]
+    fn readouts_match_the_physics() {
+        assert!(wave_readout(&WaveSetup::String { length: 2.0, mode: 3.0, speed: 4.0 }).contains("wavelength 2L/n = 1.333 m, frequency n·c/(2L) = 3.000 Hz, 2 node(s)"));
+        assert!(wave_readout(&WaveSetup::TwoSource { wavelength: 6e-7, separation: 2e-4, screen: 1.0 }).contains("3.000 mm"));
+        assert!(wave_readout(&WaveSetup::Refraction { n1: 1.0, n2: 1.5, angle_deg: 30.0 }).contains("θ2 = 19.5°"));
+        assert!(wave_readout(&WaveSetup::Refraction { n1: 1.5, n2: 1.0, angle_deg: 60.0 }).contains("total internal reflection"));
+        let (inc, (out, reflected)) = refraction_rays(1.0, 1.5, 30.0);
+        assert!(!reflected && (inc.x - 1.5 * out.x).abs() < 1e-12, "n1 sin θ1 = n2 sin θ2");
+    }
+
+    #[test]
+    fn each_wave_setup_draws_and_the_string_moves() {
+        for (setup, at_least) in [("String(length: 2.0, mode: 2, speed: 4.0)", 200), ("TwoSource(wavelength: 5e-7, separation: 1e-4, screen: 1.0)", 160), ("Refraction(n1: 1.0, n2: 1.5, angle_deg: 40)", 4)] {
+            let mut v = Viewer::new(spec(setup), false);
+            let first = v.drawables();
+            assert!(first.len() >= at_least, "{setup}: {} drawables", first.len());
+            if setup.starts_with("String") {
+                v.scene.advance(0.1);
+                let moved = v.drawables().iter().zip(&first).any(|(a, b)| (a.transform.position - b.transform.position).length() > 1e-6);
+                assert!(moved, "the string animates");
+            }
+        }
     }
 }
 

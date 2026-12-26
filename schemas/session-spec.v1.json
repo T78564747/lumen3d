@@ -523,6 +523,31 @@
           "required": [
             "Label"
           ]
+        },
+        {
+          "description": "A waves & optics demonstration (PRD §6.2.3), run on lumen-sim's verified wave and optics solvers.",
+          "type": "object",
+          "properties": {
+            "Wave": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "setup": {
+                  "$ref": "#/$defs/WaveSetup"
+                }
+              },
+              "required": [
+                "id",
+                "setup"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Wave"
+          ]
         }
       ]
     },
@@ -1590,6 +1615,107 @@
         "Template",
         "Assumed",
         "AiGenerated"
+      ]
+    },
+    "WaveSetup": {
+      "description": "Bind params to the fields by name, e.g. `\"string.mode\"` or `\"slits.wavelength\"`.",
+      "oneOf": [
+        {
+          "description": "Standing wave on a string with fixed ends: length (m), mode number (1, 2, ...), wave speed (m/s).",
+          "type": "object",
+          "properties": {
+            "String": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "mode": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "speed": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "length",
+                "mode",
+                "speed"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "String"
+          ]
+        },
+        {
+          "description": "Two equal in-phase sources: wavelength (m), separation (m), distance to the screen (m).",
+          "type": "object",
+          "properties": {
+            "TwoSource": {
+              "type": "object",
+              "properties": {
+                "screen": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "separation": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "wavelength": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "wavelength",
+                "separation",
+                "screen"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "TwoSource"
+          ]
+        },
+        {
+          "description": "A ray going from refractive index n1 into n2 at this angle of incidence (degrees).",
+          "type": "object",
+          "properties": {
+            "Refraction": {
+              "type": "object",
+              "properties": {
+                "angle_deg": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "n1": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "n2": {
+                  "type": "number",
+                  "format": "double"
+                }
+              },
+              "required": [
+                "n1",
+                "n2",
+                "angle_deg"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "Refraction"
+          ]
+        }
       ]
     },
     "WorldSwitches": {

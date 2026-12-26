@@ -4,10 +4,11 @@
 //! against the graph: equations 0.5, units 0.25, data shape 0.15, keywords 0.10 (PRD starting values,
 //! to be tuned on the eval corpus). Score >= 0.6 picks the archetype, 0.35-0.6 offers the top three,
 //! below that the Concept Map fallback. The Spec Builder then fills that archetype's template.
-//! Implemented builders: mechanics and the Concept Map. Waves and data landscapes are selected but not built yet.
+//! Implemented builders: mechanics, waves & optics, and the Concept Map. Data landscapes are selected but not built yet.
 
 mod concept_map;
 mod mechanics;
+mod waves;
 
 use lumen_core::expr::Expr;
 use lumen_core::graph::{ConceptGraph, DType, NodeKind};
@@ -18,6 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub use concept_map::concept_map;
 pub use mechanics::mechanics;
+pub use waves::waves;
 
 /// PRD §6.2.2 weights and thresholds (starting values).
 pub const WEIGHTS: (f64, f64, f64, f64) = (0.5, 0.25, 0.15, 0.10);
@@ -155,6 +157,7 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
     let spec = match archetype {
         "mechanics" => mechanics(g),
         "concept_map" => concept_map(g),
+        "waves" => waves(g),
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
     let v = lumen_core::validate(&spec);

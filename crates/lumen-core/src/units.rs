@@ -3,7 +3,7 @@
 
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dimension {
-    Dimensionless, Angle, Length, Mass, Time, Speed, Acceleration, Charge, Stiffness, MagneticField, ElectricField,
+    Dimensionless, Angle, Length, Mass, Time, Speed, Acceleration, Charge, Stiffness, MagneticField, ElectricField, Frequency,
 }
 
 /// (dimension, factor to SI) for a unit string, or None if unknown.
@@ -15,6 +15,7 @@ pub fn parse(unit: &str) -> Option<(Dimension, f64)> {
         "rad" => (Angle, 1.0),
         "deg" | "°" => (Angle, std::f64::consts::PI / 180.0),
         "m" => (Length, 1.0), "cm" => (Length, 0.01), "mm" => (Length, 0.001), "km" => (Length, 1000.0),
+        "um" | "µm" => (Length, 1e-6), "nm" => (Length, 1e-9),
         "kg" => (Mass, 1.0), "g" => (Mass, 0.001),
         "s" => (Time, 1.0), "ms" => (Time, 0.001),
         "m/s" => (Speed, 1.0), "km/h" => (Speed, 1.0 / 3.6),
@@ -23,6 +24,7 @@ pub fn parse(unit: &str) -> Option<(Dimension, f64)> {
         "N/m" => (Stiffness, 1.0),
         "T" => (MagneticField, 1.0), "mT" => (MagneticField, 1e-3),
         "V/m" => (ElectricField, 1.0),
+        "Hz" => (Frequency, 1.0), "kHz" => (Frequency, 1e3),
         _ => return None,
     })
 }

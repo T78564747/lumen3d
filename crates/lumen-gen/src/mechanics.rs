@@ -9,7 +9,7 @@ use lumen_core::units::Dimension;
 use std::collections::BTreeMap;
 
 /// A value from the document (SI) with where it came from, or a default.
-struct Value { v: f64, from: Option<Provenance> }
+pub(crate) struct Value { pub v: f64, pub from: Option<Provenance> }
 
 fn find<'a>(g: &'a ConceptGraph, symbols: &[&str], dim: Option<Dimension>) -> Option<&'a Node> {
     let vars: Vec<&Node> = g.of_kind(NodeKind::Variable).filter(|n| n.variable.as_ref().is_some_and(|v| v.value.is_some())).collect();
@@ -17,14 +17,14 @@ fn find<'a>(g: &'a ConceptGraph, symbols: &[&str], dim: Option<Dimension>) -> Op
         .or_else(|| dim.and_then(|d| vars.iter().find(|n| n.variable.as_ref().and_then(|v| v.unit) == Some(d)))).copied()
 }
 
-fn value(g: &ConceptGraph, symbols: &[&str], dim: Option<Dimension>, default: f64) -> Value {
+pub(crate) fn value(g: &ConceptGraph, symbols: &[&str], dim: Option<Dimension>, default: f64) -> Value {
     match find(g, symbols, dim) {
         Some(n) => Value { v: n.variable.as_ref().and_then(|v| v.value).expect("filtered"), from: n.provenance.first().cloned() },
         None => Value { v: default, from: None },
     }
 }
 
-fn label(v: &Value) -> Label {
+pub(crate) fn label(v: &Value) -> Label {
     match &v.from {
         Some(p) => Label { trust: Trust::Sourced, provenance: vec![p.clone()] },
         None => Label { trust: Trust::Template, provenance: Vec::new() },

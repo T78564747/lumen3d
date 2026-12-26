@@ -100,7 +100,8 @@
         "Charge",
         "Stiffness",
         "MagneticField",
-        "ElectricField"
+        "ElectricField",
+        "Frequency"
       ]
     },
     "Edge": {

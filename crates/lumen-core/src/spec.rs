@@ -118,6 +118,19 @@ pub enum Entity {
     Graph { id: String, nodes: Vec<GraphNode>, edges: Vec<GraphEdge> },
     Molecule { id: String, source: MoleculeSource },
     Label { id: String, text: String, anchor: String },
+    /// A waves & optics demonstration (PRD §6.2.3), run on lumen-sim's verified wave and optics solvers.
+    Wave { id: String, setup: WaveSetup },
+}
+
+/// Bind params to the fields by name, e.g. `"string.mode"` or `"slits.wavelength"`.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+pub enum WaveSetup {
+    /// Standing wave on a string with fixed ends: length (m), mode number (1, 2, ...), wave speed (m/s).
+    String { length: f64, mode: f64, speed: f64 },
+    /// Two equal in-phase sources: wavelength (m), separation (m), distance to the screen (m).
+    TwoSource { wavelength: f64, separation: f64, screen: f64 },
+    /// A ray going from refractive index n1 into n2 at this angle of incidence (degrees).
+    Refraction { n1: f64, n2: f64, angle_deg: f64 },
 }
 
 impl Entity {
@@ -125,7 +138,7 @@ impl Entity {
         match self {
             Entity::Body(b) => &b.id,
             Entity::Particles { id, .. } | Entity::Field { id, .. } | Entity::Surface { id, .. }
-            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } => id,
+            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } | Entity::Wave { id, .. } => id,
         }
     }
 }

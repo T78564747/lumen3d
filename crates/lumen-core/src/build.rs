@@ -46,6 +46,41 @@ impl std::fmt::Display for BuildError {
 #[derive(Clone, Debug)]
 struct Spring { a: BodyHandle, b: BodyHandle, k: f64, rest: f64 }
 
+/// A running wave demonstration: its setup (with bound params applied) and, for a string, the solver.
+#[derive(Clone, Debug)]
+pub struct WaveRun {
+    pub id: String,
+    pub setup: WaveSetup,
+    /// The leapfrog solver for `WaveSetup::String` (199 interior points).
+    pub string: Option<lumen_sim::waves::WaveString>,
+    pub time: f64,
+}
+
+impl WaveRun {
+    fn new(id: String, setup: WaveSetup) -> Self {
+        let string = match &setup {
+            WaveSetup::String { length, mode, speed } => {
+                let mut w = lumen_sim::waves::WaveString::new(*length, 199, *speed);
+                let (l, m) = (*length, *mode);
+                w.pluck(|x| (m * std::f64::consts::PI * x / l).sin());
+                Some(w)
+            }
+            _ => None,
+        };
+        Self { id, setup, string, time: 0.0 }
+    }
+
+    /// Advance by dt, sub-stepping the string to stay within its stability limit (c dt / dx <= 0.9).
+    pub fn advance(&mut self, dt: f64) {
+        self.time += dt;
+        if let (Some(w), WaveSetup::String { length, speed, .. }) = (self.string.as_mut(), &self.setup) {
+            let dx = length / 200.0;
+            let n = (dt * speed / (0.9 * dx)).ceil().max(1.0) as usize;
+            for _ in 0..n { w.step(dt / n as f64).expect("sub-steps keep the Courant number below 1"); }
+        }
+    }
+}
+
 /// A running scene built from a Spec.
 pub struct Scene {
     pub world: World,
@@ -53,6 +88,8 @@ pub struct Scene {
     pub bodies: Vec<(String, BodyHandle)>,
     pub solver: SolverChoice,
     pub grade: Grade,
+    /// Wave demonstrations (PRD §6.2.3), in Spec order.
+    pub waves: Vec<WaveRun>,
     springs: Vec<Spring>,
     coulomb: Option<f64>,
 }
@@ -62,6 +99,7 @@ impl Scene {
 
     /// Advance by one rendered frame (fixed steps inside); returns the interpolation fraction.
     pub fn advance(&mut self, frame_dt: f64) -> f64 {
+        for w in &mut self.waves { w.advance(frame_dt.clamp(0.0, 0.1)); }
         let (springs, coulomb, handles) = (&self.springs, self.coulomb, &self.bodies);
         self.world.advance(frame_dt, |w| apply_forces(w, springs, coulomb, handles))
     }
@@ -77,6 +115,10 @@ impl Scene {
             let (t, v, w) = (b.transform, b.linear_velocity, b.angular_velocity);
             for x in [t.position.x, t.position.y, t.position.z, t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w, v.x, v.y, v.z, w.x, w.y, w.z] { eat(x); }
         }
+        for w in &self.waves {
+            eat(w.time);
+            if let Some(s) = &w.string { for &u in s.displacement() { eat(u); } }
+        }
         h
     }
 
@@ -84,6 +126,7 @@ impl Scene {
     pub fn step(&mut self, dt: f64) {
         apply_forces(&mut self.world, &self.springs, self.coulomb, &self.bodies);
         self.world.step(dt);
+        for w in &mut self.waves { w.advance(dt); }
     }
 }
 
@@ -141,7 +184,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
     for e in &s.entities {
         match e {
             Entity::Body(b) if matches!(b.shape, ShapeSpec::Mesh(_)) => unsupported.push(format!("mesh body {:?}", b.id)),
-            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } => {} // drawn by the viewer, not simulated
+            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } => {} // Graph and Label are drawn by the viewer; Wave runs below
             other => unsupported.push(format!("{} entity {:?}", entity_kind(other), other.id())),
         }
     }
@@ -190,6 +233,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
     let mut bound: Vec<(&String, Target)> = s.bindings.iter().map(|(name, path)| (name, validate::parse_target(path, s).expect("validated"))).collect();
     bound.sort_by_key(|(_, t)| matches!(t, Target::Body { prop: BodyProp::LaunchAngle, .. }));
     for (name, target) in bound {
+        if matches!(target, Target::Wave { .. }) { continue; } // applied to the wave setups below
         let prm = s.params.iter().find(|p| p.name() == name.as_str()).expect("validated");
         let value = params.get(name.as_str()).copied().unwrap_or_else(|| defaults(s)[name.as_str()]);
         let si = match (prm, value) {
@@ -203,11 +247,38 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
         apply(&mut world, &bodies, &target, si);
     }
 
+    let mut waves: Vec<WaveRun> = Vec::new();
+    for e in &s.entities {
+        let Entity::Wave { id, setup } = e else { continue };
+        let mut setup = setup.clone();
+        for (name, path) in &s.bindings {
+            let Ok(Target::Wave { id: tid, field }) = validate::parse_target(path, s) else { continue };
+            if &tid != id { continue; }
+            let prm = s.params.iter().find(|p| p.name() == name.as_str()).expect("validated");
+            let Param::Slider { unit, range: (lo, hi), .. } = prm else { return Err(BuildError::BadParam(format!("{name} must be a slider"))) };
+            let Some(ParamValue::Number(x)) = params.get(name.as_str()).copied().or_else(|| defaults(s).get(name.as_str()).copied()) else { continue };
+            if !(lo..=hi).contains(&&x) { return Err(BuildError::BadParam(format!("{name} = {x} is outside ({lo}, {hi})"))); }
+            let v = x * units::parse(unit).expect("validated").1;
+            match (&mut setup, field.as_str()) {
+                (WaveSetup::String { length, .. }, "length") => *length = v,
+                (WaveSetup::String { mode, .. }, "mode") => *mode = v.round().max(1.0),
+                (WaveSetup::String { speed, .. }, "speed") => *speed = v,
+                (WaveSetup::TwoSource { wavelength, .. }, "wavelength") => *wavelength = v,
+                (WaveSetup::TwoSource { separation, .. }, "separation") => *separation = v,
+                (WaveSetup::TwoSource { screen, .. }, "screen") => *screen = v,
+                (WaveSetup::Refraction { n1, .. }, "n1") => *n1 = v,
+                (WaveSetup::Refraction { n2, .. }, "n2") => *n2 = v,
+                (WaveSetup::Refraction { angle_deg, .. }, "angle") => *angle_deg = v.to_degrees(),
+                _ => unreachable!("validated"),
+            }
+        }
+        waves.push(WaveRun::new(id.clone(), setup));
+    }
     let springs = s.rules.iter().filter_map(|r| match r {
         Rule::Spring { a, b, k, rest } => Some(Spring { a: find(&bodies, a), b: find(&bodies, b), k: *k, rest: *rest }),
         _ => None,
     }).collect();
-    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, springs, coulomb })
+    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, waves, springs, coulomb })
 }
 
 fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter().find(|(i, _)| i == id).expect("validated").1 }
@@ -215,7 +286,7 @@ fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter()
 fn entity_kind(e: &Entity) -> &'static str {
     match e {
         Entity::Body(_) => "Body", Entity::Particles { .. } => "Particles", Entity::Field { .. } => "Field", Entity::Surface { .. } => "Surface",
-        Entity::Graph { .. } => "Graph", Entity::Molecule { .. } => "Molecule", Entity::Label { .. } => "Label",
+        Entity::Graph { .. } => "Graph", Entity::Molecule { .. } => "Molecule", Entity::Label { .. } => "Label", Entity::Wave { .. } => "Wave",
     }
 }
 

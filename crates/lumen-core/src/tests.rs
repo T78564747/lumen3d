@@ -226,3 +226,46 @@ fn same_spec_and_inputs_give_identical_state_hashes() {
     let run = || { let mut sc = build(&native, &defaults(&native)).unwrap(); for _ in 0..500 { sc.step(1e-3); } sc.state_hash() };
     assert_eq!(run(), run(), "native solver");
 }
+
+const STRING_SPEC: &str = r#"Session(version: 1, seed: 0, title: "Standing waves", archetype: "waves", level: Intro,
+    entities: [Wave(id: "string", setup: String(length: 2.0, mode: 3, speed: 4.0))],
+    params: [Slider(name: "mode", unit: "", range: (1, 8), default: 3, step: 1),
+             Slider(name: "speed", unit: "m/s", range: (1, 10), default: 4, step: 0.5)],
+    bindings: {"mode": "string.mode", "speed": "string.speed"})"#;
+
+/// A plucked mode returns to its starting shape after one period T = 2L / (n c).
+#[test]
+fn wave_string_spec_runs_and_returns_after_one_period() {
+    let s = Session::from_ron(STRING_SPEC).unwrap();
+    let mut scene = build(&s, &defaults(&s)).unwrap();
+    assert_eq!(scene.grade, Grade::VerifiedEngineering, "waves are a verified domain");
+    let start = scene.waves[0].string.as_ref().unwrap().displacement().to_vec();
+    let period = 2.0 * 2.0 / (3.0 * 4.0);
+    let frames = 200;
+    for _ in 0..frames { scene.advance(period / frames as f64); }
+    let end = scene.waves[0].string.as_ref().unwrap().displacement();
+    let err = start.iter().zip(end).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+    assert!(err < 0.01, "back to the start after one period: max error {err}");
+
+    let mut p = defaults(&s);
+    p.insert("mode".into(), ParamValue::Number(5.0));
+    let scene = build(&s, &p).unwrap();
+    assert!(matches!(scene.waves[0].setup, WaveSetup::String { mode, .. } if mode == 5.0), "slider bound to the mode");
+}
+
+#[test]
+fn wave_setups_are_validated_and_bindings_checked() {
+    let bad = Session::from_ron(r#"Session(version: 1, seed: 0, title: "W", archetype: "waves", level: Intro,
+        entities: [Wave(id: "glass", setup: Refraction(n1: 0.5, n2: 1.5, angle_deg: 95))],
+        params: [Slider(name: "x", unit: "m", range: (0, 1), default: 0.5)],
+        bindings: {"x": "glass.n2"})"#).unwrap();
+    let v = validate(&bad);
+    assert!(v.errors.iter().any(|i| i.path == "entities[0].setup"));
+    assert!(v.errors.iter().any(|i| i.path == "bindings.x" && i.message.contains("Dimensionless")), "a length slider cannot drive an index: {:?}", v.errors);
+    let ok = Session::from_ron(r#"Session(version: 1, seed: 0, title: "Slits", archetype: "waves", level: Intro,
+        entities: [Wave(id: "slits", setup: TwoSource(wavelength: 5e-7, separation: 1e-4, screen: 1.0))],
+        params: [Slider(name: "lambda", unit: "nm", range: (380, 750), default: 500)],
+        bindings: {"lambda": "slits.wavelength"})"#).unwrap();
+    let scene = build(&ok, &defaults(&ok)).unwrap();
+    assert!(matches!(scene.waves[0].setup, WaveSetup::TwoSource { wavelength, .. } if (wavelength - 5e-7).abs() < 1e-18), "nm converted to metres");
+}

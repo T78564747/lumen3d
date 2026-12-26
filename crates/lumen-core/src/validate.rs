@@ -29,7 +29,7 @@ impl Validation {
 
 /// What a binding points at.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp) }
+pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp), /** A numeric field of a Wave setup. */ Wave { id: String, field: String } }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum BodyProp { Mass, Restitution, Friction, Charge, Position(usize), Velocity(usize), LaunchAngle, LaunchSpeed, Switch(String) }
@@ -59,7 +59,12 @@ pub fn parse_target(path: &str, session: &Session) -> Result<Target, String> {
         [id, rest @ ..] => {
             match session.entities.iter().find(|e| e.id() == *id) {
                 Some(Entity::Body(_)) => {}
-                Some(_) => return Err(format!("{id:?} is not a body")),
+                Some(Entity::Wave { setup, .. }) => {
+                    let field = rest.first().copied().unwrap_or("");
+                    return if rest.len() == 1 && wave_fields(setup).iter().any(|(f, _)| *f == field) { Ok(Target::Wave { id: id.to_string(), field: field.to_string() }) }
+                        else { Err(format!("unknown wave field {path:?}; this setup has {}", wave_fields(setup).iter().map(|f| f.0).collect::<Vec<_>>().join(", "))) };
+                }
+                Some(_) => return Err(format!("{id:?} is not a body or wave")),
                 None => return Err(format!("no entity {id:?}")),
             }
             let prop = match rest {
@@ -80,10 +85,23 @@ pub fn parse_target(path: &str, session: &Session) -> Result<Target, String> {
     }
 }
 
+/// A wave setup's bindable fields and their dimensions.
+pub fn wave_fields(setup: &WaveSetup) -> &'static [(&'static str, Dimension)] {
+    use Dimension::*;
+    match setup {
+        WaveSetup::String { .. } => &[("length", Length), ("mode", Dimensionless), ("speed", Speed)],
+        WaveSetup::TwoSource { .. } => &[("wavelength", Length), ("separation", Length), ("screen", Length)],
+        WaveSetup::Refraction { .. } => &[("n1", Dimensionless), ("n2", Dimensionless), ("angle", Angle)],
+    }
+}
+
 /// The dimension a numeric target expects; None for on/off switches.
 pub fn target_dimension(t: &Target) -> Option<Dimension> {
     use Dimension::*;
     match t {
+        Target::Wave { field, .. } => Some(match field.as_str() {
+            "length" | "wavelength" | "separation" | "screen" => Length, "speed" => Speed, "angle" => Angle, _ => Dimensionless,
+        }),
         Target::Body { prop, .. } => match prop {
             BodyProp::Mass => Some(Mass), BodyProp::Restitution | BodyProp::Friction => Some(Dimensionless),
             BodyProp::Charge => Some(Charge), BodyProp::Position(_) => Some(Length),
@@ -141,6 +159,22 @@ pub fn validate(s: &Session) -> Validation {
             for end in [&ed.from, &ed.to] {
                 if !nodes.iter().any(|n| &n.id == end) { err(format!("entities[{i}].edges"), format!("edge refers to missing node {end:?}")); }
             }
+        }
+    }
+    for (i, e) in s.entities.iter().enumerate() {
+        let Entity::Wave { setup, .. } = e else { continue };
+        let p = format!("entities[{i}].setup");
+        let pos = |v: f64| v.is_finite() && v > 0.0;
+        match setup {
+            WaveSetup::String { length, mode, speed } => if !(pos(*length) && pos(*speed) && *mode >= 1.0 && mode.fract() == 0.0 && *mode <= 50.0) {
+                err(p, "string needs length > 0, speed > 0 and a whole mode number 1..=50".into());
+            },
+            WaveSetup::TwoSource { wavelength, separation, screen } => if !(pos(*wavelength) && pos(*separation) && pos(*screen)) {
+                err(p, "two sources need wavelength, separation and screen distance > 0".into());
+            },
+            WaveSetup::Refraction { n1, n2, angle_deg } => if !(*n1 >= 1.0 && *n2 >= 1.0 && n1.is_finite() && n2.is_finite() && (0.0..90.0).contains(angle_deg)) {
+                err(p, "refraction needs indices >= 1 and an angle in 0..90 degrees".into());
+            },
         }
     }
     let is_body = |id: &str| s.entities.iter().any(|e| matches!(e, Entity::Body(b) if b.id == id));
@@ -248,6 +282,9 @@ pub fn validate(s: &Session) -> Validation {
     let mut domains = Vec::new();
     if s.entities.iter().any(|e| matches!(e, Entity::Body(_))) { domains.push(if contacts { Domain::RigidContacts } else { Domain::RigidContactFree }); }
     if rule_kinds.contains("Wave") { domains.push(Domain::Waves); }
+    for e in &s.entities {
+        if let Entity::Wave { setup, .. } = e { domains.push(if matches!(setup, WaveSetup::Refraction { .. }) { Domain::Optics } else { Domain::Waves }); }
+    }
     if rule_kinds.contains("Diffusion") { domains.push(Domain::Thermodynamics); }
     let backend = matches!(solver, SolverChoice::Backend(_));
     let grade = if !backend && domains.iter().all(|d| report::info(*d).grade() == Grade::VerifiedEngineering) && !domains.is_empty() {

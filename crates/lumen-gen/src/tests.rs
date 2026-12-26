@@ -53,11 +53,28 @@ fn spring_and_free_fall_notes_pick_their_scenarios() {
 }
 
 #[test]
-fn waves_notes_select_waves_and_say_it_is_not_built_yet() {
-    let g = md("# Interference\n\nTwo slits give bright fringes where $d \\sin\\theta = m \\lambda$. The **wavelength** sets the spacing, and $v = f \\lambda$.\n");
+fn interference_notes_generate_a_two_source_scene_with_the_stated_wavelength() {
+    let g = md("# Interference\n\nTwo slits give bright fringes where $d \\sin\\theta = m \\lambda$. The **wavelength** sets the spacing, and $v = f \\lambda$.\n\nHere lambda = 600 nm and d = 0.2 mm.\n");
     let s = suggest(&g);
     assert_eq!(s[0].archetype, "waves", "{s:?}");
-    assert_eq!(generate_auto(&g).err(), Some(GenError::NotImplemented("waves".into())));
+    let (spec, _) = generate_auto(&g).unwrap();
+    let lumen_core::spec::Entity::Wave { setup, .. } = &spec.entities[0] else { panic!("expected a wave") };
+    assert!(matches!(setup, lumen_core::spec::WaveSetup::TwoSource { wavelength, separation, .. } if (wavelength - 6e-7).abs() < 1e-15 && (separation - 2e-4).abs() < 1e-12), "{setup:?}");
+    assert_eq!(spec.labels["wavelength"].trust, Trust::Sourced);
+    assert!(spec.steps[0].text.contains("3.00 mm"), "fringe spacing λL/d predicted: {}", spec.steps[0].text);
+    let scene = lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
+    assert_eq!(scene.grade, lumen_sim::report::Grade::VerifiedEngineering);
+}
+
+#[test]
+fn refraction_and_string_notes_pick_their_setups() {
+    let r = md("# Refraction\n\nSnell's law $n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2$ governs light entering glass, refractive index n2 = 1.5.\n");
+    let spec = generate(&r, "waves").unwrap();
+    assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Wave { setup: lumen_core::spec::WaveSetup::Refraction { n2, .. }, .. } if *n2 == 1.5));
+    let st = md("# Standing waves\n\nA string fixed at both ends has standing waves; the wave speed is v = 6 m/s.\n");
+    let spec = generate(&st, "waves").unwrap();
+    assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Wave { setup: lumen_core::spec::WaveSetup::String { speed, .. }, .. } if *speed == 6.0));
+    lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
 }
 
 #[test]
@@ -122,4 +139,13 @@ fn twenty_page_pdf_reaches_a_spec_well_within_the_budget() {
     assert_eq!(spec.archetype, "mechanics");
     assert!(graph.of_kind(NodeKind::Concept).count() == 20, "one heading per page");
     assert!(elapsed < 10.0, "took {elapsed:.2} s (debug build); the budget is 60 s");
+}
+
+/// The example interference notes are chosen as waves outright (score >= 0.6), not offered.
+#[test]
+fn interference_example_is_chosen_with_confidence() {
+    let g = md(include_str!("../../../examples/interference-notes.md"));
+    let Choice::Chosen(top) = select(&g) else { panic!("expected a confident choice, got {:?}", select(&g)) };
+    assert_eq!(top.archetype, "waves");
+    assert!(top.reasons.iter().any(|r| r.contains("2 equation(s)")), "{:?}", top.reasons);
 }
