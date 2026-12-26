@@ -1,21 +1,50 @@
 //! Lumen3D M0 viewer prototype: a `lumen-sim` space (rapier solver) shown in an eframe window, with an
 //! orbit camera, click-to-select, drag-to-throw, and the physics settings panel (PRD §6.3.3, §6.8).
 //!
-//! The 3D view is drawn by projecting shapes onto egui's 2D painter (flat-shaded boxes, shaded spheres,
-//! blob shadows, depth-sorted per object). It is a stand-in so the physics can be seen and driven; the
-//! M0 spike still has to choose Bevy or a custom wgpu renderer (PRD §8.2) and measure performance.
+//! The 3D view is drawn on the GPU (`gpu`: instanced meshes in egui's wgpu render pass, M0 option B).
+//! Without a wgpu backend it falls back to projecting shapes onto egui's 2D painter.
+//!
+//! Measurement modes for the M0 comparison (PRD §8.2):
+//! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
+//! - `LUMEN_PAUSED=1`: start paused (for idle CPU / RAM measurement).
+
+mod gpu;
 
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
+use std::time::Instant;
 use lumen_sim::report::{self, Domain, Grade};
 use lumen_sim::{BodyHandle, BodyType, Drag, Quat, RigidBody, Shape, Solver, Transform, Vec3, World};
 
+const DEPTH_BITS: u8 = 32;
+
 fn main() -> eframe::Result {
+    let bench: Option<usize> = std::env::var("LUMEN_BENCH").ok().and_then(|v| v.parse().ok());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D — physics viewer (M0)"),
+        depth_buffer: DEPTH_BITS,
+        wgpu_options: eframe::WgpuConfiguration {
+            surface: eframe::SurfaceConfig {
+                // Benchmarks measure uncapped frame time; normal runs wait for vsync.
+                present_mode: if bench.is_some() { eframe::wgpu::PresentMode::AutoNoVsync } else { eframe::wgpu::PresentMode::AutoVsync },
+                ..eframe::SurfaceConfig::HIGH_THROUGHPUT // 3D scene: smoothness over latency
+            },
+            ..Default::default()
+        },
         ..Default::default()
     };
-    eframe::run_native("Lumen3D", options, Box::new(|_| Ok(Box::new(Viewer::new()))))
+    eframe::run_native("Lumen3D", options, Box::new(move |cc| {
+        let gpu = cc.wgpu_render_state.as_ref().map(|rs| gpu::init(rs, DEPTH_BITS)).is_some();
+        let mut v = Viewer::new(gpu);
+        v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
+        if let Some(n) = bench { v.start_bench(n); }
+        Ok(Box::new(v))
+    }))
 }
+
+/// Frame-time measurement for `LUMEN_BENCH`.
+struct Bench { objects: usize, last: Option<Instant>, frames: Vec<f64>, physics: Vec<f64> }
+const BENCH_WARMUP: usize = 120;
+const BENCH_FRAMES: usize = 600;
 
 /// Orbit camera around `target`.
 #[derive(Clone, Copy, Debug)]
@@ -65,13 +94,15 @@ struct Viewer {
     /// Screen drag that started on the selected object, for drag-to-throw.
     throw_drag: Option<egui::Vec2>,
     alpha: f64,
+    gpu: bool,
+    bench: Option<Bench>,
 }
 
 fn at(x: f64, y: f64, z: f64) -> Transform { Transform { position: Vec3::new(x, y, z), orientation: Quat::IDENTITY } }
 
 impl Viewer {
-    fn new() -> Self {
-        let mut v = Self { world: World::new(Solver::Rapier), objects: Vec::new(), selected: None, paused: false, throw_drag: None, alpha: 0.0,
+    fn new(gpu: bool) -> Self {
+        let mut v = Self { world: World::new(Solver::Rapier), objects: Vec::new(), selected: None, paused: false, throw_drag: None, alpha: 0.0, gpu, bench: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.reset();
         v
@@ -108,6 +139,20 @@ impl Viewer {
         let mut capsule = RigidBody::with_shape(at(0.5, 3.0, -2.5), 1.5, Shape::Capsule { half_height: 0.5, radius: 0.3 });
         capsule.transform.orientation = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), 1.2);
         self.add(capsule, "Capsule", Color32::from_rgb(90, 180, 120));
+    }
+
+    /// Add `n` objects in a grid above the floor and start timing frames.
+    fn start_bench(&mut self, n: usize) {
+        let side = (n as f64).cbrt().ceil() as usize;
+        for k in 0..n {
+            let (x, y, z) = (k % side, k / (side * side), (k / side) % side);
+            let p = at(-0.4 * side as f64 + 0.8 * x as f64, 6.0 + 0.8 * y as f64, -0.4 * side as f64 + 0.8 * z as f64);
+            let body = if k % 2 == 0 { RigidBody::with_shape(p, 1.0, Shape::Sphere { radius: 0.3 }) }
+                else { RigidBody::with_shape(p, 1.0, Shape::Cuboid { half_extents: Vec3::new(0.3, 0.3, 0.3) }) };
+            self.add(body, &format!("Bench {k}"), Color32::from_rgb(120 + (k * 37 % 120) as u8, 140, 200 - (k * 53 % 120) as u8));
+        }
+        self.camera.distance = 30.0;
+        self.bench = Some(Bench { objects: n, last: None, frames: Vec::new(), physics: Vec::new() });
     }
 
     /// Nearest object hit by a screen ray (bounding-sphere test).
@@ -155,9 +200,55 @@ impl Viewer {
             self.camera.distance = (self.camera.distance * (1.0 - scroll * 0.002)).clamp(3.0, 60.0);
         }
 
-        self.draw(&painter, rect);
+        if self.gpu {
+            painter.add(egui::Shape::Callback(eframe::egui_wgpu::Callback::new_paint_callback(rect, self.gpu_frame(rect))));
+        } else {
+            self.draw(&painter, rect);
+        }
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
             painter.arrow(start - drag, drag, Stroke::new(2.0, Color32::YELLOW));
+        }
+    }
+
+    /// The scene as GPU instances: floor, objects by mesh, then translucent blob shadows.
+    fn gpu_frame(&self, rect: Rect) -> gpu::Frame {
+        let cam = &self.camera;
+        let f3 = |v: Vec3| [v.x as f32, v.y as f32, v.z as f32];
+        let linear = |c: Color32| { let f = |v: u8| (v as f32 / 255.0).powf(2.2); [f(c.r()), f(c.g()), f(c.b()), 1.0] };
+        let inst = |p: Vec3, q: Quat, s: [f32; 3], mode: f32, color: [f32; 4]| gpu::Instance {
+            translation: [p.x as f32, p.y as f32, p.z as f32, 0.0], rotation: [q.x as f32, q.y as f32, q.z as f32, q.w as f32],
+            scale_mode: [s[0], s[1], s[2], mode], color };
+        let (mut cubes, mut spheres, mut cylinders, mut shadows) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        cubes.push(inst(Vec3::new(0.0, -0.5, 0.0), Quat::IDENTITY, [8.0, 0.5, 8.0], 1.0, linear(Color32::from_rgb(70, 78, 88))));
+        for (i, o) in self.objects.iter().enumerate().skip(1) {
+            let t = self.world.interpolated_transform(o.handle, self.alpha);
+            let body = self.world.body(o.handle);
+            let mut color = if body.settings.simulate { o.color } else { Color32::from_gray(150) };
+            if self.selected == Some(i) { color = shade(color, 1.45); }
+            let c = linear(color);
+            let shape = body.shape.unwrap();
+            match shape {
+                Shape::Cuboid { half_extents: h } => cubes.push(inst(t.position, t.orientation, f3(h), 0.0, c)),
+                Shape::Sphere { radius: r } => spheres.push(inst(t.position, Quat::IDENTITY, [r as f32; 3], 0.0, c)),
+                Shape::Capsule { half_height, radius } => {
+                    let r = radius as f32;
+                    cylinders.push(inst(t.position, t.orientation, [r, half_height as f32, r], 0.0, c));
+                    let axis = t.orientation * Vec3::new(0.0, half_height, 0.0);
+                    for p in [t.position + axis, t.position - axis] { spheres.push(inst(p, Quat::IDENTITY, [r; 3], 0.0, c)); }
+                }
+            }
+            let h = t.position.y.max(0.0) as f32;
+            let k = 1.0 / (1.0 + 0.25 * h);
+            let r = bounding_radius(shape) as f32 * 0.9 * k;
+            let a = 0.45 * k;
+            shadows.push(inst(Vec3::new(t.position.x, 0.003, t.position.z), Quat::IDENTITY, [r, 0.001, r], 2.0, [0.0, 0.0, 0.0, a]));
+        }
+        let aspect = rect.width() / rect.height().max(1.0);
+        let view_proj = gpu::mul(gpu::perspective(cam.fov_y, aspect, 0.05, 200.0), gpu::look_at(f3(cam.eye()), f3(cam.target), [0.0, 1.0, 0.0]));
+        let e = cam.eye();
+        gpu::Frame {
+            uniforms: gpu::Uniforms { view_proj, eye: [e.x as f32, e.y as f32, e.z as f32, 1.0], light: [0.4, 1.0, 0.3, 0.0] },
+            groups: vec![(gpu::Mesh::Cube, cubes), (gpu::Mesh::Sphere, spheres), (gpu::Mesh::Cylinder, cylinders), (gpu::Mesh::Cylinder, shadows)],
         }
     }
 
@@ -283,8 +374,26 @@ impl eframe::App for Viewer {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         if !self.paused {
             let dt = ui.ctx().input(|i| i.stable_dt).min(0.1) as f64;
+            let started = Instant::now();
             self.alpha = self.world.advance(dt, |_| {});
+            let physics = started.elapsed().as_secs_f64();
             ui.ctx().request_repaint(); // render on demand: no repaint while paused (PRD §7.4)
+            if let Some(b) = self.bench.as_mut() {
+                let now = Instant::now();
+                if let Some(last) = b.last { b.frames.push((now - last).as_secs_f64()); b.physics.push(physics); }
+                b.last = Some(now);
+                if b.frames.len() == BENCH_WARMUP + BENCH_FRAMES {
+                    let stats = |v: &[f64]| {
+                        let mut s = v[BENCH_WARMUP..].to_vec();
+                        s.sort_by(f64::total_cmp);
+                        (1e3 * s.iter().sum::<f64>() / s.len() as f64, 1e3 * s[s.len() * 99 / 100])
+                    };
+                    let ((fm, f99), (pm, p99)) = (stats(&b.frames), stats(&b.physics));
+                    println!("BENCH renderer={} objects={} frame_ms_mean={fm:.2} frame_ms_p99={f99:.2} physics_ms_mean={pm:.2} physics_ms_p99={p99:.2}",
+                        if self.gpu { "wgpu" } else { "cpu" }, b.objects);
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
         }
         egui::Panel::right("settings").resizable(true).default_size(300.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
@@ -377,7 +486,7 @@ mod tests {
 
     #[test]
     fn picking_finds_the_nearest_object_under_the_cursor() {
-        let v = Viewer::new();
+        let v = Viewer::new(false);
         let rect = screen();
         let heavy = v.objects.iter().position(|o| o.name == "Heavy ball").unwrap();
         let (s, _) = v.camera.project(v.world.body(v.objects[heavy].handle).transform.position, rect).unwrap();
@@ -386,8 +495,21 @@ mod tests {
     }
 
     #[test]
+    fn bench_mode_adds_objects_and_gpu_frame_has_every_object() {
+        let mut v = Viewer::new(false);
+        let before = v.objects.len();
+        v.start_bench(50);
+        assert_eq!(v.objects.len(), before + 50);
+        let f = v.gpu_frame(screen());
+        let drawn: usize = f.groups.iter().take(3).map(|g| g.1.len()).sum();
+        // floor + one instance per object, capsules use three (a cylinder and two spheres)
+        assert_eq!(drawn, 1 + (v.objects.len() - 1) + 2);
+        assert_eq!(f.groups[3].1.len(), v.objects.len() - 1, "one shadow per object");
+    }
+
+    #[test]
     fn panel_switches_reach_the_physics() {
-        let mut v = Viewer::new();
+        let mut v = Viewer::new(false);
         let ball = v.objects.iter().position(|o| o.name == "Bouncy ball").unwrap();
         let h = v.objects[ball].handle;
         v.world.body_mut(h).settings.gravity = false;

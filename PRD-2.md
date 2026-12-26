@@ -1,7 +1,9 @@
 # PRD: Lumen3D — Interactive 3D Learning Sessions from Research Papers & Course Material
 
-**Version:** 0.5 (Draft) | **Date:** 26 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
+**Version:** 0.6 (Draft) | **Date:** 26 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
 
+> **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1).
+>
 > **Changes from 0.4:** per-object physics settings with world master switches (§6.3.3, §6.8, §8.6); body `settings`, `charge`, `restitution`, `friction` and world `fields` in the Spec.
 >
 > **Changes from 0.3:** §6.8 now covers the v1 domains (waves/optics, electromagnetism, thermodynamics), names a validation reference and maximum grade per domain (rigid bodies with contacts capped at Simplified preview), fixes the solver per Spec at load, and limits quantum to 20 qubits; physics grade is computed, never authored; `physics` section added to the Spec (§8.6) and to `get_state` (§6.4.2); external-solver input safety rule (§9.3); f64 crate variants and rapier determinism settings (§8.2); goal 6 marked post-v1; selector weights marked as starting values; implementation status moved to `crates/lumen-sim/README.md`.
@@ -322,7 +324,7 @@ Render-on-demand (redraw only on state change or running sim), adaptive quality 
 
 ### 8.2 Stack
 - **Rendering:** `wgpu` (Vulkan/Metal/DX12/GL).
-- **Engine:** Option A: Bevy (ECS) with trimmed features. Option B: custom minimal engine on `winit` + `wgpu`. Decided by the M0 spike against these criteria, in order: (1) binary size with default features, (2) idle CPU/RAM per §7.2, (3) frame time on Low-spec tier, (4) AccessKit + egui integration effort, (5) estimated effort to M1.
+- **Engine [Decision, M0 spike 26 Dec 2026]:** Option B, a custom renderer on `wgpu` inside `eframe` (egui + AccessKit built in). Measured against Option A (Bevy 0.20, trimmed) in `docs/m0-engine-spike.md`: B is 17.0 MB vs 84.1 MB, idles at 0.05 % vs 0.8–1.3 % CPU and 116–125 MB vs 215–225 MB RAM, and ties on frame time (1000 objects: 6.5 vs 6.8 ms). Accepted cost: shadow maps, picking, glTF loading and PBR are written in-house. Re-check criterion 3 on the Low-spec tier when hardware is available.
 - **GUI:** `egui` panels over the 3D viewport (AccessKit built in). No Electron, no WebView.
 - **Physics:** `lumen-sim` (§6.8), all physics state in f64: own native solvers; `rapier3d-f64` for contact scenes with the `enhanced-determinism` feature (cannot be combined with `simd8`; initial values that need `sin`/`cos`/`sqrt` are computed with nalgebra's `ComplexField` functions, per rapier's determinism guide); `glam` f64 types (`DVec3`, `DQuat`) or `nalgebra` for physics math elsewhere; rendering stays f32 (`Vec3`); external backend adapters; own RK4/RK45 integrators.
 - **Parsing:** `pdf-extract`/`lopdf` (default), `pdfium-render` (optional fallback), `pulldown-cmark`, `scraper`, `csv`, `polars` (Parquet, M4), own LaTeX subset parser, own expression parser + small CAS for algebraic simplification and differentiation.
@@ -481,7 +483,7 @@ Permission model per §6.4.4. Local HTTP server binds to `127.0.0.1` only, requi
 ## 14. Open Questions
 | # | Question | Owner | Decide by |
 |---|---|---|---|
-| Q1 | Bevy vs custom engine | Eng lead | End of M0 |
+| Q1 | ~~Bevy vs custom engine~~ **Resolved: custom wgpu in eframe** (§8.2, `docs/m0-engine-spike.md`) | Eng lead | Done (26 Dec 2026) |
 | Q2 | Final binary-size budget (60 MB proposed) | Eng lead | End of M0 |
 | Q3 | First domain focus for eval corpus and pilot (physics proposed) | PM | Start of M1 |
 | Q4 | Licensing model (open-core vs fully open source; affects `pdfium`/`openh264` features) | PM + legal | End of M1 |

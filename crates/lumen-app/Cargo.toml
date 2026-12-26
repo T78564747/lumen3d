@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 lumen-sim = { path = "../lumen-sim" }
 eframe = "0.38.1"
+bytemuck = { version = "1.25", features = ["derive"] }
