@@ -162,6 +162,21 @@ pub fn validate(s: &Session) -> Validation {
         }
     }
     for (i, e) in s.entities.iter().enumerate() {
+        match e {
+            Entity::Surface { source: SurfaceSource::Expr(latex), .. } => match crate::expr::parse(latex) {
+                Err(pe) => err(format!("entities[{i}].source"), format!("cannot parse {latex:?}: {}", pe.message)),
+                Ok(eq) => {
+                    let f = eq.rhs.as_ref().unwrap_or(&eq.lhs);
+                    let mut vars = BTreeSet::new();
+                    f.variables(&mut vars);
+                    if let Some(v) = vars.iter().find(|v| *v != "x" && *v != "y") { err(format!("entities[{i}].source"), format!("a surface may use only x and y, found {v:?}")); }
+                }
+            },
+            Entity::Surface { source: SurfaceSource::Dataset(path), .. } if path.trim().is_empty() => err(format!("entities[{i}].source"), "empty dataset path".into()),
+            _ => {}
+        }
+    }
+    for (i, e) in s.entities.iter().enumerate() {
         let Entity::Wave { setup, .. } = e else { continue };
         let p = format!("entities[{i}].setup");
         let pos = |v: f64| v.is_finite() && v > 0.0;

@@ -4,9 +4,10 @@
 //! against the graph: equations 0.5, units 0.25, data shape 0.15, keywords 0.10 (PRD starting values,
 //! to be tuned on the eval corpus). Score >= 0.6 picks the archetype, 0.35-0.6 offers the top three,
 //! below that the Concept Map fallback. The Spec Builder then fills that archetype's template.
-//! Implemented builders: mechanics, waves & optics, and the Concept Map. Data landscapes are selected but not built yet.
+//! Builders: mechanics, waves & optics, data landscapes & equation surfaces, and the Concept Map fallback.
 
 mod concept_map;
+mod data_landscape;
 mod mechanics;
 mod waves;
 
@@ -18,6 +19,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use concept_map::concept_map;
+pub use data_landscape::data_landscape;
 pub use mechanics::mechanics;
 pub use waves::waves;
 
@@ -109,6 +111,8 @@ pub fn score(g: &ConceptGraph, m: &Manifest) -> Suggestion {
         }
         _ => 0.0,
     };
+    // A bare table has no equations to match, so its column structure stands in for the signature (PRD §6.2.2).
+    let eq = if data == 1.0 && eqs.is_empty() { reasons.push("no equations: the table's columns are the structure".into()); 1.0 } else { eq };
 
     let text = corpus(g);
     let found: Vec<(&String, &f64)> = m.keywords.iter().filter(|(k, _)| text.contains(k.as_str())).collect();
@@ -158,6 +162,7 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
         "mechanics" => mechanics(g),
         "concept_map" => concept_map(g),
         "waves" => waves(g),
+        "data_landscape" if data_landscape::can_build(g) => data_landscape(g),
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
     let v = lumen_core::validate(&spec);

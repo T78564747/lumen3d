@@ -81,6 +81,10 @@ fn refraction_and_string_notes_pick_their_setups() {
 fn wide_datasets_select_data_landscape_and_plain_prose_falls_back() {
     let g = ingest_csv("m.csv", "x,y,z,label\n1,2,3,a\n4,5,6,b\n").unwrap().graph;
     assert_eq!(suggest(&g)[0].archetype, "data_landscape");
+    let spec = generate(&g, "data_landscape").unwrap();
+    assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(p), .. } if p == "m.csv"));
+    assert_eq!(spec.labels["data"].trust, Trust::Sourced);
+    lumen_core::build(&spec, &lumen_core::defaults(&spec)).unwrap();
     let prose = md("# Poetry\n\nRoses are red.\n");
     assert_eq!(select(&prose), Choice::ConceptMap);
 }
@@ -148,4 +152,22 @@ fn interference_example_is_chosen_with_confidence() {
     let Choice::Chosen(top) = select(&g) else { panic!("expected a confident choice, got {:?}", select(&g)) };
     assert_eq!(top.archetype, "waves");
     assert!(top.reasons.iter().any(|r| r.contains("2 equation(s)")), "{:?}", top.reasons);
+}
+
+#[test]
+fn a_z_of_x_y_equation_becomes_a_surface() {
+    let g = md("# Saddle\n\nThe saddle surface $z = x^2 - y^2$ has a minimum along one axis and a maximum along the other. A 3D plot shows it.\n");
+    let spec = generate(&g, "data_landscape").unwrap();
+    assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Expr(l), .. } if l.contains("x^2")));
+    let bad = lumen_core::spec::Session { entities: vec![lumen_core::spec::Entity::Surface { id: "s".into(), source: lumen_core::spec::SurfaceSource::Expr("z = x + t".into()) }], ..spec };
+    assert!(lumen_core::validate(&bad).errors.iter().any(|e| e.message.contains("only x and y")));
+}
+
+#[test]
+fn a_bare_table_is_chosen_as_a_data_landscape() {
+    let g = ingest_csv("planets.csv", include_str!("../../../examples/planets.csv")).unwrap().graph;
+    let Choice::Chosen(top) = select(&g) else { panic!("{:?}", suggest(&g)) };
+    assert_eq!(top.archetype, "data_landscape");
+    let notes = md("# Projectile\n\n$R = \\frac{v^2 \\sin 2\\theta}{g}$\n\n| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n");
+    assert!(suggest(&notes).iter().all(|s| s.archetype != "data_landscape" || s.score < 0.35), "notes with equations keep the old weighting");
 }

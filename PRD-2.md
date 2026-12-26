@@ -93,7 +93,7 @@ On validation failure: LLM path retries up to 2× with validator errors fed back
   - variable/unit patterns (e.g. velocity [m/s], wavelength [m], charge [C]),
   - keyword lexicon with weights,
   - data-shape rules (e.g. ≥ 3 numeric columns → data landscape).
-- Score = weighted sum of matches (equations 0.5, units 0.25, data shape 0.15, keywords 0.10), normalized 0–1. The weights and the thresholds below are **starting values**, to be tuned on the eval corpus (§10.3) during M1.
+- Score = weighted sum of matches (equations 0.5, units 0.25, data shape 0.15, keywords 0.10), normalized 0–1. A document with no equations whose dataset meets the manifest's numeric-column minimum gets full equation credit (its columns are its structure), so a bare table can reach the choose threshold. The weights and the thresholds below are **starting values**, to be tuned on the eval corpus (§10.3) during M1.
 - Score ≥ 0.6 → archetype chosen. 0.35–0.6 → top-3 offered to the user (or returned to the agent) to pick. < 0.35 → **Concept Map 3D** fallback (interactive 3D graph of the Concept Graph itself, with equation-surface plots for any plottable equation).
 - With an LLM configured, the LLM may re-rank the top-3 only; it cannot select an archetype the manifests scored 0.
 - Selector precision target: ≥ 80% top-1 agreement with human labels on the eval corpus (§10.3), tracked in CI.

@@ -8,6 +8,7 @@ use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
 use lumen_core::spec::{Label, Locator, Param, Session, SolverChoice, Trust, WaveSetup};
 
+mod landscape;
 mod map;
 use lumen_sim::report::Grade;
 use lumen_sim::{BodyHandle, BodyType, Quat, RigidBody, Shape, Transform, Vec3};
@@ -45,6 +46,8 @@ pub struct Viewer {
     /// Concept Map nodes and links (PRD §6.2.2), laid out once per Spec.
     map: map::Map,
     selected_node: Option<usize>,
+    /// Data landscape or equation surface (PRD §6.2.3), if the Spec has one.
+    landscape: Option<landscape::Landscape>,
     /// Simulation paused (no repaints while paused, PRD §7.4).
     pub paused: bool,
     /// Screen drag that started on the selected object, for drag-to-throw.
@@ -70,10 +73,27 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
+        v.landscape = v.spec.entities.iter().find_map(|e| match e {
+            lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Expr(l), .. } =>
+                landscape::from_expr(l).map_err(|e| eprintln!("lumen-app: surface: {e}")).ok(),
+            _ => None,
+        });
         v
+    }
+
+    /// Give a `Surface(source: Dataset(..))` its table (the Spec references the file; the app reads it).
+    pub fn set_table(&mut self, source: &str, columns: &[String], rows: &[Vec<String>]) -> Result<(), String> {
+        self.landscape = Some(landscape::from_table(source, columns, rows)?);
+        Ok(())
+    }
+
+    /// The landscape point under a screen position, within 10 px.
+    fn pick_point(&self, s: Pos2, rect: Rect) -> Option<&landscape::Point> {
+        self.landscape.as_ref()?.points.iter().filter_map(|p| self.camera.project(p.pos, rect).map(|(at, _)| (p, at.distance(s))))
+            .filter(|(_, d)| *d <= 10.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(p, _)| p)
     }
 
     fn add(&mut self, body: RigidBody, name: &str, color: Color32) -> usize {
@@ -219,6 +239,16 @@ impl Viewer {
                 }
             }
         }
+        if let Some(l) = &self.landscape {
+            let font = egui::FontId::proportional(13.0);
+            let (lo, hi) = if l.surface { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 4.0, 4.0)) } else { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 6.0, 4.0)) };
+            for (k, end) in [Vec3::new(hi.x, lo.y, lo.z), Vec3::new(lo.x, hi.y, lo.z), Vec3::new(lo.x, lo.y, hi.z)].into_iter().enumerate() {
+                if let Some((at, _)) = self.camera.project(end, rect) { painter.text(at, egui::Align2::LEFT_CENTER, &l.axes[k], font.clone(), Color32::from_gray(220)); }
+            }
+            if let Some(p) = response.hover_pos() && let Some(pt) = self.pick_point(p, rect) {
+                painter.text(p + egui::vec2(14.0, -14.0), egui::Align2::LEFT_BOTTOM, &pt.info, font, Color32::YELLOW);
+            }
+        }
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
             painter.arrow(start - drag, drag, Stroke::new(2.0, Color32::YELLOW));
         }
@@ -326,6 +356,12 @@ impl Viewer {
             color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
         }));
         for w in &self.scene.waves { out.extend(wave_drawables(w)); }
+        if let Some(l) = &self.landscape {
+            let (lo, hi) = (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, if l.surface { 4.0 } else { 6.0 }, 4.0));
+            for end in [Vec3::new(hi.x, lo.y, lo.z), Vec3::new(lo.x, hi.y, lo.z), Vec3::new(lo.x, lo.y, hi.z)] { out.push(segment(lo, end, 0.02, Color32::from_gray(170))); }
+            let r = if l.points.len() < 200 { 0.15 } else { 0.08 }; // few rows: bigger points, easier to hover
+            out.extend(l.points.iter().map(|p| if l.surface { slab(p.pos, Vec3::new(0.1, 0.04, 0.1), p.color) } else { ball(p.pos, r, p.color) }));
+        }
         out.extend(self.objects.iter().enumerate().map(|(i, o)| {
             let b = self.scene.world.body(o.handle);
             Drawable {
@@ -398,6 +434,12 @@ impl Viewer {
             for w in &self.scene.waves { ui.label(wave_readout(&w.setup)); }
             let grade = match self.scene.grade { Grade::VerifiedEngineering => "Verified engineering", Grade::SimplifiedPreview => "Simplified preview" };
             ui.label(format!("Physics grade: {grade}"));
+        }
+        if let Some(l) = &self.landscape {
+            ui.separator();
+            ui.heading(if l.surface { "Surface" } else { "Data landscape" });
+            ui.label(&l.summary);
+            ui.label(egui::RichText::new("Hover a point to see its values.").small().weak());
         }
         if self.objects.is_empty() { return; } // nothing more to show (a Concept Map or a wave demo)
         ui.separator();
@@ -954,6 +996,20 @@ mod wave_view_tests {
 
     fn spec(setup: &str) -> Session {
         Session::from_ron(&format!(r#"Session(version: 1, seed: 0, title: "W", archetype: "waves", level: Intro, entities: [Wave(id: "w", setup: {setup})])"#)).unwrap()
+    }
+
+    #[test]
+    fn hovering_a_data_point_names_its_row() {
+        let spec = Session::from_ron(r#"Session(version: 1, seed: 0, title: "D", archetype: "data_landscape", level: Intro, entities: [Surface(id: "data", source: Dataset("m.csv"))])"#).unwrap();
+        let mut v = Viewer::new(spec, false);
+        let cols: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+        let rows: Vec<Vec<String>> = [["1", "2", "3"], ["4", "5", "6"]].iter().map(|r| r.iter().map(|s| s.to_string()).collect()).collect();
+        v.set_table("m.csv", &cols, &rows).unwrap();
+        let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
+        let target = v.landscape.as_ref().unwrap().points[1].pos;
+        let (at, _) = v.camera.project(target, rect).unwrap();
+        assert!(v.pick_point(at + egui::vec2(3.0, 0.0), rect).unwrap().info.starts_with("m.csv row 2 (line 3)"));
+        assert!(v.drawables().len() >= 2 + 3, "points and axes are drawn");
     }
 
     #[test]

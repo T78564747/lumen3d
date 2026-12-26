@@ -15,9 +15,21 @@ use lumen_core::spec::Session;
 use lumen_ui::{load_spec, Viewer};
 
 /// Spec files load directly; documents go through ingest and generation, reporting what was chosen and why.
-fn open(path: Option<&str>) -> Result<Session, String> {
+/// Also returns the table a `Surface(source: Dataset(..))` draws: from the ingested file, or for a Spec file,
+/// read from the dataset path relative to the Spec.
+fn open(path: Option<&str>) -> Result<(Session, Option<lumen_ingest::Table>), String> {
     let is_document = path.is_some_and(|p| [".md", ".markdown", ".csv", ".pdf"].iter().any(|e| p.to_lowercase().ends_with(e)));
-    if !is_document { return load_spec(path); }
+    if !is_document {
+        let spec = load_spec(path)?;
+        let dataset = spec.entities.iter().find_map(|e| match e {
+            lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(d), .. } => Some(d.clone()),
+            _ => None,
+        });
+        let Some(d) = dataset else { return Ok((spec, None)) };
+        let file = std::path::Path::new(path.unwrap_or(".")).parent().unwrap_or(std::path::Path::new(".")).join(&d);
+        let table = lumen_ingest::ingest_path(&file).map_err(|e| format!("dataset {d:?}: {e}"))?.tables.into_iter().next();
+        return Ok((spec, table));
+    }
     let path = path.expect("checked");
     let ingested = lumen_ingest::ingest_path(std::path::Path::new(path)).map_err(|e| e.to_string())?;
     for w in &ingested.warnings { eprintln!("lumen-app: warning: {w}"); }
@@ -27,13 +39,14 @@ fn open(path: Option<&str>) -> Result<Session, String> {
     }
     let (spec, choice) = lumen_gen::generate_auto(&ingested.graph).map_err(|e| e.to_string())?;
     if let lumen_gen::Choice::Offer(_) = choice { eprintln!("lumen-app: no archetype scored {:.2}; using the best match", lumen_gen::CHOOSE_AT); }
-    Ok(spec)
+    let wants_table = spec.entities.iter().any(|e| matches!(e, lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(_), .. }));
+    Ok((spec, ingested.tables.into_iter().next().filter(|_| wants_table)))
 }
 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
-    let spec = match open(std::env::args().nth(1).as_deref()) {
+    let (spec, table) = match open(std::env::args().nth(1).as_deref()) {
         Ok(s) => s,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
     };
@@ -54,7 +67,9 @@ fn main() -> eframe::Result {
     };
     eframe::run_native("Lumen3D", options, Box::new(move |cc| {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
+        let source = spec.source.first().map(|p| p.doc.clone()).unwrap_or_default();
         let mut v = Viewer::new(spec, gpu);
+        if let Some(t) = &table && let Err(e) = v.set_table(&source, &t.columns, &t.rows) { eprintln!("lumen-app: {e}"); }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
         Ok(Box::new(v))

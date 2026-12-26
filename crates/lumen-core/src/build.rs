@@ -184,7 +184,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
     for e in &s.entities {
         match e {
             Entity::Body(b) if matches!(b.shape, ShapeSpec::Mesh(_)) => unsupported.push(format!("mesh body {:?}", b.id)),
-            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } => {} // Graph and Label are drawn by the viewer; Wave runs below
+            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } | Entity::Surface { .. } => {} // Graph, Label and Surface are drawn by the viewer; Wave runs below
             other => unsupported.push(format!("{} entity {:?}", entity_kind(other), other.id())),
         }
     }
