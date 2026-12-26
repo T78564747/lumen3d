@@ -2299,6 +2299,7 @@ dependencies = [
  "lumen-sim",
  "ron",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

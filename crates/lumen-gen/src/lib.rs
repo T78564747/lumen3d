@@ -183,3 +183,5 @@ pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod corpus_eval;

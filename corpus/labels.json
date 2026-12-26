@@ -1,0 +1,1047 @@
+{
+ "version": 1,
+ "documents": [
+  {
+   "file": "projectile-motion.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "v_y = v_0 \\sin\\theta - g t",
+     "symbols": [
+      "v",
+      "theta",
+      "g",
+      "t"
+     ]
+    },
+    {
+     "latex": "d = \\frac{v^2}{g}\\sin 2\\theta",
+     "symbols": [
+      "d",
+      "v",
+      "g",
+      "theta"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Projectile motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Projectile_motion&oldid=1377746192",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "kinematics.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "x = x_0 + v_0 t + \\frac12 a t^2",
+     "symbols": [
+      "x",
+      "v",
+      "a",
+      "t"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Kinematics",
+    "url": "https://en.wikipedia.org/w/index.php?title=Kinematics&oldid=1390966250",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "pendulum-mechanics.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "T_0 = 2\\pi\\sqrt{\\ell / g}",
+     "symbols": [
+      "T",
+      "ell",
+      "g"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Pendulum (mechanics)",
+    "url": "https://en.wikipedia.org/w/index.php?title=Pendulum_%28mechanics%29&oldid=1391115577",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "hooke-s-law.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "F_s = -kx",
+     "symbols": [
+      "F",
+      "k",
+      "x"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Hooke's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Hooke%27s_law&oldid=1386974778",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "free-fall.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "y(t) = v_0 t + y_0 - \\frac12 g t^2",
+     "symbols": [
+      "y",
+      "v",
+      "t",
+      "g"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Free fall",
+    "url": "https://en.wikipedia.org/w/index.php?title=Free_fall&oldid=1385608418",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "simple-harmonic-motion.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "\\omega = \\sqrt{k/m}",
+     "symbols": [
+      "omega",
+      "k",
+      "m"
+     ]
+    },
+    {
+     "latex": "\\ddot x = -\\frac{k}{m} x",
+     "symbols": [
+      "x",
+      "t",
+      "k",
+      "m"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Simple harmonic motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Simple_harmonic_motion&oldid=1382617956",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "newton-s-laws-of-motion.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "F = m a",
+     "symbols": [
+      "F",
+      "m",
+      "a"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Newton's laws of motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Newton%27s_laws_of_motion&oldid=1392215980",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "equations-of-motion.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "v = u + a t",
+     "symbols": [
+      "v",
+      "u",
+      "a",
+      "t"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Equations of motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Equations_of_motion&oldid=1386956605",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "terminal-velocity.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "V_t = \\sqrt{2mg/(\\rho A C_d)}",
+     "symbols": [
+      "V",
+      "m",
+      "g",
+      "rho",
+      "A",
+      "C"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Terminal velocity",
+    "url": "https://en.wikipedia.org/w/index.php?title=Terminal_velocity&oldid=1392203184",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "elastic-collision.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "m_1 v_1 + m_2 v_2 = m_1 v_1' + m_2 v_2'",
+     "symbols": [
+      "m",
+      "v"
+     ]
+    }
+   ],
+   "note": "Collisions are in the mechanics template's scope (PRD 6.2.3).",
+   "source": {
+    "title": "Elastic collision",
+    "url": "https://en.wikipedia.org/w/index.php?title=Elastic_collision&oldid=1386334440",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "momentum.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "p = m v",
+     "symbols": [
+      "p",
+      "m",
+      "v"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Momentum",
+    "url": "https://en.wikipedia.org/w/index.php?title=Momentum&oldid=1392439882",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "harmonic-oscillator.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "F = -k x",
+     "symbols": [
+      "F",
+      "k",
+      "x"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Harmonic oscillator",
+    "url": "https://en.wikipedia.org/w/index.php?title=Harmonic_oscillator&oldid=1392134155",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "double-slit-experiment.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Few equations in the article; interference keywords should carry it.",
+   "source": {
+    "title": "Double-slit experiment",
+    "url": "https://en.wikipedia.org/w/index.php?title=Double-slit_experiment&oldid=1388863978",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "snell-s-law.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2",
+     "symbols": [
+      "n",
+      "sin",
+      "theta"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Snell's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Snell%27s_law&oldid=1391614301",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "standing-wave.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "\\lambda = 2L/n",
+     "symbols": [
+      "lambda",
+      "L",
+      "n"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Standing wave",
+    "url": "https://en.wikipedia.org/w/index.php?title=Standing_wave&oldid=1389650669",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "wave-interference.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Wave interference",
+    "url": "https://en.wikipedia.org/w/index.php?title=Wave_interference&oldid=1391041499",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "refraction.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "\\frac{\\sin\\theta_1}{\\sin\\theta_2} = \\frac{v_1}{v_2} = \\frac{n_2}{n_1}",
+     "symbols": [
+      "sin",
+      "theta",
+      "v",
+      "n"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Refraction",
+    "url": "https://en.wikipedia.org/w/index.php?title=Refraction&oldid=1372828267",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "total-internal-reflection.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "\\theta_c = \\arcsin(n_2/n_1)",
+     "symbols": [
+      "theta",
+      "n"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Total internal reflection",
+    "url": "https://en.wikipedia.org/w/index.php?title=Total_internal_reflection&oldid=1380935616",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "string-vibration.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "v = \\sqrt{T/\\mu}",
+     "symbols": [
+      "v",
+      "T",
+      "mu"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "String vibration",
+    "url": "https://en.wikipedia.org/w/index.php?title=String_vibration&oldid=1306385524",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "diffraction-grating.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "d \\sin\\theta = m \\lambda",
+     "symbols": [
+      "d",
+      "sin",
+      "theta",
+      "m",
+      "lambda"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Diffraction grating",
+    "url": "https://en.wikipedia.org/w/index.php?title=Diffraction_grating&oldid=1392818751",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "young-s-interference-experiment.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "No equations in the article.",
+   "source": {
+    "title": "Young's interference experiment",
+    "url": "https://en.wikipedia.org/w/index.php?title=Young%27s_interference_experiment&oldid=1365847635",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "wavelength.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "\\lambda = v / f",
+     "symbols": [
+      "lambda",
+      "v",
+      "f"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Wavelength",
+    "url": "https://en.wikipedia.org/w/index.php?title=Wavelength&oldid=1379217061",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "saddle-point.md",
+   "format": "md",
+   "expected_archetype": "data_landscape",
+   "equations": [
+    {
+     "latex": "z = x^2 - y^2",
+     "symbols": [
+      "z",
+      "x",
+      "y"
+     ]
+    }
+   ],
+   "note": "Equation surface z = f(x, y).",
+   "source": {
+    "title": "Saddle point",
+    "url": "https://en.wikipedia.org/w/index.php?title=Saddle_point&oldid=1285721453",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "paraboloid.md",
+   "format": "md",
+   "expected_archetype": "data_landscape",
+   "equations": [
+    {
+     "latex": "z = x^2/a^2 + y^2/b^2",
+     "symbols": [
+      "z",
+      "x",
+      "y",
+      "a",
+      "b"
+     ]
+    }
+   ],
+   "note": "Equation surface z = f(x, y).",
+   "source": {
+    "title": "Paraboloid",
+    "url": "https://en.wikipedia.org/w/index.php?title=Paraboloid&oldid=1370146227",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "history-of-physics.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Narrative history; no simulation template fits.",
+   "source": {
+    "title": "History of physics",
+    "url": "https://en.wikipedia.org/w/index.php?title=History_of_physics&oldid=1392436503",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "philosophy-of-physics.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Philosophy of physics",
+    "url": "https://en.wikipedia.org/w/index.php?title=Philosophy_of_physics&oldid=1389798085",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "isaac-newton.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Biography: mentions mechanics topics but describes a person, not a system to simulate.",
+   "source": {
+    "title": "Isaac Newton",
+    "url": "https://en.wikipedia.org/w/index.php?title=Isaac_Newton&oldid=1393263501",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "scientific-method.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Scientific method",
+    "url": "https://en.wikipedia.org/w/index.php?title=Scientific_method&oldid=1393313703",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "atom.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Atom",
+    "url": "https://en.wikipedia.org/w/index.php?title=Atom&oldid=1393242859",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "nuclear-fission.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Nuclear fission",
+    "url": "https://en.wikipedia.org/w/index.php?title=Nuclear_fission&oldid=1391136415",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "ohm-s-law.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [
+    {
+     "latex": "V = I R",
+     "symbols": [
+      "V",
+      "I",
+      "R"
+     ]
+    }
+   ],
+   "note": "Electronics: not an M1 archetype (circuits are M3), so the Concept Map is correct.",
+   "source": {
+    "title": "Ohm's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Ohm%27s_law&oldid=1387779407",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "ideal-gas-law.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [
+    {
+     "latex": "pV = nRT",
+     "symbols": [
+      "p",
+      "V",
+      "n",
+      "R",
+      "T"
+     ]
+    }
+   ],
+   "note": "Thermodynamics: not an M1 archetype.",
+   "source": {
+    "title": "Ideal gas law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Ideal_gas_law&oldid=1391942449",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "photoelectric-effect.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [
+    {
+     "latex": "K_\\max = h\\nu - W",
+     "symbols": [
+      "K",
+      "h",
+      "nu",
+      "W"
+     ]
+    }
+   ],
+   "note": "Quantum: not an M1 archetype.",
+   "source": {
+    "title": "Photoelectric effect",
+    "url": "https://en.wikipedia.org/w/index.php?title=Photoelectric_effect&oldid=1385828533",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "entropy.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [
+    {
+     "latex": "\\Delta S = n C_P \\ln(T/T_0)",
+     "symbols": [
+      "Delta",
+      "S",
+      "n",
+      "C",
+      "ln",
+      "T"
+     ]
+    }
+   ],
+   "note": "Thermodynamics: not an M1 archetype.",
+   "source": {
+    "title": "Entropy",
+    "url": "https://en.wikipedia.org/w/index.php?title=Entropy&oldid=1389938329",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
+   }
+  },
+  {
+   "file": "arxiv-2310.01776.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "m\\ddot y = -m k \\dot y - m g",
+     "symbols": [
+      "m",
+      "k",
+      "y",
+      "g"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Some remarks on projectile motion with a linear resistance force",
+    "url": "https://arxiv.org/abs/2310.01776",
+    "license": "CC0 1.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-1206.6489.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "y = u_y t + \\frac12 a_y t^2",
+     "symbols": [
+      "y",
+      "u",
+      "t",
+      "a"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Using Tracker as a Pedagogical Tool for Understanding Projectile Motion",
+    "url": "https://arxiv.org/abs/1206.6489",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2103.14752.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "L = \\ell + R\\theta + h",
+     "symbols": [
+      "L",
+      "ell",
+      "R",
+      "theta",
+      "h"
+     ]
+    }
+   ],
+   "note": "The PDF's font maps ℓ to a backtick, so this equation is a hard case for text-layer extraction.",
+   "source": {
+    "title": "Looping Pendulum: Theory, Simulation, and Experiment",
+    "url": "https://arxiv.org/abs/2103.14752",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2104.08621.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "T_0 = 2\\pi\\sqrt{L/g}",
+     "symbols": [
+      "T",
+      "L",
+      "g"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "How about that Bayes: Bayesian techniques and the simple pendulum",
+    "url": "https://arxiv.org/abs/2104.08621",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "values": [
+    {
+     "symbol": "L",
+     "value_si": 0.807
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2410.14172.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [
+    {
+     "latex": "F_D = k|v|v",
+     "symbols": [
+      "F",
+      "k",
+      "v"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Air Resistance From the Acceleration of a Falling Smartphone",
+    "url": "https://arxiv.org/abs/2410.14172",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2402.07904.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "No equations in the text layer.",
+   "source": {
+    "title": "An entertaining resonance experiment with just two spring scales",
+    "url": "https://arxiv.org/abs/2402.07904",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2506.15359.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "u_r = \\exp(ikz)",
+     "symbols": [
+      "u",
+      "i",
+      "k",
+      "z"
+     ]
+    }
+   ],
+   "note": "",
+   "source": {
+    "title": "Young TIM: A wave-optics simulator with slightly special powers",
+    "url": "https://arxiv.org/abs/2506.15359",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2405.11586.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [
+    {
+     "latex": "2d\\sin\\theta = n\\lambda",
+     "symbols": [
+      "d",
+      "sin",
+      "theta",
+      "n",
+      "lambda"
+     ]
+    }
+   ],
+   "note": "Equations use Unicode mathematical italic letters (𝑑, 𝜃).",
+   "source": {
+    "title": "The Bragg Diffraction Experiment Based on Ultrasonic Wave and Artificial Crystal Lattice",
+    "url": "https://arxiv.org/abs/2405.11586",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   }
+  },
+  {
+   "file": "arxiv-2509.13924.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Mostly narrative; the subject is interference, so waves fits; a Concept Map is also defensible.",
+   "source": {
+    "title": "Double Slit Experiment from Nano to Femto Scale",
+    "url": "https://arxiv.org/abs/2509.13924",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2311.07158.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Education research on reasoning, not a system to simulate; its example problem is projectile motion, so mechanics is also defensible.",
+   "source": {
+    "title": "Investigating students' scientific reasoning through heuristic and analytical thought processes",
+    "url": "https://arxiv.org/abs/2311.07158",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "usgs-earthquakes-m6-2024.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "latitude, longitude, depth, magnitude",
+   "source": {
+    "title": "USGS: M6+ earthquakes, 2024",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2024-01-01&endtime=2025-01-01&minmagnitude=6",
+    "license": "Public domain (US Government work)",
+    "attribution": "USGS",
+    "changes": "none"
+   }
+  },
+  {
+   "file": "usgs-earthquakes-m2.5-2025-06.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "USGS: M2.5+ earthquakes, June 2025",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2025-06-01&endtime=2025-07-01&minmagnitude=2.5",
+    "license": "Public domain (US Government work)",
+    "attribution": "USGS",
+    "changes": "none"
+   }
+  },
+  {
+   "file": "noaa-co2-mauna-loa-monthly.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "Starts with about 40 '#' comment lines before the header: a realistic hard case.",
+   "source": {
+    "title": "NOAA GML: Mauna Loa monthly mean CO2",
+    "url": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NOAA GML",
+    "changes": "none"
+   }
+  },
+  {
+   "file": "nasa-gistemp-global.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A title line comes before the header, and missing values are '***': hard cases.",
+   "source": {
+    "title": "NASA GISS: GISTEMP v4 global land-ocean temperature anomalies",
+    "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA GISS",
+    "changes": "none"
+   }
+  },
+  {
+   "file": "nasa-exoplanets.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "orbital period, radius, mass, equilibrium temperature",
+   "source": {
+    "title": "NASA Exoplanet Archive: planetary systems (default parameters, with mass and radius)",
+    "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name,pl_orbper,pl_rade,pl_bmasse,pl_eqt+from+ps+where+default_flag=1+and+pl_bmasse+is+not+null+and+pl_rade+is+not+null&format=csv",
+    "license": "NASA Exoplanet Archive data: free to use with acknowledgment",
+    "attribution": "This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with NASA.",
+    "changes": "none"
+   }
+  },
+  {
+   "file": "jpl-fireballs.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "NASA JPL CNEOS: fireball and bolide data",
+    "url": "https://ssd-api.jpl.nasa.gov/fireball.api?req-loc=true&req-alt=true&req-vel=true",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA JPL CNEOS",
+    "changes": "JSON converted to CSV; latitude and longitude signed from their N/S and E/W fields."
+   }
+  }
+ ],
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept."
+}
