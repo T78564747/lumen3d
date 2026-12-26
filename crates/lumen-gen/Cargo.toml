@@ -9,5 +9,6 @@ ron = "0.12"
 serde = { version = "1.0.230", features = ["derive"] }
 
 [dev-dependencies]
+lopdf = "0.42"
 lumen-ingest = { path = "../lumen-ingest" }
 lumen-sim = { path = "../lumen-sim" }

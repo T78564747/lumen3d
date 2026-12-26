@@ -6,4 +6,8 @@ edition = "2024"
 [dependencies]
 csv = "1.4.0"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
+pdf-extract = "0.12"
 pulldown-cmark = { version = "0.13.6", default-features = false }
+
+[dev-dependencies]
+lopdf = "0.42"

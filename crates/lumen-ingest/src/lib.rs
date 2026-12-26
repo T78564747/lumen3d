@@ -1,12 +1,14 @@
 //! lumen-ingest (PRD §6.1): documents and data in, a provenance-linked Concept Graph out.
-//! Markdown and CSV now (P0, M1); PDF with a text layer is next.
+//! Markdown, CSV and PDF with a text layer (P0, M1).
 
 mod csvdoc;
 mod markdown;
+mod pdf;
 
 pub use csvdoc::ingest_csv;
 pub use lumen_core::graph::ConceptGraph;
 pub use markdown::ingest_markdown;
+pub use pdf::ingest_pdf;
 
 /// PRD §6.1 default limits.
 pub const MAX_DOCUMENT_BYTES: usize = 200 * 1024 * 1024;
@@ -32,6 +34,8 @@ pub struct Ingested {
 #[derive(Clone, Debug, PartialEq)]
 pub enum IngestError {
     UnsupportedFormat(String),
+    /// A PDF with no extractable text (e.g. scanned); PRD §6.1 wording.
+    NoTextLayer(String),
     LimitExceeded(String),
     Unreadable(String),
 }
@@ -40,6 +44,7 @@ impl std::fmt::Display for IngestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             IngestError::UnsupportedFormat(m) => write!(f, "unsupported format: {m}"),
+            IngestError::NoTextLayer(m) => write!(f, "{m}"),
             IngestError::LimitExceeded(m) => write!(f, "limit exceeded: {m}"),
             IngestError::Unreadable(m) => write!(f, "unreadable: {m}"),
         }
@@ -56,6 +61,7 @@ pub fn ingest_path(path: &std::path::Path) -> Result<Ingested, IngestError> {
     match ext.as_str() {
         "md" | "markdown" => ingest_markdown(&name, &text()?),
         "csv" => ingest_csv(&name, &text()?),
+        "pdf" => ingest_pdf(&name, &std::fs::read(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())))?),
         other => Err(IngestError::UnsupportedFormat(format!("{name}: .{other} files are not supported yet"))),
     }
 }

@@ -97,8 +97,12 @@ impl Builder {
     fn text_assignments(&mut self, text: &str, line: u32) {
         let words: Vec<&str> = text.split_whitespace().collect();
         for w in words.windows(4) {
-            let sym = w[0];
-            if w[1] != "=" || !sym.chars().next().is_some_and(char::is_alphabetic) || sym.len() > 8 { continue; }
+            if w[1] != "=" || !w[0].chars().next().is_some_and(char::is_alphabetic) || w[0].len() > 8 { continue; }
+            // "v0" is written for v_0
+            let letters: String = w[0].chars().take_while(|c| c.is_alphabetic()).collect();
+            let digits = &w[0][letters.len()..];
+            let sym_owned = if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) { format!("{letters}_{digits}") } else { w[0].to_string() };
+            let sym = sym_owned.as_str();
             let Ok(v) = w[2].trim_end_matches([',', ';']).parse::<f64>() else { continue };
             let id = self.variable(sym, line, text);
             self.value_source(&id, line, text);

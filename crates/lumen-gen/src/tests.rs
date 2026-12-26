@@ -85,3 +85,41 @@ fn unmatched_documents_open_as_a_concept_map_with_provenance_on_every_node() {
     let (spec, _) = generate_auto(&empty).unwrap();
     assert!(matches!(&spec.entities[0], lumen_core::spec::Entity::Graph { nodes, .. } if nodes.len() == 1), "even an empty document opens");
 }
+
+/// US1 (PRD §5): a 20-page text-layer PDF must reach a session in <= 60 s with no LLM. Ingest + select +
+/// generate is timed here on a synthetic 20-page PDF (about 800 lines).
+#[test]
+fn twenty_page_pdf_reaches_a_spec_well_within_the_budget() {
+    use lopdf::content::{Content, Operation};
+    use lopdf::{dictionary, Object, Stream};
+    let mut doc = lopdf::Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let font = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
+    let resources = doc.add_object(dictionary! { "Font" => dictionary! { "F1" => font } });
+    let kids: Vec<Object> = (0..20).map(|p| {
+        let mut ops = vec![];
+        let mut line = |size: f64, y: f64, text: String| {
+            ops.extend([Operation::new("BT", vec![]), Operation::new("Tf", vec!["F1".into(), size.into()]),
+                Operation::new("Td", vec![72.into(), y.into()]), Operation::new("Tj", vec![Object::string_literal(text)]), Operation::new("ET", vec![])]);
+        };
+        line(16.0, 780.0, format!("Section {}: projectile motion under gravity", p + 1));
+        for k in 0..38 { line(11.0, 750.0 - 18.0 * k as f64, format!("Line {k} of page {}: the projectile keeps its horizontal velocity while gravity acts.", p + 1)); }
+        line(11.0, 60.0, "R = v0^2 sin(2 theta)/g".into());
+        let content = doc.add_object(Stream::new(dictionary! {}, Content { operations: ops }.encode().unwrap()));
+        doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id, "Contents" => content }).into()
+    }).collect();
+    doc.objects.insert(pages_id, Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => 20, "Resources" => resources,
+        "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()] }));
+    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+    doc.trailer.set("Root", catalog);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+
+    let started = std::time::Instant::now();
+    let graph = lumen_ingest::ingest_pdf("long.pdf", &bytes).unwrap().graph;
+    let (spec, _) = generate_auto(&graph).unwrap();
+    let elapsed = started.elapsed().as_secs_f64();
+    assert_eq!(spec.archetype, "mechanics");
+    assert!(graph.of_kind(NodeKind::Concept).count() == 20, "one heading per page");
+    assert!(elapsed < 10.0, "took {elapsed:.2} s (debug build); the budget is 60 s");
+}
