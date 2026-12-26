@@ -80,7 +80,11 @@ pub struct Viewer {
     /// Scroll over the selected object, in points, not yet turned into parameter steps.
     scroll_acc: f32,
     history: std::collections::VecDeque<Snapshot>,
+    /// The timeline frame being shown after scrubbing; later frames are dropped only when the run continues.
+    cursor: Option<usize>,
     sim_time: f64,
+    /// F6: keyboard drives the side panel's widgets instead of the 3D view (PRD §6.6).
+    pub keys_in_panel: bool,
     /// Where Save session and screenshots go (the app sets it next to the opened file).
     pub save_path: std::path::PathBuf,
     /// Last save / screenshot message, filled in by the screenshot callback too.
@@ -104,7 +108,7 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), sim_time: 0.0,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false,
             save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -149,6 +153,7 @@ impl Viewer {
         self.alpha = 0.0;
         self.grab = None;
         self.history.clear();
+        self.cursor = None;
         self.sim_time = 0.0;
         if self.reduced_motion { self.paused = true; }
     }
@@ -180,6 +185,7 @@ impl Viewer {
 
     /// Record the current frame on the timeline.
     fn record(&mut self) {
+        if let Some(k) = self.cursor.take() { self.history.truncate(k + 1); } // running on from a scrubbed frame
         let snap = Snapshot {
             time: self.sim_time,
             bodies: self.objects.iter().map(|o| { let b = self.scene.world.body(o.handle); (b.transform, b.linear_velocity, b.angular_velocity) }).collect(),
@@ -194,7 +200,7 @@ impl Viewer {
         self.history.push_back(snap);
     }
 
-    /// Put the simulation back to timeline frame `k` and drop the frames after it.
+    /// Show timeline frame `k` (the frames after it stay until the run continues).
     fn rewind(&mut self, k: usize) {
         let Some(snap) = self.history.get(k) else { return };
         for (o, (t, v, w)) in self.objects.iter().zip(&snap.bodies) {
@@ -207,7 +213,7 @@ impl Viewer {
         self.scene.particles = snap.particles.clone();
         self.sim_time = snap.time;
         self.alpha = 1.0;
-        self.history.truncate(k + 1);
+        self.cursor = Some(k);
     }
 
     /// The Spec with what the user changed: param values become defaults, and the world and object
@@ -501,17 +507,36 @@ impl Viewer {
     /// Keyboard equivalents for every mouse action (PRD §6.6). Handled keys are consumed before the
     /// panels are drawn, so they don't also move egui's widget focus or press a focused button.
     fn keyboard(&mut self, ctx: &egui::Context) {
+        use egui::{Key, Modifiers};
+        // F6 moves the keyboard between the 3D view and the side panel, where Tab, arrows, Space and Enter
+        // work egui's own widgets (sliders, buttons, switches). F6 or Esc comes back.
+        let leave = |ctx: &egui::Context| ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id) });
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F6)) {
+            self.keys_in_panel = !self.keys_in_panel;
+            if self.keys_in_panel { ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next)); } else { leave(ctx); }
+        }
+        if self.keys_in_panel {
+            if ctx.input(|i| i.key_pressed(Key::Escape)) { self.keys_in_panel = false; leave(ctx); }
+            return;
+        }
         if ctx.text_edit_focused() { return; } // typing into a field (e.g. a slider's number)
         // The viewer owns Tab and the arrows (PRD §6.6); drop egui's widget focus so they don't also hop
         // between widgets. Screen readers still reach every widget through AccessKit actions.
         ctx.memory_mut(|m| if let Some(id) = m.focused() { m.surrender_focus(id) });
-        use egui::{Key, Modifiers};
         let shift = ctx.input(|i| i.modifiers.shift);
         let pressed = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
         let (tab, esc, enter, t, space, r) = (pressed(Key::Tab), pressed(Key::Escape), pressed(Key::Enter), pressed(Key::T), pressed(Key::Space), pressed(Key::R));
         let (left, right, up, down) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight), pressed(Key::ArrowUp), pressed(Key::ArrowDown));
         let (pgup, pgdn, open, close, p, n, b) = (pressed(Key::PageUp), pressed(Key::PageDown), pressed(Key::OpenBracket), pressed(Key::CloseBracket), pressed(Key::P), pressed(Key::N), pressed(Key::B));
         let (plus, minus) = (pressed(Key::Plus) || pressed(Key::Equals), pressed(Key::Minus));
+        let (back, forward) = (pressed(Key::Comma), pressed(Key::Period));
+        // , and . step through the timeline (pausing), like a video player.
+        if (back || forward) && self.history.len() > 1 {
+            let cur = self.cursor.unwrap_or(self.history.len() - 1);
+            let k = if back { cur.saturating_sub(1) } else { (cur + 1).min(self.history.len() - 1) };
+            self.paused = true;
+            self.rewind(k);
+        }
 
         if space { self.paused = !self.paused; }
         if r { self.reset(); }
@@ -536,6 +561,13 @@ impl Viewer {
         }
         if t && self.selected.is_some() { self.key_throw = if self.key_throw.is_some() { None } else { Some(egui::Vec2::ZERO) }; }
         let (dx, dy) = ((right as i32 - left as i32) as f32, (down as i32 - up as i32) as f32);
+        if shift && (dx != 0.0 || dy != 0.0) {
+            // Shift+arrows pan the camera, whatever is selected.
+            let (r, u, _) = self.camera.basis();
+            let k = self.camera.distance as f64 * 0.05;
+            self.camera.target = self.camera.target + r * (dx as f64 * k) - u * (dy as f64 * k);
+            return;
+        }
         match (self.selected, self.key_throw.as_mut()) {
             (Some(_), Some(aim)) => *aim += egui::vec2(dx, dy) * 20.0, // aim the throw
             (Some(i), None) => {
@@ -688,7 +720,7 @@ impl Viewer {
             // Always laid out (disabled until there is history) so the panel doesn't jump when it appears.
             ui.separator();
             let last = self.history.len().max(1) - 1;
-            let mut k = last;
+            let mut k = self.cursor.unwrap_or(last);
             let span = self.history.back().zip(self.history.front()).map_or(0.0, |(b, f)| b.time - f.time);
             let slider = egui::Slider::new(&mut k, 0..=last.max(1)).show_value(false).text(tr!("timeline", t = format!("{:.2}", self.sim_time), span = format!("{span:.1}")));
             if ui.add_enabled(self.history.len() > 1, slider).changed() { self.paused = true; self.rewind(k.min(last)); }
@@ -941,6 +973,7 @@ impl eframe::App for Viewer {
         }
         egui::Panel::right("settings").resizable(true).default_size(300.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
+                if self.keys_in_panel { ui.label(egui::RichText::new(tr!("keys-in-panel")).strong()); }
                 self.panel(ui);
                 ui.separator();
                 ui.label(tr!("help-mouse"));
@@ -1415,8 +1448,10 @@ mod m1_interaction_tests {
         for _ in 0..60 { v.scene.advance(1.0 / 60.0); v.sim_time += 1.0 / 60.0; v.record(); }
         v.rewind(9);
         assert_eq!(v.scene.state_hash(), hash_at_10, "frame 10 restored exactly");
-        assert_eq!(v.history.len(), 10, "later frames dropped");
+        assert_eq!(v.history.len(), 90, "later frames kept while scrubbing");
         assert!((v.sim_time - 10.0 / 60.0).abs() < 1e-9);
+        v.scene.advance(1.0 / 60.0); v.record();
+        assert_eq!(v.history.len(), 11, "running on from frame 10 drops the old future");
         let _ = early;
     }
 
@@ -1471,4 +1506,50 @@ mod m1_interaction_tests {
         assert!(items.len() > 300 + 2, "{} drawables", items.len());
         assert!(items.iter().any(|d| matches!(d.shape, Shape::Capsule { half_height, .. } if (half_height - 0.5).abs() < 1e-9)), "a 1 m rod");
     }
+
+#[cfg(test)]
+mod keyboard_m1_tests {
+    use super::*;
+    use egui::Key;
+    use egui_kittest::Harness;
+
+    fn harness(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+
+    #[test]
+    fn shift_arrows_pan_and_comma_period_step_the_timeline() {
+        let mut h = harness(load_spec(None).unwrap());
+        let (target, yaw) = (h.state().camera.target, h.state().camera.yaw);
+        h.key_press_modifiers(egui::Modifiers::SHIFT, Key::ArrowRight); h.step();
+        assert!((h.state().camera.target - target).length() > 0.1, "Shift+Right pans");
+        assert_eq!(h.state().camera.yaw, yaw, "without orbiting");
+        { let v = h.state_mut(); for _ in 0..20 { v.scene.advance(1.0 / 60.0); v.sim_time += 1.0 / 60.0; v.record(); } }
+        let t_end = h.state().sim_time;
+        h.key_press(Key::Comma); h.step();
+        h.key_press(Key::Comma); h.step();
+        assert!(h.state().sim_time < t_end && h.state().paused, "two frames back, paused");
+        h.key_press(Key::Period); h.step();
+        assert_eq!(h.state().cursor, Some(18), "one forward again (frames 0..=19)");
+    }
+
+    #[test]
+    fn f6_hands_the_keyboard_to_the_panel_and_back() {
+        let mut h = harness(load_spec(None).unwrap());
+        h.key_press(Key::F6); h.step(); h.step();
+        assert!(h.state().keys_in_panel);
+        let paused = h.state().paused;
+        h.key_press(Key::R); h.step(); // viewer shortcuts are off while the panel has the keyboard
+        assert_eq!(h.state().paused, paused);
+        assert!(h.state().selected.is_none());
+        h.key_press(Key::Tab); h.step(); // egui moves focus between widgets instead of selecting objects
+        assert!(h.state().selected.is_none(), "Tab did not select an object");
+        h.key_press(Key::F6); h.step();
+        assert!(!h.state().keys_in_panel);
+        h.key_press(Key::Tab); h.step();
+        assert!(h.state().selected.is_some(), "back in the 3D view, Tab selects again");
+    }
+}
 }

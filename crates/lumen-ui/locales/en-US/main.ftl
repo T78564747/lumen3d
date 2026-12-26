@@ -110,4 +110,5 @@ no-finite-values = { $latex } has no finite values on [-2, 2]²
 ## Help
 help-mouse = Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom
     Click: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter
-help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · N/B step · +/- zoom · F12 screenshot · Esc deselect
+help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · Esc deselect
+keys-in-panel = Keyboard: panel (Tab, arrows, Space, Enter). F6 or Esc: back to the 3D view
