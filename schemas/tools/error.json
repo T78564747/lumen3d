@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LumenError",
+  "type": "object",
+  "properties": {
+    "code": {
+      "$ref": "#/$defs/ErrorCode"
+    },
+    "details": true,
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "$defs": {
+    "ErrorCode": {
+      "description": "Error codes (PRD-2 §6.4.2, PRD-3 §6).",
+      "type": "string",
+      "enum": [
+        "PERMISSION_DENIED",
+        "NOT_FOUND",
+        "INVALID_INPUT",
+        "UNSUPPORTED_FORMAT",
+        "NO_TEXT_LAYER",
+        "LIMIT_EXCEEDED",
+        "NETWORK_DISABLED",
+        "VALIDATION_FAILED",
+        "CONFLICT",
+        "UNKNOWN_PARAM",
+        "OUT_OF_RANGE",
+        "NO_RENDERER"
+      ]
+    }
+  }
+}

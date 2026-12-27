@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatchOutput",
+  "type": "object",
+  "properties": {
+    "spec_version": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Issue"
+      }
+    }
+  },
+  "required": [
+    "spec_version",
+    "warnings"
+  ],
+  "$defs": {
+    "Issue": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "message"
+      ]
+    }
+  }
+}

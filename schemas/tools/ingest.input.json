@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IngestInput",
+  "description": "Read a document. Give `path` (inside a granted folder; .md, .csv, .pdf) or inline `text`.",
+  "type": "object",
+  "properties": {
+    "media_type": {
+      "description": "For `text`: \"markdown\" (default) or \"csv\".",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "For `text`: the name used in citations.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

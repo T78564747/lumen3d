@@ -26,7 +26,7 @@ Early development. Milestone 1 of 4 (the offline MVP) is complete:
   the development set and 75% of 20 held-out papers; cited passages correct for 99% (Markdown), 95% (PDF) and
   100% (CSV) of sampled citations. See the [latest report](corpus/eval-report.md).
 
-Next: an agent interface (MCP), then more session types, and narrated video export of a guided lesson. The full
+In progress (milestone 2): the agent interface (MCP server, CLI and Rust SDK; see below). Then more session types, and narrated video export of a guided lesson. The full
 plan is in [PRD-2.md](PRD-2.md).
 
 ## Try it
@@ -45,6 +45,11 @@ Inside the app, Open… (Cmd/Ctrl+O) or dropping a file on the window opens anot
 cargo test --workspace                                         # tests
 corpus/tools/fetch_all.sh && cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture
 ```
+
+## For AI agents (MCP)
+
+`lumen serve --stdio` exposes Lumen as an MCP server: agents can ingest documents, build and drive sessions,
+read their state and capture images, all under default-deny grants. See [docs/mcp.md](docs/mcp.md).
 
 ## Pilot: looking for physics instructors
 

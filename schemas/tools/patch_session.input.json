@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatchInput",
+  "type": "object",
+  "properties": {
+    "patch": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PatchOp"
+      }
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "spec_version": {
+      "description": "The version the patch was written against; a stale one is rejected with CONFLICT.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "spec_version",
+    "patch"
+  ],
+  "$defs": {
+    "PatchOp": {
+      "description": "One RFC 6902 operation: op is add, remove, replace, move, copy or test.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "op": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "value": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path"
+      ]
+    }
+  }
+}

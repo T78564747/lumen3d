@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CaptureInfo",
+  "type": "object",
+  "properties": {
+    "camera": {
+      "$ref": "#/$defs/CameraSpecOut"
+    },
+    "height": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "width": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "width",
+    "height",
+    "camera"
+  ],
+  "$defs": {
+    "CameraSpecOut": {
+      "type": "object",
+      "properties": {
+        "distance": {
+          "description": "Metres from the target.",
+          "type": "number",
+          "format": "double"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "format": "double"
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "yaw_deg": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "yaw_deg",
+        "pitch_deg",
+        "distance",
+        "target"
+      ]
+    }
+  }
+}

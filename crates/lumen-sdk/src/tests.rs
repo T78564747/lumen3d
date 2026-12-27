@@ -182,3 +182,17 @@ fn every_input_and_output_has_a_json_schema() {
         assert_eq!(v["type"], "object", "{name}: {v}");
     }
 }
+
+/// `schemas/tools/*.json` are the published tool schemas. Regenerate with
+/// `LUMEN_WRITE_SCHEMA=1 cargo test -p lumen-sdk schema`.
+#[test]
+fn published_tool_schemas_are_up_to_date() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas/tools");
+    let all = tool_schemas();
+    assert_eq!(all.len(), 2 * Tool::ALL.len() + 1, "an input and an output per tool, plus the error");
+    for (name, text) in all {
+        let path = dir.join(&name);
+        if std::env::var("LUMEN_WRITE_SCHEMA").is_ok() { std::fs::create_dir_all(&dir).unwrap(); std::fs::write(&path, &text).unwrap(); }
+        assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), text, "{name} changed: regenerate with LUMEN_WRITE_SCHEMA=1");
+    }
+}

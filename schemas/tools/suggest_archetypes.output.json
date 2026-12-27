@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SuggestOutput",
+  "type": "object",
+  "properties": {
+    "decision": {
+      "$ref": "#/$defs/Decision"
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      }
+    }
+  },
+  "required": [
+    "suggestions",
+    "decision"
+  ],
+  "$defs": {
+    "Decision": {
+      "type": "object",
+      "properties": {
+        "archetype": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/DecisionKind"
+        }
+      },
+      "required": [
+        "kind",
+        "archetype"
+      ]
+    },
+    "DecisionKind": {
+      "oneOf": [
+        {
+          "description": "Score at least 0.6: used without asking.",
+          "type": "string",
+          "const": "chosen"
+        },
+        {
+          "description": "Score 0.2 to 0.6: offer the top archetypes to the user (or let the agent pick).",
+          "type": "string",
+          "const": "offer"
+        },
+        {
+          "description": "Nothing fits: a Concept Map.",
+          "type": "string",
+          "const": "concept_map"
+        }
+      ]
+    },
+    "Suggestion": {
+      "type": "object",
+      "properties": {
+        "archetype": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "score": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "archetype",
+        "score",
+        "reasons"
+      ]
+    }
+  }
+}

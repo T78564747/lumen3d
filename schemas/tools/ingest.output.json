@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IngestOutput",
+  "type": "object",
+  "properties": {
+    "edge_count": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "graph_id": {
+      "type": "string"
+    },
+    "node_count": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "source": {
+      "type": "string"
+    },
+    "tables": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "graph_id",
+    "source",
+    "node_count",
+    "edge_count",
+    "tables",
+    "warnings"
+  ]
+}

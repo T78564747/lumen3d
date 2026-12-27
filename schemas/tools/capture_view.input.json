@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CaptureInput",
+  "type": "object",
+  "properties": {
+    "camera": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CameraSpecOut"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "height": {
+      "description": "Pixels, 16..=1080 (default 600).",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "width": {
+      "description": "Pixels, 16..=1920 (default 800).",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "session_id"
+  ],
+  "$defs": {
+    "CameraSpecOut": {
+      "type": "object",
+      "properties": {
+        "distance": {
+          "description": "Metres from the target.",
+          "type": "number",
+          "format": "double"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "format": "double"
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "yaw_deg": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "yaw_deg",
+        "pitch_deg",
+        "distance",
+        "target"
+      ]
+    }
+  }
+}

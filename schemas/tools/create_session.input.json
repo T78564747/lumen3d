@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CreateSessionInput",
+  "description": "Create a session from an ingested source (`graph_id`, optionally forcing an `archetype`) or from a `spec`.",
+  "type": "object",
+  "properties": {
+    "archetype": {
+      "description": "\"mechanics\", \"waves\", \"data_landscape\" or \"concept_map\".",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "graph_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "spec": true
+  },
+  "additionalProperties": false
+}
