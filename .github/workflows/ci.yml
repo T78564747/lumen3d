@@ -1,5 +1,4 @@
-# CI (PRD §10.3): tests, lint, and the eval corpus report. Written before the repository had a remote,
-# so it has not run yet: check the first run's Linux packages and timings.
+# CI (PRD §10.3): tests, lint, and the eval corpus report.
 name: ci
 on: [push, pull_request]
 jobs:
@@ -14,7 +13,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Binary size (PRD §7: < 60 MB, < 5% growth)
+      - name: "Binary size (PRD §7: < 60 MB, < 5% growth)"
         run: cargo build --release -p lumen-app && ci/check-binary-size.sh
       - name: Eval corpus
         run: |
