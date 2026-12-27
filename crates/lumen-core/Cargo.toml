@@ -2,6 +2,7 @@
 name = "lumen-core"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 lumen-sim = { version = "0.1.0", path = "../lumen-sim" }
