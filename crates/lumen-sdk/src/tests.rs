@@ -318,3 +318,24 @@ fn a_why_answer_without_a_valid_citation_is_not_shown() {
         assert_eq!(why.llm_note.is_some(), !shown);
     }
 }
+
+/// PRD-3 §6/§10: agent input is restricted: a Spec cannot start an external solver (or anything else outside
+/// the engine), whichever tool it arrives through, and a refused patch changes nothing.
+#[test]
+fn an_agents_spec_cannot_start_an_external_solver() {
+    let mut e = engine();
+    let mut spec = lumen_ui::load_spec(Some(examples().join("projectile.ron").to_str().unwrap())).unwrap();
+    spec.physics.solver = Some(lumen_core::spec::SolverChoice::Backend("openfoam".into()));
+    let json: serde_json::Value = serde_json::from_str(&spec.to_json()).unwrap();
+
+    assert!(!e.validate_spec(SpecInput { spec: json.clone() }).unwrap().valid, "validate_spec reports it");
+    assert_eq!(e.create_session(CreateSessionInput { spec: Some(json), ..Default::default() }).unwrap_err().code, ErrorCode::ValidationFailed);
+
+    let s = pendulum_session(&mut e);
+    let patch = PatchInput { session_id: s.session_id.clone(), spec_version: s.spec_version, patch: vec![
+        PatchOp { op: "add".into(), path: "/physics/solver".into(), value: Some(json!({"Backend": "openfoam"})), from: None },
+    ] };
+    assert_eq!(e.patch_session(patch).unwrap_err().code, ErrorCode::ValidationFailed);
+    let after = e.get_state(GetStateInput { session_id: s.session_id.clone(), entities: None }).unwrap();
+    assert_eq!(after.spec_version, s.spec_version, "the refused patch changed nothing");
+}

@@ -67,7 +67,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - A "Why?" answer with no citation is rejected and not shown.
 - Headless `capture_view` works on a GPU-less CI runner. **[Proposed]** Output is within a set pixel tolerance of the GPU render on a reference scene. *Set during M2:* the two renderers shade differently by design, so the tolerance is on silhouettes: each object's pixel area overlaps the GPU render's by IoU ≥ 0.9 and its centre is within 1.5 px (measured on an Apple M4 Pro: IoU 0.97 to 0.98, within 0.5 px; test `headless_software_render_matches_the_gpu_render`).
 - CLI, SDK and MCP produce the same results for the same operations (parity test).
-- Agent-ingested files follow the same trust rules as section 9 (untrusted input is treated as restricted).
+- Agent-ingested files follow the same trust rules as section 10 (untrusted input is treated as restricted).
 
 ## 7. M3: Beta
 

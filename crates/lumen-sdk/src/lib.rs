@@ -205,7 +205,15 @@ impl Engine {
         self.require(Tool::ValidateSpec)?;
         Ok(match Session::from_json(&input.spec.to_string()) {
             Err(e) => ValidationReport { valid: false, errors: vec![Issue { path: String::new(), message: e.to_string() }], warnings: Vec::new(), physics: None },
-            Ok(spec) => report(&spec),
+            Ok(spec) => {
+                // The same test build create_session and patch_session run, so "valid" means it would be accepted.
+                let mut r = report(&spec);
+                if r.valid && let Err(e) = lumen_core::build(&spec, &lumen_core::defaults(&spec)) {
+                    r.valid = false;
+                    r.errors.push(Issue { path: String::new(), message: e.to_string() });
+                }
+                r
+            }
         })
     }
 
