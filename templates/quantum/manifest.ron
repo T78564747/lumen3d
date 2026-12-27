@@ -1,0 +1,12 @@
+Manifest(
+  archetype: "quantum",
+  title: "Quantum mechanics",
+  equations: [["E", "h", "f"], ["lambda", "h", "p"], ["E", "n", "h", "m", "L"], ["x", "p", "hbar"], ["E", "hbar", "omega"]],
+  units: [],
+  keywords: {
+    // "quantum" and "quantum mechanics" are left out: any modern physics essay uses them.
+    "wave function": 1.0, "schrödinger": 1.0, "schrodinger": 1.0, "uncertainty principle": 1.0, "planck": 0.7,
+    "photon": 0.4, "particle in a box": 1.0, "wave packet": 1.0,
+  },
+  min_numeric_columns: None,
+)

@@ -7,7 +7,7 @@ fn md(text: &str) -> ConceptGraph { ingest_markdown("doc.md", text).unwrap().gra
 #[test]
 fn manifests_load() {
     let names: Vec<String> = manifests().into_iter().map(|m| m.archetype).collect();
-    assert_eq!(names, ["mechanics", "waves", "data_landscape"]);
+    assert_eq!(names, ["mechanics", "waves", "data_landscape", "electromagnetism", "thermodynamics", "circuits", "kinetics", "quantum"]);
 }
 
 /// End to end: the example notes -> graph -> mechanics Spec -> simulation. The document's own table says a

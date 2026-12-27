@@ -122,7 +122,30 @@ pub enum Entity {
     Wave { id: String, setup: WaveSetup },
     /// Differential equations from a document, run only through the restricted evaluator (PRD-3 §7).
     Equation { id: String, system: EquationSystem },
+    /// A model run on one of lumen-sim's verified solvers: a gas, a circuit, reactions or a quantum wave packet.
+    Model { id: String, setup: ModelSetup },
 }
+
+/// Bind params to the fields by name, e.g. `"gas.temperature"`, `"rc.ohms"`, `"reactor.k1"`, `"reactor.A_0"`.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+pub enum ModelSetup {
+    /// An ideal monatomic gas in a cubic box (argon atoms): particle count, temperature (K), box side (m).
+    /// lumen-sim's gas: pressure against PV = NkT.
+    Gas { particles: u32, temperature: f64, box_size: f64 },
+    /// A series circuit switched onto a DC source at t = 0: resistor (ohm), capacitor (F), inductor (H; 0 for an
+    /// RC circuit), source (V). lumen-sim's circuit solver (checked against ngspice).
+    Circuit { volts: f64, ohms: f64, farads: f64, henries: f64 },
+    /// Mass-action reactions over named species, from initial concentrations (mol/m^3). lumen-sim's stiff
+    /// kinetics solver (checked against Cantera).
+    Reaction { species: Vec<String>, reactions: Vec<ReactionSpec>, initial: Vec<f64> },
+    /// A Gaussian wave packet in a 1-D box with hard walls, in natural units (hbar = m = 1): box length, mean
+    /// momentum, initial width. lumen-sim's Crank-Nicolson Schrodinger solver.
+    WavePacket { box_length: f64, momentum: f64, width: f64 },
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ReactionSpec { pub reactants: Vec<(String, u32)>, pub products: Vec<(String, u32)>, pub k: f64 }
 
 /// Bind params to constants and initial values by name, e.g. `"motion.k"` or `"motion.x_0"`.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -151,7 +174,7 @@ impl Entity {
         match self {
             Entity::Body(b) => &b.id,
             Entity::Particles { id, .. } | Entity::Field { id, .. } | Entity::Surface { id, .. }
-            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } | Entity::Wave { id, .. } | Entity::Equation { id, .. } => id,
+            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } | Entity::Wave { id, .. } | Entity::Equation { id, .. } | Entity::Model { id, .. } => id,
         }
     }
 }

@@ -180,3 +180,17 @@ equation-diffusion-time = simulated time { $t } s
 run-it = Run it
 run-it-hint = Run this differential equation as a simulation
 arch-equation = Equations, running
+model = Model
+model-capacitor-voltage = capacitor voltage
+model-current = current
+model-gas-pressure = Pressure from wall impacts: { $p } Pa (± { $se }); ideal gas law NkT/V: { $ideal } Pa
+model-gas-temperature = Temperature from the atoms' speeds: { $t } K
+model-circuit-now = t = { $t } s: capacitor { $v } V, current { $i } A
+model-circuit-tau = Time constant RC = { $tau } s
+model-circuit-period = Natural period 2π√(LC) = { $period } s
+model-packet = Total probability { $norm }, mean position { $x }, width { $w } (natural units)
+arch-electromagnetism = Electromagnetism
+arch-thermodynamics = Gases and heat
+arch-circuits = Circuits
+arch-kinetics = Reaction kinetics
+arch-quantum = Quantum

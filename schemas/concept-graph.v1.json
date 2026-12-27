@@ -68,7 +68,13 @@
         "Stiffness",
         "MagneticField",
         "ElectricField",
-        "Frequency"
+        "Frequency",
+        "Temperature",
+        "Voltage",
+        "Resistance",
+        "Capacitance",
+        "Inductance",
+        "Concentration"
       ],
       "type": "string"
     },

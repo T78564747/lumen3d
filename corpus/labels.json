@@ -821,7 +821,7 @@
   {
    "file": "ohm-s-law.md",
    "format": "md",
-   "expected_archetype": "concept_map",
+   "expected_archetype": "circuits",
    "equations": [
     {
      "latex": "V = I R",
@@ -832,7 +832,7 @@
      ]
     }
    ],
-   "note": "Electronics: not an M1 archetype (circuits are M3), so the Concept Map is correct.",
+   "note": "Electronics: the circuits archetype (M3) runs an RC/RLC circuit.",
    "source": {
     "title": "Ohm's law",
     "url": "https://en.wikipedia.org/w/index.php?title=Ohm%27s_law&oldid=1387779407",
@@ -842,15 +842,20 @@
    },
    "split": "dev",
    "review": {
-    "by": "project owner",
+    "by": "Claude, pending the project owner's review",
     "date": "2026-12-27",
-    "verdict": "agree"
+    "verdict": "relabelled concept_map -> circuits: the circuits archetype now exists (M3); the earlier note said the Concept Map was right only because circuits were M3",
+    "previous": {
+     "by": "project owner",
+     "date": "2026-12-27",
+     "verdict": "agree"
+    }
    }
   },
   {
    "file": "ideal-gas-law.md",
    "format": "md",
-   "expected_archetype": "concept_map",
+   "expected_archetype": "thermodynamics",
    "equations": [
     {
      "latex": "pV = nRT",
@@ -873,9 +878,14 @@
    },
    "split": "dev",
    "review": {
-    "by": "project owner",
+    "by": "Claude, pending the project owner's review",
     "date": "2026-12-27",
-    "verdict": "agree"
+    "verdict": "relabelled concept_map -> thermodynamics: the thermodynamics archetype (an ideal gas, PV = NkT) now exists (M3)",
+    "previous": {
+     "by": "project owner",
+     "date": "2026-12-27",
+     "verdict": "agree"
+    }
    }
   },
   {
@@ -925,7 +935,7 @@
      ]
     }
    ],
-   "note": "Thermodynamics: not an M1 archetype.",
+   "note": "Thermodynamics: not an M1 archetype. Thermodynamics (M3) is acceptable: an offer, not a forced choice (added by Claude 2026-12-27, pending review).",
    "source": {
     "title": "Entropy",
     "url": "https://en.wikipedia.org/w/index.php?title=Entropy&oldid=1389938329",
@@ -938,7 +948,10 @@
     "by": "project owner",
     "date": "2026-12-27",
     "verdict": "agree"
-   }
+   },
+   "also_acceptable": [
+    "thermodynamics"
+   ]
   },
   {
    "file": "arxiv-2310.01776.pdf",

@@ -6,6 +6,7 @@ pub mod correct;
 pub mod equation;
 pub mod expr;
 pub mod graph;
+pub mod model;
 pub mod restricted;
 pub mod spec;
 pub mod units;

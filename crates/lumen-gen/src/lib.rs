@@ -8,6 +8,7 @@
 
 mod concept_map;
 mod data_landscape;
+mod domains;
 mod equation;
 pub use equation::runnable;
 mod mechanics;
@@ -53,7 +54,9 @@ pub struct Manifest {
 /// The compiled-in v1 manifests (PRD §8.3: v1 archetypes are compiled in).
 pub fn manifests() -> Vec<Manifest> {
     [include_str!("../../../templates/mechanics/manifest.ron"), include_str!("../../../templates/waves/manifest.ron"),
-     include_str!("../../../templates/data_landscape/manifest.ron")]
+     include_str!("../../../templates/data_landscape/manifest.ron"), include_str!("../../../templates/electromagnetism/manifest.ron"),
+     include_str!("../../../templates/thermodynamics/manifest.ron"), include_str!("../../../templates/circuits/manifest.ron"),
+     include_str!("../../../templates/kinetics/manifest.ron"), include_str!("../../../templates/quantum/manifest.ron")]
         .iter().map(|t| ron::from_str(t).expect("built-in manifests parse")).collect()
 }
 
@@ -182,6 +185,11 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
         "concept_map" => concept_map(g),
         "waves" => waves(g),
         "data_landscape" if data_landscape::can_build(g) => data_landscape(g),
+        "electromagnetism" => domains::electromagnetism(g),
+        "thermodynamics" => domains::thermodynamics(g),
+        "circuits" => domains::circuits(g),
+        "kinetics" => domains::kinetics(g),
+        "quantum" => domains::quantum(g),
         "equation" => equation::equation_spec(g).ok_or_else(|| GenError::Invalid(vec!["the document has no differential equation that can run".into()]))?,
         other => return Err(GenError::NotImplemented(other.to_string())),
     };

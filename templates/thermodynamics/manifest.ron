@@ -1,0 +1,11 @@
+Manifest(
+  archetype: "thermodynamics",
+  title: "Gases and heat",
+  equations: [["P", "V", "n", "R", "T"], ["P", "V", "N", "k", "T"], ["E", "k", "T"], ["U", "Q", "W"], ["v", "k", "T", "m"]],
+  units: [Temperature],
+  keywords: {
+    "ideal gas": 1.0, "kinetic theory": 1.0, "gas law": 1.0, "thermodynamics": 0.9, "temperature": 0.5, "pressure": 0.6,
+    "entropy": 0.7, "boltzmann": 0.8, "heat capacity": 0.8, "molecules": 0.4,
+  },
+  min_numeric_columns: None,
+)

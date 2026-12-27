@@ -7,6 +7,7 @@ use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
 use lumen_core::equation::RunKind;
+use lumen_core::model::{sample_at, ModelKind};
 use lumen_core::spec::{Entity, Event, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
 use std::sync::{Arc, Mutex};
 
@@ -66,6 +67,7 @@ struct Snapshot {
     waves: Vec<lumen_core::build::WaveRun>,
     particles: Vec<lumen_core::build::ParticleRun>,
     equations: Vec<lumen_core::equation::EquationRun>,
+    models: Vec<lumen_core::model::ModelRun>,
 }
 
 /// The timeline keeps at most this many numbers (about 32 MB), so big particle clouds get a shorter history.
@@ -296,10 +298,12 @@ impl Viewer {
             waves: self.scene.waves.clone(),
             particles: self.scene.particles.clone(),
             equations: self.scene.equations.clone(),
+            models: self.scene.models.clone(),
         };
         let size = 20 * snap.bodies.len() + snap.waves.iter().map(|w| w.string.as_ref().map_or(4, |s| 2 * s.displacement().len())).sum::<usize>()
             + 6 * snap.particles.iter().map(|p| p.positions.len()).sum::<usize>()
-            + snap.equations.iter().map(|e| match &e.kind { RunKind::Ode(r) => r.history.len() * (r.names.len() + 2), RunKind::Diffusion(_) => 200 }).sum::<usize>() + 1;
+            + snap.equations.iter().map(|e| match &e.kind { RunKind::Ode(r) => r.history.len() * (r.names.len() + 2), RunKind::Diffusion(_) => 200 }).sum::<usize>()
+            + snap.models.iter().map(|m| m.state().len()).sum::<usize>() + 1;
         let cap = (HISTORY_BUDGET / size).clamp(60, 3600);
         if self.history.front().is_some_and(|f| f.bodies.len() != snap.bodies.len()) { self.history.clear(); } // objects were added
         while self.history.len() >= cap { self.history.pop_front(); }
@@ -318,6 +322,7 @@ impl Viewer {
         self.scene.waves = snap.waves.clone();
         self.scene.particles = snap.particles.clone();
         self.scene.equations = snap.equations.clone();
+        self.scene.models = snap.models.clone();
         self.sim_time = snap.time;
         self.alpha = 1.0;
         self.cursor = Some(k);
@@ -647,6 +652,18 @@ impl Viewer {
                 painter.text(at, egui::Align2::LEFT_BOTTOM, tr!("equation-time", t = format!("{:.2}", r.t)), egui::FontId::proportional(13.0), Color32::from_gray(220));
             }
         }
+        for m in &self.scene.models {
+            let names: Vec<String> = match &m.kind {
+                ModelKind::Circuit { .. } => vec![tr!("model-capacitor-voltage"), tr!("model-current")],
+                ModelKind::Reaction { species, .. } => species.clone(),
+                _ => continue,
+            };
+            for (k, name) in names.iter().enumerate().take(PLOT_COLORS.len()) {
+                if let Some((at, _)) = self.camera.project(Vec3::new(5.3, 4.4 - 0.45 * k as f64, 0.0), rect) {
+                    painter.text(at, egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(14.0), PLOT_COLORS[k]);
+                }
+            }
+        }
         if let Some(l) = &self.landscape {
             let font = egui::FontId::proportional(13.0);
             let (lo, hi) = if l.surface { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 4.0, 4.0)) } else { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 6.0, 4.0)) };
@@ -786,6 +803,18 @@ impl Viewer {
         }));
         for w in &self.scene.waves { out.extend(wave_drawables(w)); }
         for e in &self.scene.equations { out.extend(equation_drawables(e)); }
+        // Charged bodies leave a trail (the last 3 s of the timeline), so circular and drifting orbits show.
+        let charged: Vec<usize> = self.objects.iter().enumerate().filter(|(_, o)| self.scene.world.body(o.handle).charge != 0.0).map(|(i, _)| i).collect();
+        if !charged.is_empty() {
+            let since = self.sim_time - 3.0;
+            let recent: Vec<&Snapshot> = self.history.iter().filter(|s| s.time >= since && s.time <= self.sim_time).collect();
+            let stride = (recent.len() / 120).max(1);
+            for &i in &charged {
+                let pts: Vec<Vec3> = recent.iter().step_by(stride).filter_map(|s| s.bodies.get(i).map(|b| b.0.position)).collect();
+                for pair in pts.windows(2) { out.push(segment(pair[0], pair[1], 0.02, Color32::from_rgba_unmultiplied(240, 220, 90, 255))); }
+            }
+        }
+        for m in &self.scene.models { out.extend(model_drawables(m)); }
         for r in &self.spec.rules {
             let Rule::Rod { a, b, .. } = r else { continue };
             let pos = |id: &str| self.objects.iter().find(|o| o.name == id).map(|o| self.scene.world.interpolated_transform(o.handle, self.alpha).position);
@@ -934,6 +963,19 @@ impl Viewer {
                 }
                 ui.label(egui::RichText::new(tr!("why")).strong());
                 for line in why_lines(self.spec.labels.get(&e.id)) { ui.label(line); }
+            }
+        }
+        if !self.scene.models.is_empty() {
+            ui.separator();
+            ui.heading(tr!("model"));
+            ui.horizontal(|ui| {
+                if ui.button(if self.paused { tr!("run") } else { tr!("pause") }).clicked() { self.paused = !self.paused; }
+                if ui.button(tr!("reset")).clicked() { self.reset(); }
+            });
+            for m in &self.scene.models {
+                for line in model_readout(m) { ui.label(line); }
+                ui.label(egui::RichText::new(tr!("why")).strong());
+                for line in why_lines(self.spec.labels.get(&m.id)) { ui.label(line); }
             }
         }
         if !self.scene.waves.is_empty() {
@@ -1159,7 +1201,9 @@ pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, Strin
 
 /// An archetype's display name.
 fn archetype_name(a: &str) -> String {
-    match a { "mechanics" => tr!("arch-mechanics"), "waves" => tr!("arch-waves"), "data_landscape" => tr!("arch-data"), "concept_map" => tr!("arch-concept-map"), "equation" => tr!("arch-equation"), other => other.to_string() }
+    match a { "mechanics" => tr!("arch-mechanics"), "waves" => tr!("arch-waves"), "data_landscape" => tr!("arch-data"), "concept_map" => tr!("arch-concept-map"), "equation" => tr!("arch-equation"),
+        "electromagnetism" => tr!("arch-electromagnetism"), "thermodynamics" => tr!("arch-thermodynamics"), "circuits" => tr!("arch-circuits"),
+        "kinetics" => tr!("arch-kinetics"), "quantum" => tr!("arch-quantum"), other => other.to_string() }
 }
 
 /// The numbers a learner should see for a wave setup.
@@ -1230,6 +1274,77 @@ fn equation_drawables(e: &lumen_core::equation::EquationRun) -> Vec<Drawable> {
         }
     }
     out
+}
+
+/// Series over time, each scaled to its own largest size (zero at y = 2.5), with a marker at sample `upto`.
+fn plot_series(samples: &[(f64, Vec<f64>)], upto: usize, out: &mut Vec<Drawable>) {
+    let Some(t_end) = samples.last().map(|s| s.0).filter(|t| *t > 0.0) else { return };
+    let series = samples[0].1.len();
+    out.push(segment(Vec3::new(-5.0, 2.5, 0.0), Vec3::new(5.0, 2.5, 0.0), 0.012, Color32::from_gray(120)));
+    let scales: Vec<f64> = (0..series).map(|k| samples.iter().map(|s| s.1[k].abs()).fold(1e-12, f64::max)).collect();
+    let stride = (samples.len() / 300).max(1);
+    let pts: Vec<&(f64, Vec<f64>)> = samples.iter().step_by(stride).chain(samples.last()).collect();
+    let now = &samples[upto.clamp(1, samples.len()) - 1];
+    for (k, color) in PLOT_COLORS.iter().enumerate().take(series) {
+        let at = |(t, v): &(f64, Vec<f64>)| Vec3::new(-5.0 + 10.0 * t / t_end, 2.5 + 1.8 * v[k] / scales[k], 0.0);
+        for pair in pts.windows(2) { out.push(segment(at(pair[0]), at(pair[1]), 0.025, *color)); }
+        out.push(ball(at(now), 0.12, *color));
+    }
+    let x = -5.0 + 10.0 * now.0 / t_end;
+    out.push(segment(Vec3::new(x, 0.6, 0.0), Vec3::new(x, 4.4, 0.0), 0.01, Color32::from_gray(170)));
+}
+
+/// A model on a verified solver: the gas in its box, a circuit's or reaction's curves, the wave packet's |ψ|².
+fn model_drawables(m: &lumen_core::model::ModelRun) -> Vec<Drawable> {
+    let mut out = Vec::new();
+    match &m.kind {
+        ModelKind::Gas { gas, .. } => {
+            let (c, h) = (Vec3::new(0.0, 2.2, 0.0), 2.0);
+            for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().zip([(1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0)]) {
+                for y in [-1.0, 1.0] { out.push(segment(c + Vec3::new(a.0, y, a.1) * h, c + Vec3::new(b.0, y, b.1) * h, 0.015, Color32::from_gray(150))); }
+                out.push(segment(c + Vec3::new(a.0, -1.0, a.1) * h, c + Vec3::new(a.0, 1.0, a.1) * h, 0.015, Color32::from_gray(150)));
+            }
+            for p in &gas.positions { out.push(ball(c + (*p * (1.0 / gas.box_size) - Vec3::new(0.5, 0.5, 0.5)) * (2.0 * h), 0.05, PLOT_COLORS[1])); }
+        }
+        ModelKind::Circuit { samples, playhead, .. } => {
+            let series: Vec<(f64, Vec<f64>)> = samples.iter().map(|(t, v, i)| (*t, vec![*v, *i])).collect();
+            plot_series(&series, (playhead * series.len() as f64) as usize + 1, &mut out);
+        }
+        ModelKind::Reaction { samples, playhead, .. } => plot_series(samples, (playhead * samples.len() as f64) as usize + 1, &mut out),
+        ModelKind::Packet { solver, norm0, box_length, .. } => {
+            let rho: Vec<f64> = solver.psi().iter().map(|c| c.norm_sqr()).collect();
+            let peak = (norm0 / box_length * 8.0).max(rho.iter().copied().fold(1e-12, f64::max) * 0.5);
+            let n = rho.len();
+            let mut pts = vec![Vec3::new(-5.0, 0.5, 0.0)];
+            pts.extend(rho.iter().enumerate().map(|(i, r)| Vec3::new(-5.0 + 10.0 * (i + 1) as f64 / (n + 1) as f64, 0.5 + 3.5 * (r / peak).min(1.2), 0.0)));
+            pts.push(Vec3::new(5.0, 0.5, 0.0));
+            for pair in pts.windows(2) { out.push(segment(pair[0], pair[1], 0.03, PLOT_COLORS[2])); }
+            for x in [-5.1, 5.1] { out.push(slab(Vec3::new(x, 2.5, 0.0), Vec3::new(0.08, 2.2, 0.4), Color32::from_gray(160))); }
+        }
+    }
+    out
+}
+
+/// The panel's numbers for a model.
+fn model_readout(m: &lumen_core::model::ModelRun) -> Vec<String> {
+    match &m.kind {
+        ModelKind::Gas { gas, n, temperature, .. } => {
+            let ideal = *n as f64 * lumen_sim::gas::BOLTZMANN * temperature / gas.volume();
+            vec![tr!("model-gas-pressure", p = format!("{:.3e}", gas.pressure()), se = format!("{:.1e}", gas.pressure_standard_error()), ideal = format!("{ideal:.3e}")),
+                 tr!("model-gas-temperature", t = format!("{:.0}", gas.temperature()))]
+        }
+        ModelKind::Circuit { samples, playhead, ohms, farads, henries, .. } => {
+            let (t, v, i) = *sample_at(samples, *playhead);
+            let mut l = vec![tr!("model-circuit-now", t = format!("{t:.3}"), v = format!("{v:.3}"), i = format!("{:.3e}", i)), tr!("model-circuit-tau", tau = format!("{:.3}", ohms * farads))];
+            if *henries > 0.0 { l.push(tr!("model-circuit-period", period = format!("{:.3}", 2.0 * std::f64::consts::PI * (henries * farads).sqrt()))); }
+            l
+        }
+        ModelKind::Reaction { species, samples, playhead } => {
+            let (t, c) = sample_at(samples, *playhead);
+            vec![format!("t = {t:.2} s: {}", species.iter().zip(c).map(|(s, x)| format!("[{s}] = {:.3} mol/L", x / 1e3)).collect::<Vec<_>>().join(", "))]
+        }
+        ModelKind::Packet { solver, norm0, .. } => vec![tr!("model-packet", norm = format!("{:.6}", solver.norm() / norm0), x = format!("{:.2}", solver.mean_position()), w = format!("{:.2}", solver.width()))],
+    }
 }
 
 fn ball(p: Vec3, radius: f64, color: Color32) -> Drawable {
@@ -2328,5 +2443,30 @@ mod equation_view_tests {
         let t = h.state().scene.equations[0].time();
         h.state_mut().rewind(0);
         assert!(h.state().scene.equations[0].time() < t, "the timeline replays equations too");
+    }
+}
+
+#[cfg(test)]
+mod archetype_view_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    pub(crate) fn session(archetype: &str) -> Session {
+        let g = lumen_ingest::ingest_markdown("doc.md", "# Notes\n\nSome physics.\n").unwrap().graph;
+        lumen_gen::generate(&g, archetype).unwrap()
+    }
+
+    /// Every M3 archetype runs in the viewer, draws, and shows its readout.
+    #[test]
+    fn each_new_archetype_runs_and_draws() {
+        for a in ["electromagnetism", "thermodynamics", "circuits", "kinetics", "quantum"] {
+            let spec = session(a);
+            let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_| Viewer::new(spec.clone(), false));
+            let before = h.state().scene.state_hash();
+            for _ in 0..20 { h.step(); }
+            assert_ne!(h.state().scene.state_hash(), before, "{a} runs");
+            assert!(!h.state().drawables().is_empty(), "{a} draws");
+            if a != "electromagnetism" { h.get_by_label("Model"); }
+        }
     }
 }

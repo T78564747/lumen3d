@@ -1,0 +1,11 @@
+Manifest(
+  archetype: "circuits",
+  title: "Circuits",
+  equations: [["V", "I", "R"], ["tau", "R", "C"], ["Q", "C", "V"], ["V", "L", "I", "t"], ["P", "I", "V"]],
+  units: [Voltage, Resistance, Capacitance, Inductance],
+  keywords: {
+    "circuit": 1.0, "resistor": 1.0, "capacitor": 1.0, "inductor": 1.0, "ohm's law": 1.0, "voltage": 0.6, "electric current": 0.6,
+    "time constant": 0.7, "rc circuit": 1.0, "rlc": 1.0,
+  },
+  min_numeric_columns: None,
+)

@@ -9,6 +9,7 @@ use lumen_core::units::Dimension;
 use std::collections::BTreeMap;
 
 /// A value from the document (SI) with where it came from, or a default.
+#[derive(Clone)]
 pub(crate) struct Value { pub v: f64, pub from: Option<Provenance> }
 
 fn find<'a>(g: &'a ConceptGraph, symbols: &[&str], dim: Option<Dimension>) -> Option<&'a Node> {

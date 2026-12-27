@@ -163,15 +163,18 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
     if let Some(max) = times.last() { s += &format!("| Ingest + select time, median / max | {:.0} ms / {max:.0} ms |\n", times[times.len() / 2]); }
 
     s += "\n## Precision per chosen archetype\n\nOf the documents the selector put in each archetype, how many belong there (PRD §6.2.2 selector precision).\n\n| Chosen | Precision |\n|---|---|\n";
-    let archetypes = ["mechanics", "waves", "data_landscape", "concept_map"];
-    for a in archetypes {
+    // Every archetype that is expected or chosen somewhere, in manifest order, then the Concept Map.
+    let used: std::collections::BTreeSet<&str> = rows.iter().flat_map(|r| [r.expected.as_str(), r.chosen.as_str()]).collect();
+    let names: Vec<String> = crate::manifests().into_iter().map(|m| m.archetype).chain(["equation".to_string(), "concept_map".to_string()]).collect();
+    let archetypes: Vec<&str> = names.iter().map(String::as_str).filter(|a| used.contains(a)).collect();
+    for &a in &archetypes {
         let rs: Vec<&Row> = rows.iter().filter(|r| r.chosen == a).collect();
         s += &format!("| {a} | {} |\n", pct(rs.iter().filter(|r| ok(r)).count(), rs.len()));
     }
     s += "\n## Confusion (rows: expected, columns: chosen)\n\n| expected \\ chosen | ";
     s += &archetypes.join(" | ");
-    s += " |\n|---|---|---|---|---|\n";
-    for e in archetypes {
+    s += &format!(" |\n|---|{}\n", "---|".repeat(archetypes.len()));
+    for &e in &archetypes {
         let mut counts = BTreeMap::new();
         for r in rows.iter().filter(|r| r.expected == e) { *counts.entry(r.chosen.as_str()).or_insert(0) += 1; }
         s += &format!("| {e} | {} |\n", archetypes.iter().map(|c| counts.get(c).copied().unwrap_or(0).to_string()).collect::<Vec<_>>().join(" | "));

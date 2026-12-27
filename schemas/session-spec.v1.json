@@ -466,6 +466,31 @@
             "Equation"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A model run on one of lumen-sim's verified solvers: a gas, a circuit, reactions or a quantum wave packet.",
+          "properties": {
+            "Model": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "setup": {
+                  "$ref": "#/$defs/ModelSetup"
+                }
+              },
+              "required": [
+                "id",
+                "setup"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Model"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -932,6 +957,152 @@
         }
       ]
     },
+    "ModelSetup": {
+      "description": "Bind params to the fields by name, e.g. `\"gas.temperature\"`, `\"rc.ohms\"`, `\"reactor.k1\"`, `\"reactor.A_0\"`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An ideal monatomic gas in a cubic box (argon atoms): particle count, temperature (K), box side (m).\nlumen-sim's gas: pressure against PV = NkT.",
+          "properties": {
+            "Gas": {
+              "properties": {
+                "box_size": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "particles": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "temperature": {
+                  "format": "double",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "particles",
+                "temperature",
+                "box_size"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Gas"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A series circuit switched onto a DC source at t = 0: resistor (ohm), capacitor (F), inductor (H; 0 for an\nRC circuit), source (V). lumen-sim's circuit solver (checked against ngspice).",
+          "properties": {
+            "Circuit": {
+              "properties": {
+                "farads": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "henries": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "ohms": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "volts": {
+                  "format": "double",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "volts",
+                "ohms",
+                "farads",
+                "henries"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Circuit"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Mass-action reactions over named species, from initial concentrations (mol/m^3). lumen-sim's stiff\nkinetics solver (checked against Cantera).",
+          "properties": {
+            "Reaction": {
+              "properties": {
+                "initial": {
+                  "items": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "reactions": {
+                  "items": {
+                    "$ref": "#/$defs/ReactionSpec"
+                  },
+                  "type": "array"
+                },
+                "species": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "species",
+                "reactions",
+                "initial"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Reaction"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A Gaussian wave packet in a 1-D box with hard walls, in natural units (hbar = m = 1): box length, mean\nmomentum, initial width. lumen-sim's Crank-Nicolson Schrodinger solver.",
+          "properties": {
+            "WavePacket": {
+              "properties": {
+                "box_length": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "momentum": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "width": {
+                  "format": "double",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "box_length",
+                "momentum",
+                "width"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "WavePacket"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "MoleculeSource": {
       "oneOf": [
         {
@@ -1223,6 +1394,57 @@
           "type": "object"
         }
       ]
+    },
+    "ReactionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "k": {
+          "format": "double",
+          "type": "number"
+        },
+        "products": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "reactants": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "reactants",
+        "products",
+        "k"
+      ],
+      "type": "object"
     },
     "Rule": {
       "description": "Whitelisted physics rules; no code (PRD §8.6, §9.3).",

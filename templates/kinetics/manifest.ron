@@ -1,0 +1,11 @@
+Manifest(
+  archetype: "kinetics",
+  title: "Reaction kinetics",
+  equations: [["k", "A", "E", "R", "T"], ["r", "k", "A"], ["A", "k", "t"], ["t", "k"]],
+  units: [Concentration],
+  keywords: {
+    "reaction rate": 1.0, "rate constant": 1.0, "chemical kinetics": 1.0, "arrhenius": 1.0, "rate law": 1.0, "concentration": 0.5,
+    "reactant": 0.7, "first-order": 0.7, "half-life": 0.5, "catalyst": 0.5,
+  },
+  min_numeric_columns: None,
+)

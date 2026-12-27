@@ -1,0 +1,12 @@
+// Archetype match manifest (PRD §6.2.2, PRD-3 §7).
+Manifest(
+  archetype: "electromagnetism",
+  title: "Electromagnetism",
+  equations: [["F", "q", "v", "B"], ["r", "m", "v", "q", "B"], ["F", "k", "q", "r"], ["E", "F", "q"], ["E", "k", "q", "r"], ["omega", "q", "B", "m"]],
+  units: [Charge, MagneticField, ElectricField],
+  keywords: {
+    "electric field": 1.0, "magnetic field": 1.0, "lorentz force": 1.0, "cyclotron": 1.0, "coulomb": 0.8, "electric charge": 0.7,
+    "electromagnetism": 0.9, "charged particle": 0.9, "electrostatic": 0.8,
+  },
+  min_numeric_columns: None,
+)
