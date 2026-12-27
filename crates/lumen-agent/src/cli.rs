@@ -24,6 +24,7 @@ pub fn dispatch(engine: &mut Engine, tool: &str, input: serde_json::Value) -> Re
         }
         Tool::ValidateSpec => json(engine.validate_spec(parse(input)?)?),
         Tool::Explain => json(engine.explain(parse(input)?)?),
+        Tool::ShowSession => json(engine.show_session(parse(input)?)?),
     })
 }
 

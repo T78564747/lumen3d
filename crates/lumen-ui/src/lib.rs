@@ -114,6 +114,8 @@ pub struct Viewer {
     doc: Option<OpenDoc>,
     /// What the user did this frame, for guided steps that wait (Spec `Step.wait_for`).
     clicked: Option<String>,
+    /// What the user did, for an agent watching this session (`take_events`).
+    events: Vec<ViewerEvent>,
     changed_param: Option<String>,
     /// A Concept Map equation being plotted in place of the map.
     plotting: Option<String>,
@@ -144,7 +146,7 @@ impl Viewer {
         let params = defaults(&spec);
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
-        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
+        let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
             save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -242,6 +244,7 @@ impl Viewer {
             if let Some(ParamValue::Number(x)) = self.params.get_mut(name) { *x = (*x + inc * steps).clamp(*lo, *hi); }
             self.focused_param = k;
             self.changed_param = Some(name.clone());
+            if let Some(v) = self.params.get(name) { self.events.push(ViewerEvent::ParamChanged { name: name.clone(), value: *v }); }
             self.reset_keeping_selection();
         }
     }
@@ -517,6 +520,7 @@ impl Viewer {
             self.selected = at.and_then(|p| self.pick(p, rect));
             self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
             self.clicked = self.selection_id();
+            if let Some(id) = &self.clicked { self.events.push(ViewerEvent::Selected { id: id.clone() }); }
         }
         if response.hovered() {
             // Pinch (or Ctrl/Cmd+scroll) zooms; a mouse wheel zooms; two fingers on a trackpad pan;
@@ -659,6 +663,7 @@ impl Viewer {
             if !movable.is_empty() { self.selected = step(self.selected, &movable); self.selected_node = None; }
             else { let all: Vec<usize> = (0..self.map.nodes.len()).collect(); self.selected_node = step(self.selected_node, &all); }
             self.clicked = self.selection_id(); // selecting by keyboard counts as a click
+            if let Some(id) = &self.clicked { self.events.push(ViewerEvent::Selected { id: id.clone() }); }
             self.key_throw = None;
         }
         if t && self.selected.is_some() { self.key_throw = if self.key_throw.is_some() { None } else { Some(egui::Vec2::ZERO) }; }
@@ -801,7 +806,11 @@ impl Viewer {
                     _ => {}
                 }
             }
-            if changed { self.changed_param = changed_name; self.reset_keeping_selection(); } // params set starting conditions, so the scene restarts
+            if changed {
+                if let Some(n) = &changed_name && let Some(v) = self.params.get(n) { self.events.push(ViewerEvent::ParamChanged { name: n.clone(), value: *v }); }
+                self.changed_param = changed_name;
+                self.reset_keeping_selection();
+            } // params set starting conditions, so the scene restarts
         }
         if self.plotting.is_some() && ui.button(tr!("back-to-map")).clicked() {
             self.plotting = None;
@@ -959,6 +968,13 @@ impl Viewer {
     }
 }
 
+/// Something the user did in a session, reported to an agent that shows it (MCP notifications).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ViewerEvent {
+    ParamChanged { name: String, value: ParamValue },
+    Selected { id: String },
+}
+
 /// A parameter change the session refused (headless API).
 #[derive(Clone, Debug, PartialEq)]
 pub enum ParamError {
@@ -1009,6 +1025,12 @@ impl Viewer {
         self.cursor = None;
         Ok((applied, clamped))
     }
+
+    /// Draw with the GPU renderer (the app must have called `lumen_render::gpu::init`).
+    pub fn set_gpu(&mut self, gpu: bool) { self.gpu = gpu; }
+
+    /// What the user did since the last call (parameter changes and selections), oldest first.
+    pub fn take_events(&mut self) -> Vec<ViewerEvent> { std::mem::take(&mut self.events) }
 
     /// Advance exactly `n` fixed steps (1/120 s each by default).
     pub fn step_fixed(&mut self, n: u64) {
@@ -1998,4 +2020,24 @@ mod latency_tests {
         assert_eq!(v.input_latency_ms().unwrap().2, 600, "keeps the last 600");
     }
 }
+}
+
+#[cfg(test)]
+mod event_tests {
+    use super::*;
+    use egui_kittest::Harness;
+
+    /// What the user does is recorded for an agent watching the session.
+    #[test]
+    fn parameter_changes_and_selections_are_recorded_as_events() {
+        let lesson = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_| { let mut v = Viewer::new(lesson, false); v.paused = true; v });
+        h.step();
+        h.key_press(egui::Key::Tab); h.step();
+        h.key_press(egui::Key::CloseBracket); h.step();
+        let events = h.state_mut().take_events();
+        assert!(events.iter().any(|e| matches!(e, ViewerEvent::Selected { id } if id == "ball")), "{events:?}");
+        assert!(events.iter().any(|e| matches!(e, ViewerEvent::ParamChanged { .. })), "{events:?}");
+        assert!(h.state_mut().take_events().is_empty(), "taken once");
+    }
 }

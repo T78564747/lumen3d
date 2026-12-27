@@ -68,19 +68,51 @@ struct SessionEntry {
     source: String,
 }
 
+/// Called after an operation changes a session, e.g. to ask the app's window to repaint.
+pub type ChangeHook = Box<dyn Fn() + Send + Sync>;
+
 /// Holds ingested sources and sessions, and runs every operation under the agent's grants.
 pub struct Engine {
     grants: Grants,
     graphs: BTreeMap<String, lumen_ingest::Ingested>,
     sessions: BTreeMap<String, SessionEntry>,
     next_id: u64,
+    /// Whether an app window can show sessions (set by the app that hosts the server).
+    window: bool,
+    shown: Option<String>,
+    on_change: Option<ChangeHook>,
 }
 
 fn err(code: ErrorCode, message: impl Into<String>) -> LumenError { LumenError { code, message: message.into(), details: None } }
 
 impl Engine {
-    pub fn new(grants: Grants) -> Self { Self { grants, graphs: BTreeMap::new(), sessions: BTreeMap::new(), next_id: 1 } }
+    pub fn new(grants: Grants) -> Self { Self { grants, graphs: BTreeMap::new(), sessions: BTreeMap::new(), next_id: 1, window: false, shown: None, on_change: None } }
     pub fn grants(&self) -> &Grants { &self.grants }
+
+    /// For the app hosting the server: sessions may be shown in its window, and `hook` runs after any
+    /// change to a session (to request a repaint).
+    pub fn attach_window(&mut self, hook: ChangeHook) { self.window = true; self.on_change = Some(hook); }
+
+    /// The session shown in the window, for the app to draw and the user to drive.
+    pub fn shown_viewer_mut(&mut self) -> Option<(String, &mut Viewer)> {
+        let id = self.shown.clone()?;
+        self.sessions.get_mut(&id).map(|s| (id, &mut s.viewer))
+    }
+
+    fn changed(&self) { if let Some(h) = &self.on_change { h(); } }
+
+    /// Stop showing an agent session in the window (the user went back to their own).
+    pub fn hide_shown(&mut self) { self.shown = None; }
+
+    /// Show one of this agent's sessions in the app's window.
+    pub fn show_session(&mut self, input: SessionRef) -> Result<ShowOutput, LumenError> {
+        self.require(Tool::ShowSession)?;
+        self.session(&input.session_id)?;
+        if !self.window { return Err(err(ErrorCode::NoRenderer, "this server has no window: run it inside the app (lumen-app --serve-http)")); }
+        self.shown = Some(input.session_id.clone());
+        self.changed();
+        Ok(ShowOutput { session_id: input.session_id, shown: true })
+    }
 
     fn require(&self, tool: Tool) -> Result<(), LumenError> {
         if self.grants.allows(tool) { Ok(()) } else { Err(err(ErrorCode::PermissionDenied, format!("this agent is not granted the {} tool", tool.name()))) }
@@ -232,7 +264,9 @@ impl Engine {
         if let Some(t) = &s.table && wants_dataset(viewer.spec()) { let _ = viewer.set_table(&s.source, &t.columns, &t.rows, t.header_line); }
         s.viewer = viewer;
         s.version += 1;
-        Ok(PatchOutput { spec_version: s.version, warnings: r.warnings })
+        let out = PatchOutput { spec_version: s.version, warnings: r.warnings };
+        self.changed();
+        Ok(out)
     }
 
     /// Play, pause, step, run for some seconds, reset, or set a parameter.
@@ -272,7 +306,9 @@ impl Engine {
                 clamped = Some(c);
             }
         }
-        Ok(ControlOutput { sim_time: s.viewer.sim_time(), state_hash: hash_hex(s.viewer.state_hash()), playing: s.playing, value_applied: applied, clamped })
+        let out = ControlOutput { sim_time: s.viewer.sim_time(), state_hash: hash_hex(s.viewer.state_hash()), playing: s.playing, value_applied: applied, clamped };
+        self.changed();
+        Ok(out)
     }
 
     /// Positions, velocities, parameter values, physics grade and the state hash.

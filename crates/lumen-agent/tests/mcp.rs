@@ -57,7 +57,7 @@ fn input_schemas() -> Vec<(&'static str, Value)> {
         ("create_session", s(schemars::schema_for!(CreateSessionInput))), ("patch_session", s(schemars::schema_for!(PatchInput))),
         ("control", s(schemars::schema_for!(ControlInput))), ("get_state", s(schemars::schema_for!(GetStateInput))),
         ("capture_view", s(schemars::schema_for!(CaptureInput))), ("validate_spec", s(schemars::schema_for!(SpecInput))),
-        ("explain", s(schemars::schema_for!(ExplainInput))),
+        ("explain", s(schemars::schema_for!(ExplainInput))), ("show_session", s(schemars::schema_for!(SessionRef))),
     ]
 }
 

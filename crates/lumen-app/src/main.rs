@@ -6,6 +6,10 @@
 //! in the lumen-ui viewer, drawn by lumen-render's wgpu renderer. With no file: the built-in sandbox. Inside the app,
 //! Open… (Cmd+O) or dropping a file on the window opens another document.
 //!
+//! `lumen-app [file] --serve-http PORT [--token-file F] [GRANTS]` also runs the MCP server inside the app, so an
+//! agent's sessions can be shown in the window (`show_session`) and the user's changes reach the agent as
+//! notifications. GRANTS are the `lumen` CLI's: --allow-read DIR, --allow-write DIR, --tools a,b,c.
+//!
 //! Measurement modes for the M0 comparison (PRD §8.2):
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
 //! - `LUMEN_PAUSED=1`: start paused (for idle CPU / RAM measurement).
@@ -15,6 +19,8 @@ use lumen_core::build::{build, defaults};
 use lumen_core::spec::{Entity, SurfaceSource};
 use lumen_ui::{load_spec, Loaded, LoadedTable, Viewer};
 use std::path::Path;
+
+mod hosted;
 
 /// Load a file for the viewer. Spec files load directly; documents go through ingest and generation
 /// (as `archetype` when given, else the selector's choice), reporting what was chosen and why. When the
@@ -66,7 +72,17 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
-    let arg = std::env::args().nth(1).map(std::path::PathBuf::from);
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let (grants, mut rest) = lumen_agent::cli::parse_grants(&raw).unwrap_or_else(|e| { eprintln!("lumen-app: {e}"); std::process::exit(2) });
+    let flag_value = |rest: &mut Vec<String>, flag: &str| -> Option<String> {
+        let i = rest.iter().position(|a| a == flag)?;
+        rest.remove(i);
+        (i < rest.len()).then(|| rest.remove(i))
+    };
+    let serve_port: Option<u16> = flag_value(&mut rest, "--serve-http").map(|p| p.parse().unwrap_or_else(|_| { eprintln!("lumen-app: --serve-http needs a port"); std::process::exit(2) }));
+    let token_file = flag_value(&mut rest, "--token-file").map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".lumen").join("agent-token"));
+    let arg = rest.first().map(std::path::PathBuf::from);
     let loaded = match load(arg.as_deref(), None) {
         Ok(l) => l,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
@@ -97,6 +113,9 @@ fn main() -> eframe::Result {
         }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
-        Ok(Box::new(v))
+        match serve_port {
+            Some(port) => Ok(Box::new(hosted::Hosted::start(v, grants, port, &token_file, cc.egui_ctx.clone(), gpu).unwrap_or_else(|e| { eprintln!("lumen-app: {e}"); std::process::exit(1) }))),
+            None => Ok(Box::new(v)),
+        }
     }))
 }

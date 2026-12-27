@@ -2616,13 +2616,18 @@ dependencies = [
 name = "lumen-app"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "eframe",
+ "lumen-agent",
  "lumen-core",
  "lumen-gen",
  "lumen-ingest",
  "lumen-render",
+ "lumen-sdk",
  "lumen-ui",
  "rfd",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -4006,6 +4011,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "serde_path_to_error",
  "sha2 0.11.3",
  "sse-stream",
  "thiserror 2.0.24",

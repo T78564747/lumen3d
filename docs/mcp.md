@@ -32,6 +32,24 @@ lumen serve --http --port 7357 --allow-read ~/notes
 # The token is new on every launch and written to ~/.lumen/agent-token (readable by you only).
 ```
 
+## Inside the app: show sessions to the user
+
+```sh
+lumen-app --serve-http 7357 --allow-read ~/notes
+```
+
+runs the same MCP server inside the desktop app. An agent calls `show_session` and the window shows that
+session, with a bar saying so and a button back to the user's own session. While it is shown:
+
+- the user drives it like any session, and it runs in real time (so call `get_state` rather than predicting
+  `state_hash`);
+- each parameter change arrives at the agent as a notification `session/param_changed`
+  `{session_id, name, value}`, and each selection as `session/user_event`
+  `{session_id, event: "selected", element_id}`;
+- the window repaints when the agent steps or patches the session.
+
+Notifications go to the agent's connection that made the last tool call.
+
 ## Tools
 
 | Tool | What it does |
@@ -45,6 +63,7 @@ lumen serve --http --port 7357 --allow-read ~/notes
 | `capture_view` | PNG of the 3D view (up to 1920×1080, optional camera) |
 | `validate_spec` | Check a Spec without creating anything |
 | `explain` | "Why?": an element's trust label and source passages, marked `untrusted` |
+| `show_session` | Show one of your sessions in the app's window (when the server runs inside the app, below) |
 
 Typical flow: `ingest` → `suggest_archetypes` → `create_session` → `control` / `get_state` / `capture_view`.
 Input and output schemas for every tool are published in [`schemas/tools/`](../schemas/tools).

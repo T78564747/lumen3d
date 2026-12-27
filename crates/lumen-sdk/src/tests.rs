@@ -65,6 +65,7 @@ fn every_tool_outside_the_grant_is_denied_and_changes_nothing() {
         full.capture_view(CaptureInput { session_id: id.clone(), width: None, height: None, camera: None }).unwrap_err(),
         full.validate_spec(SpecInput { spec: json!({}) }).unwrap_err(),
         full.explain(ExplainInput { session_id: id.clone(), element_id: "length".into() }).unwrap_err(),
+        full.show_session(SessionRef { session_id: id.clone() }).unwrap_err(),
     ];
     assert_eq!(denied.len(), Tool::ALL.len(), "every tool is covered");
     assert!(denied.iter().all(|e| e.code == ErrorCode::PermissionDenied), "{denied:?}");
@@ -195,4 +196,23 @@ fn published_tool_schemas_are_up_to_date() {
         if std::env::var("LUMEN_WRITE_SCHEMA").is_ok() { std::fs::create_dir_all(&dir).unwrap(); std::fs::write(&path, &text).unwrap(); }
         assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), text, "{name} changed: regenerate with LUMEN_WRITE_SCHEMA=1");
     }
+}
+
+#[test]
+fn sessions_show_in_a_window_only_when_the_app_hosts_the_server() {
+    let mut e = engine();
+    let s = pendulum_session(&mut e);
+    assert_eq!(e.show_session(SessionRef { session_id: s.session_id.clone() }).unwrap_err().code, ErrorCode::NoRenderer, "no window");
+    let repaints = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let r = repaints.clone();
+    e.attach_window(Box::new(move || { r.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }));
+    assert_eq!(e.show_session(SessionRef { session_id: "s99".into() }).unwrap_err().code, ErrorCode::NotFound);
+    assert!(e.show_session(SessionRef { session_id: s.session_id.clone() }).unwrap().shown);
+    step(&mut e, &s.session_id, 10);
+    assert!(repaints.load(std::sync::atomic::Ordering::SeqCst) >= 2, "showing and stepping ask for a repaint");
+    let (id, viewer) = e.shown_viewer_mut().unwrap();
+    assert_eq!(id, s.session_id);
+    assert!(viewer.sim_time() > 0.0);
+    e.hide_shown();
+    assert!(e.shown_viewer_mut().is_none());
 }
