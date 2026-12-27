@@ -329,6 +329,19 @@ pub fn validate(s: &Session) -> Validation {
             }
         }
     }
+    for (i, q) in s.quizzes.iter().enumerate() {
+        let p = format!("quizzes[{i}]");
+        let blank = |t: &str| t.trim().is_empty();
+        match q {
+            Quiz::MultipleChoice { question, options, answer } => if blank(question) || options.len() < 2 || options.iter().any(|o| blank(o)) || *answer >= options.len() {
+                err(p, "a multiple-choice quiz needs a question, at least two options and an answer among them".into());
+            },
+            Quiz::Numeric { question, answer, tolerance } => if blank(question) || !answer.is_finite() || !(tolerance.is_finite() && *tolerance >= 0.0) {
+                err(p, "a numeric quiz needs a question, a finite answer and a tolerance >= 0".into());
+            },
+            Quiz::PredictOutcome { setup, observable } => if blank(setup) || blank(observable) { err(p, "a predict-then-reveal quiz needs a setup and what to watch".into()); },
+        }
+    }
     let rule_kinds: BTreeSet<&str> = s.rules.iter().map(Rule::kind).collect();
     for key in s.labels.keys() {
         if !ids.contains(key) && !graph_nodes.contains(key) && param(key).is_none() && !rule_kinds.contains(key.as_str()) {

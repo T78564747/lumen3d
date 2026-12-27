@@ -8,7 +8,7 @@ use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
 use lumen_core::equation::RunKind;
 use lumen_core::model::{sample_at, ModelKind};
-use lumen_core::spec::{Entity, Event, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
+use lumen_core::spec::{Entity, Event, Interaction, Quiz, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
 use std::sync::{Arc, Mutex};
 
 #[macro_use]
@@ -16,6 +16,8 @@ mod i18n;
 mod landscape;
 mod map;
 mod editor;
+pub mod sweep;
+pub mod tools;
 use lumen_sim::report::Grade;
 use lumen_sim::{BodyHandle, BodyType, Quat, RigidBody, Shape, Transform, Vec3};
 use std::collections::BTreeMap;
@@ -145,7 +147,21 @@ pub struct Viewer {
     bench: Option<Bench>,
     /// The session editor, while open.
     editor: Option<editor::Editor>,
+    /// Ruler, protractor and stopwatch (PRD-3 §7 learning tools).
+    pub tools: tools::Tools,
+    /// The learner's answers to the Spec's quizzes, one per quiz.
+    quiz: Vec<QuizState>,
+    /// "Change X, watch Y": the chosen slider, the chosen quantity, and the last plot.
+    graph: GraphState,
 }
+
+#[derive(Clone, Debug, Default)]
+struct GraphState { x: Option<String>, y: usize, points: Vec<(f64, f64)>, plotted: Option<(String, String)> }
+
+/// A quiz being answered: the choice or typed answer, whether it was checked and right, and for a
+/// predict-then-reveal practical whether the run was revealed.
+#[derive(Clone, Debug, Default)]
+struct QuizState { choice: Option<usize>, text: String, result: Option<bool>, revealed: bool }
 
 fn at(x: f64, y: f64, z: f64) -> Transform { Transform { position: Vec3::new(x, y, z), orientation: Quat::IDENTITY } }
 
@@ -156,8 +172,9 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(),
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
+        v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v.landscape = v.spec.entities.iter().find_map(|e| match e {
             lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Expr(l), .. } =>
@@ -407,6 +424,105 @@ impl Viewer {
         *self = v;
     }
 
+    /// "Check yourself": the Spec's quizzes, checked here; a predict-then-reveal practical restarts the run once the
+    /// learner has written a prediction.
+    fn quiz_panel(&mut self, ui: &mut egui::Ui) {
+        if self.spec.quizzes.is_empty() { return; }
+        if self.quiz.len() != self.spec.quizzes.len() { self.quiz = vec![QuizState::default(); self.spec.quizzes.len()]; }
+        ui.separator();
+        ui.heading(tr!("quiz-heading"));
+        let mut reveal = false;
+        for (i, (q, st)) in self.spec.quizzes.iter().zip(self.quiz.iter_mut()).enumerate() {
+            ui.push_id(("quiz", i), |ui| match q {
+                Quiz::MultipleChoice { question, options, answer } => {
+                    ui.label(question);
+                    for (k, o) in options.iter().enumerate() { if ui.radio_value(&mut st.choice, Some(k), o).changed() { st.result = None; } }
+                    if ui.add_enabled(st.choice.is_some(), egui::Button::new(tr!("quiz-check"))).clicked() { st.result = Some(st.choice == Some(*answer)); }
+                    match st.result {
+                        Some(true) => { ui.colored_label(Color32::from_rgb(0, 158, 115), tr!("quiz-right")); }
+                        Some(false) => { ui.colored_label(Color32::from_rgb(230, 159, 0), tr!("quiz-wrong")); }
+                        None => {}
+                    }
+                }
+                Quiz::Numeric { question, answer, tolerance } => {
+                    ui.label(question);
+                    ui.horizontal(|ui| {
+                        let l = ui.label(tr!("quiz-your-answer"));
+                        if ui.add(egui::TextEdit::singleline(&mut st.text).desired_width(90.0)).labelled_by(l.id).changed() { st.result = None; }
+                        if ui.button(tr!("quiz-check")).clicked() { st.result = Some(st.text.trim().parse::<f64>().is_ok_and(|x| (x - answer).abs() <= *tolerance)); }
+                    });
+                    match st.result {
+                        Some(true) => { ui.colored_label(Color32::from_rgb(0, 158, 115), tr!("quiz-right-value", answer = format!("{answer:.3}"))); }
+                        Some(false) => { ui.colored_label(Color32::from_rgb(230, 159, 0), tr!("quiz-not-yet")); }
+                        None => {}
+                    }
+                }
+                Quiz::PredictOutcome { setup, observable } => {
+                    ui.label(setup);
+                    let l = ui.label(tr!("quiz-prediction"));
+                    ui.add_enabled(!st.revealed, egui::TextEdit::multiline(&mut st.text).desired_rows(2).desired_width(f32::INFINITY)).labelled_by(l.id);
+                    if !st.revealed && ui.add_enabled(!st.text.trim().is_empty(), egui::Button::new(tr!("quiz-reveal"))).clicked() { st.revealed = true; reveal = true; }
+                    if st.revealed { ui.label(egui::RichText::new(tr!("quiz-watch", what = observable.as_str())).strong()); }
+                }
+            });
+        }
+        if reveal { self.reset_keeping_selection(); self.paused = false; }
+    }
+
+    /// "Change X, watch Y" (PRD-3 §7): pick a slider and a quantity; Plot runs the session across the slider's range.
+    /// The marker is the slider's current value; clicking the graph sets the slider (the link back to the scene).
+    fn graph_panel(&mut self, ui: &mut egui::Ui) {
+        let sliders: Vec<String> = self.spec.params.iter().filter(|p| matches!(p, Param::Slider { .. })).map(|p| p.name().to_string()).collect();
+        let obs = sweep::observables(&self.scene);
+        if sliders.is_empty() || obs.is_empty() { return; }
+        egui::CollapsingHeader::new(tr!("graph-heading")).show(ui, |ui| {
+            let g = &mut self.graph;
+            if g.x.as_ref().is_none_or(|x| !sliders.contains(x)) { g.x = sliders.first().cloned(); }
+            g.y = g.y.min(obs.len() - 1);
+            ui.horizontal(|ui| {
+                ui.label(tr!("graph-change"));
+                egui::ComboBox::from_id_salt("graph_x").selected_text(g.x.clone().unwrap_or_default()).show_ui(ui, |ui| {
+                    for s in &sliders { ui.selectable_value(&mut g.x, Some(s.clone()), s); }
+                });
+            });
+            ui.horizontal(|ui| {
+                ui.label(tr!("graph-watch"));
+                egui::ComboBox::from_id_salt("graph_y").selected_text(obs[g.y].name()).show_ui(ui, |ui| {
+                    for (i, o) in obs.iter().enumerate() { ui.selectable_value(&mut g.y, i, o.name()); }
+                });
+            });
+            let x = g.x.clone().expect("set above");
+            if ui.button(tr!("graph-plot")).clicked() {
+                g.points = sweep::sweep(&self.spec, &self.params, &x, &obs[g.y]);
+                g.plotted = Some((x.clone(), obs[g.y].name()));
+            }
+        });
+        let Some((x, y)) = self.graph.plotted.clone() else { return };
+        if self.graph.points.len() < 2 { ui.label(tr!("graph-nothing")); return; }
+        let pts = self.graph.points.clone();
+        let (xlo, xhi) = (pts[0].0, pts[pts.len() - 1].0);
+        let (ylo, yhi) = pts.iter().fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p.1), b.max(p.1)));
+        let (yl, yh) = if yhi - ylo < 1e-12 { (ylo - 1.0, yhi + 1.0) } else { (ylo, yhi) };
+        let (response, painter) = ui.allocate_painter(egui::vec2(ui.available_width().min(320.0), 170.0), Sense::click());
+        let r = response.rect.shrink2(egui::vec2(8.0, 14.0));
+        let at = |(px, py): (f64, f64)| egui::pos2(r.left() + ((px - xlo) / (xhi - xlo).max(1e-12)) as f32 * r.width(), r.bottom() - ((py - yl) / (yh - yl)) as f32 * r.height());
+        painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::from_gray(90)), egui::StrokeKind::Inside);
+        painter.add(egui::Shape::line(pts.iter().map(|p| at(*p)).collect(), Stroke::new(2.0, PLOT_COLORS[0])));
+        for p in &pts { painter.circle_filled(at(*p), 2.5, PLOT_COLORS[0]); }
+        if let Some(ParamValue::Number(cur)) = self.params.get(&x) {
+            let px = at((*cur, yl)).x;
+            painter.line_segment([egui::pos2(px, r.top()), egui::pos2(px, r.bottom())], Stroke::new(1.0, Color32::from_rgb(255, 230, 80)));
+        }
+        let font = egui::FontId::proportional(11.0);
+        painter.text(egui::pos2(r.left(), r.bottom() + 2.0), egui::Align2::LEFT_TOP, format!("{x}: {xlo:.3} … {xhi:.3}"), font.clone(), Color32::from_gray(200));
+        painter.text(egui::pos2(r.left(), r.top() - 2.0), egui::Align2::LEFT_BOTTOM, format!("{y}: {yl:.3} … {yh:.3}"), font, Color32::from_gray(200));
+        if response.clicked() && let Some(p) = response.interact_pointer_pos() {
+            let v = xlo + ((p.x - r.left()) / r.width()).clamp(0.0, 1.0) as f64 * (xhi - xlo);
+            let _ = self.set_param(&x, ParamValue::Number(v), true);
+        }
+        response.on_hover_text(tr!("graph-hint"));
+    }
+
     /// Open the editor; for a document, with its extracted graph and saved corrections (the Source tab).
     fn open_editor(&mut self) {
         let mut ed = editor::Editor::new(self.current_spec());
@@ -575,7 +691,16 @@ impl Viewer {
             }
             if let (Some(drag), Some(i)) = (self.throw_drag.take(), self.selected) { self.throw(i, drag); }
         }
-        if response.clicked() {
+        if response.clicked() && self.tools.measure != tools::Measure::Off {
+            // Measuring: a click places a point on the object under it, or on the floor.
+            if let Some(at) = response.interact_pointer_pos() {
+                let p = match self.pick(at, rect) {
+                    Some(i) => Some(self.scene.world.body(self.objects[i].handle).transform.position),
+                    None => { let (o, d) = self.camera.ray(at, rect); tools::on_floor(o, d) }
+                };
+                if let Some(p) = p { self.tools.add_point(p); }
+            }
+        } else if response.clicked() {
             let at = response.interact_pointer_pos();
             self.selected = at.and_then(|p| self.pick(p, rect));
             self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
@@ -652,6 +777,10 @@ impl Viewer {
                 painter.text(at, egui::Align2::LEFT_BOTTOM, tr!("equation-time", t = format!("{:.2}", r.t)), egui::FontId::proportional(13.0), Color32::from_gray(220));
             }
         }
+        if let (Some(r), Some(p)) = (self.tools.reading(), self.tools.points.last()) && let Some((at, _)) = self.camera.project(*p, rect) {
+            let text = match self.tools.measure { tools::Measure::Ruler => tr!("ruler-reading", d = format!("{r:.3}")), _ => tr!("protractor-reading", a = format!("{r:.1}")) };
+            painter.text(at + egui::vec2(12.0, -12.0), egui::Align2::LEFT_BOTTOM, text, egui::FontId::proportional(15.0), Color32::from_rgb(255, 230, 80));
+        }
         for m in &self.scene.models {
             let names: Vec<String> = match &m.kind {
                 ModelKind::Circuit { .. } => vec![tr!("model-capacitor-voltage"), tr!("model-current")],
@@ -719,6 +848,12 @@ impl Viewer {
         let (pgup, pgdn, open, close, p, n, b) = (pressed(Key::PageUp), pressed(Key::PageDown), pressed(Key::OpenBracket), pressed(Key::CloseBracket), pressed(Key::P), pressed(Key::N), pressed(Key::B));
         let (plus, minus) = (pressed(Key::Plus) || pressed(Key::Equals), pressed(Key::Minus));
         let (back, forward) = (pressed(Key::Comma), pressed(Key::Period));
+        // W starts and stops the stopwatch; K places a measuring point at the selected object (or the view's centre).
+        if pressed(Key::W) { self.tools.toggle_stopwatch(self.sim_time); }
+        if pressed(Key::K) && self.tools.measure != tools::Measure::Off {
+            let p = self.selected.map_or(self.camera.target, |i| self.scene.world.body(self.objects[i].handle).transform.position);
+            self.tools.add_point(p);
+        }
         // , and . step through the timeline (pausing), like a video player.
         if (back || forward) && self.history.len() > 1 {
             let cur = self.cursor.unwrap_or(self.history.len() - 1);
@@ -815,6 +950,13 @@ impl Viewer {
             }
         }
         for m in &self.scene.models { out.extend(model_drawables(m)); }
+        let tool_color = Color32::from_rgb(255, 230, 80);
+        for p in &self.tools.points { out.push(ball(*p, 0.07, tool_color)); }
+        match (self.tools.measure, self.tools.points.as_slice()) {
+            (tools::Measure::Ruler, [a, b]) => out.push(segment(*a, *b, 0.02, tool_color)),
+            (tools::Measure::Protractor, [v, rest @ ..]) => for p in rest { out.push(segment(*v, *p, 0.02, tool_color)); },
+            _ => {}
+        }
         for r in &self.spec.rules {
             let Rule::Rod { a, b, .. } = r else { continue };
             let pos = |id: &str| self.objects.iter().find(|o| o.name == id).map(|o| self.scene.world.interpolated_transform(o.handle, self.alpha).position);
@@ -1004,6 +1146,29 @@ impl Viewer {
             }
         }
         ui.separator();
+        self.quiz_panel(ui);
+        self.graph_panel(ui);
+        egui::CollapsingHeader::new(tr!("tools")).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                for (m, label) in [(tools::Measure::Off, tr!("tool-off")), (tools::Measure::Ruler, tr!("tool-ruler")), (tools::Measure::Protractor, tr!("tool-protractor"))] {
+                    if ui.selectable_label(self.tools.measure == m, label).clicked() { self.tools.set_measure(m); }
+                }
+            });
+            if self.tools.measure != tools::Measure::Off {
+                ui.label(egui::RichText::new(tr!("tool-hint")).small());
+                match self.tools.reading() {
+                    Some(r) if self.tools.measure == tools::Measure::Ruler => { ui.label(tr!("ruler-reading", d = format!("{r:.3}"))); }
+                    Some(r) => { ui.label(tr!("protractor-reading", a = format!("{r:.1}"))); }
+                    None => {}
+                }
+            }
+            ui.horizontal(|ui| {
+                let label = if self.tools.stopwatch_running() { tr!("stopwatch-stop") } else { tr!("stopwatch-start") };
+                if ui.button(label).on_hover_text("W").clicked() { self.tools.toggle_stopwatch(self.sim_time); }
+                if ui.button(tr!("stopwatch-reset")).clicked() { self.tools.reset_stopwatch(); }
+                ui.label(tr!("stopwatch-reading", t = format!("{:.3}", self.tools.stopwatch(self.sim_time))));
+            });
+        });
         ui.horizontal(|ui| {
             if ui.button(tr!("screenshot")).on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
             if ui.button(tr!("save-session")).on_hover_text(tr!("save-session-hint", path = self.save_path.display())).clicked() { self.save_session(); }
@@ -2468,5 +2633,82 @@ mod archetype_view_tests {
             assert!(!h.state().drawables().is_empty(), "{a} draws");
             if a != "electromagnetism" { h.get_by_label("Model"); }
         }
+    }
+}
+
+#[cfg(test)]
+mod learning_tools_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    fn harness(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| { let mut v = Viewer::new(spec.clone(), false); v.paused = true; v });
+        h.step();
+        h
+    }
+    fn click(h: &mut Harness<'_, Viewer>, label: &str) { h.get_by_label(label).click(); h.step(); h.step(); }
+    fn key(h: &mut Harness<'_, Viewer>, k: egui::Key) { h.key_press(k); h.step(); }
+
+    /// PRD-3 §7: quizzes are checked in the panel; numeric answers come from the session's own values.
+    #[test]
+    fn quizzes_are_checked() {
+        let spec = crate::archetype_view_tests::session("electromagnetism");
+        let Quiz::Numeric { answer, .. } = spec.quizzes[0].clone() else { panic!("a numeric quiz first") };
+        assert!((answer - 2.0).abs() < 1e-9, "r = mv/(qB) with the defaults");
+        let mut h = harness(spec);
+        h.get_by_label("Check yourself");
+        click(&mut h, "halves");
+        h.get_all_by_label("Check").nth(1).expect("the multiple-choice Check").click(); h.step(); h.step();
+        h.get_by_label("Right.");
+        h.state_mut().quiz[0].text = "2.0".into();
+        h.get_all_by_label("Check").next().expect("the numeric Check").click(); h.step(); h.step();
+        assert_eq!(h.state().quiz[0].result, Some(true));
+    }
+
+    /// Predict-then-reveal: the run restarts only after a prediction is written.
+    #[test]
+    fn predict_then_reveal() {
+        let mut h = harness(crate::equation_view_tests::oscillator());
+        h.get_by_label("Check yourself");
+        click(&mut h, "Reveal: run it");
+        assert!(!h.state().quiz[0].revealed && h.state().paused, "nothing happens until a prediction is written");
+        h.state_mut().quiz[0].text = "The period gets shorter.".into();
+        h.step();
+        click(&mut h, "Reveal: run it");
+        assert!(h.state().quiz[0].revealed && !h.state().paused);
+        h.get_by_label_contains("Now watch");
+    }
+
+    /// "Change X, watch Y" plots from the panel.
+    #[test]
+    fn change_x_watch_y_plots() {
+        let mut h = harness(crate::equation_view_tests::oscillator());
+        click(&mut h, "Change X, watch Y");
+        click(&mut h, "Plot");
+        let g = &h.state().graph;
+        assert!(g.points.len() >= 8 && g.plotted.is_some(), "{:?}", g.points);
+    }
+
+    /// The ruler by keyboard (Tab selects, K places a point) and the stopwatch on W, on simulated time.
+    #[test]
+    fn ruler_and_stopwatch_from_the_keyboard() {
+        let mut h = harness(crate::archetype_view_tests::session("electromagnetism"));
+        click(&mut h, "Tools: ruler, protractor, stopwatch");
+        click(&mut h, "Ruler");
+        key(&mut h, egui::Key::Tab);
+        key(&mut h, egui::Key::K);
+        key(&mut h, egui::Key::Escape);
+        key(&mut h, egui::Key::K);
+        let (ion, target) = (h.state().tools.points[0], h.state().camera.target);
+        assert!((h.state().tools.reading().unwrap() - (ion - target).length()).abs() < 1e-9);
+        key(&mut h, egui::Key::W);
+        h.state_mut().paused = false;
+        for _ in 0..30 { h.step(); }
+        let ran = h.state().sim_time;
+        key(&mut h, egui::Key::W); // stopped at the start of this frame, before it advances
+        let t = h.state().tools.stopwatch(h.state().sim_time);
+        assert!(t > 0.0 && (t - ran).abs() < 1e-6, "counted simulated time: {t} vs {ran}");
+        for _ in 0..5 { h.step(); }
+        assert_eq!(h.state().tools.stopwatch(h.state().sim_time), t, "stopped");
     }
 }

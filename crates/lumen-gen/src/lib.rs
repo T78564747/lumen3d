@@ -12,6 +12,7 @@ mod domains;
 mod equation;
 pub use equation::runnable;
 mod mechanics;
+mod quiz;
 mod waves;
 
 use lumen_core::expr::Expr;
@@ -194,6 +195,7 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
     fit_slider_ranges(&mut spec);
+    if spec.quizzes.is_empty() { spec.quizzes = quiz::for_spec(&spec); }
     let v = lumen_core::validate(&spec);
     if !v.is_ok() { return Err(GenError::Invalid(v.errors.iter().map(|i| format!("{}: {}", i.path, i.message)).collect())); }
     Ok(spec)
