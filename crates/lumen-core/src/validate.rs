@@ -29,7 +29,7 @@ impl Validation {
 
 /// What a binding points at.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp), /** A numeric field of a Wave setup. */ Wave { id: String, field: String } }
+pub enum Target { Body { id: String, prop: BodyProp }, World(WorldProp), /** A numeric field of a Wave setup. */ Wave { id: String, field: String }, /** A constant or initial value of an Equation. */ Equation { id: String, field: String } }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum BodyProp { Mass, Restitution, Friction, Charge, Position(usize), Velocity(usize), LaunchAngle, LaunchSpeed, Switch(String), /** Length of the rod ending at this body. */ RodLength, /** Starting angle from straight below the rod's other end. */ RodAngle }
@@ -64,7 +64,13 @@ pub fn parse_target(path: &str, session: &Session) -> Result<Target, String> {
                     return if rest.len() == 1 && wave_fields(setup).iter().any(|(f, _)| *f == field) { Ok(Target::Wave { id: id.to_string(), field: field.to_string() }) }
                         else { Err(format!("unknown wave field {path:?}; this setup has {}", wave_fields(setup).iter().map(|f| f.0).collect::<Vec<_>>().join(", "))) };
                 }
-                Some(_) => return Err(format!("{id:?} is not a body or wave")),
+                Some(Entity::Equation { system, .. }) => {
+                    let field = rest.first().copied().unwrap_or("");
+                    let fields = crate::equation::fields(system);
+                    return if rest.len() == 1 && fields.iter().any(|f| f == field) { Ok(Target::Equation { id: id.to_string(), field: field.to_string() }) }
+                        else { Err(format!("unknown equation field {path:?}; this system has {}", fields.join(", "))) };
+                }
+                Some(_) => return Err(format!("{id:?} is not a body, wave or equation")),
                 None => return Err(format!("no entity {id:?}")),
             }
             let prop = match rest {
@@ -103,6 +109,8 @@ pub fn wave_fields(setup: &WaveSetup) -> &'static [(&'static str, Dimension)] {
 pub fn target_dimension(t: &Target) -> Option<Dimension> {
     use Dimension::*;
     match t {
+        // An equation's constants are in the document's own units; the slider's unit only converts the value.
+        Target::Equation { .. } => Some(Dimensionless),
         Target::Wave { field, .. } => Some(match field.as_str() {
             "length" | "wavelength" | "separation" | "screen" => Length, "speed" => Speed, "angle" => Angle, _ => Dimensionless,
         }),
@@ -183,6 +191,9 @@ pub fn validate(s: &Session) -> Validation {
             Entity::Surface { source: SurfaceSource::Dataset(path), .. } if path.trim().is_empty() => err(format!("entities[{i}].source"), "empty dataset path".into()),
             _ => {}
         }
+    }
+    for (i, e) in s.entities.iter().enumerate() {
+        if let Entity::Equation { system, .. } = e && let Err(m) = crate::equation::check(system) { err(format!("entities[{i}].system"), m); }
     }
     for (i, e) in s.entities.iter().enumerate() {
         let Entity::Wave { setup, .. } = e else { continue };
@@ -269,6 +280,7 @@ pub fn validate(s: &Session) -> Validation {
         let Some(prm) = param(name) else { err(p, format!("no param named {name:?}")); continue };
         let target = match parse_target(path, s) { Ok(t) => t, Err(e) => { err(p, e); continue } };
         match (prm, target_dimension(&target)) {
+            (Param::Slider { .. }, Some(_)) if matches!(target, Target::Equation { .. }) => {}
             (Param::Slider { unit, .. }, Some(want)) => {
                 if let Some((have, _)) = units::parse(unit) && have != want {
                     err(p, format!("slider unit {unit:?} is {have:?}, but {path} needs {want:?}"));
@@ -319,11 +331,14 @@ pub fn validate(s: &Session) -> Validation {
     // Particles bounce off the floor: a contact model with no named validation reference.
     if s.entities.iter().any(|e| matches!(e, Entity::Particles { .. })) { domains.push(Domain::RigidContacts); }
     for e in &s.entities {
+        if let Entity::Equation { system: crate::spec::EquationSystem::Diffusion { .. }, .. } = e { domains.push(Domain::Thermodynamics); }
         if let Entity::Wave { setup, .. } = e { domains.push(if matches!(setup, WaveSetup::Refraction { .. }) { Domain::Optics } else { Domain::Waves }); }
     }
     if rule_kinds.contains("Diffusion") { domains.push(Domain::Thermodynamics); }
     let backend = matches!(solver, SolverChoice::Backend(_));
-    let grade = if !backend && domains.iter().all(|d| report::info(*d).grade() == Grade::VerifiedEngineering) && !domains.is_empty() {
+    // A general equation from a document has no reference solution, so it is never graded verified.
+    let ode = s.entities.iter().any(|e| matches!(e, Entity::Equation { system: EquationSystem::Ode { .. }, .. }));
+    let grade = if !backend && !ode && domains.iter().all(|d| report::info(*d).grade() == Grade::VerifiedEngineering) && !domains.is_empty() {
         Grade::VerifiedEngineering
     } else {
         Grade::SimplifiedPreview

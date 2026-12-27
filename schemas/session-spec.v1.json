@@ -441,6 +441,110 @@
             "Wave"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Differential equations from a document, run only through the restricted evaluator (PRD-3 §7).",
+          "properties": {
+            "Equation": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "system": {
+                  "$ref": "#/$defs/EquationSystem"
+                }
+              },
+              "required": [
+                "id",
+                "system"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Equation"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EquationSystem": {
+      "description": "Bind params to constants and initial values by name, e.g. `\"motion.k\"` or `\"motion.x_0\"`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "d state[i] / dt = rhs[i], each rhs in the LaTeX subset over the states, `t` and the constants, starting\nfrom `initial` (one value per state). Integrated by RK4 with time and step limits.",
+          "properties": {
+            "Ode": {
+              "properties": {
+                "constants": {
+                  "additionalProperties": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "default": {},
+                  "type": "object"
+                },
+                "initial": {
+                  "items": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "rhs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "state": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "state",
+                "rhs",
+                "initial"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Ode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "du/dt = coeff d²u/dx² on [0, length] with u = 0 at both ends, from a pulse in the middle (lumen-sim's\nverified Crank-Nicolson solver).",
+          "properties": {
+            "Diffusion": {
+              "properties": {
+                "coeff": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "length": {
+                  "format": "double",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "coeff",
+                "length"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "Diffusion"
+          ],
+          "type": "object"
         }
       ]
     },

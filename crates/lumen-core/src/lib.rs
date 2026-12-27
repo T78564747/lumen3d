@@ -3,8 +3,10 @@
 
 pub mod build;
 pub mod correct;
+pub mod equation;
 pub mod expr;
 pub mod graph;
+pub mod restricted;
 pub mod spec;
 pub mod units;
 pub mod validate;

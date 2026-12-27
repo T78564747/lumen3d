@@ -132,7 +132,7 @@ pub struct ValidationReport {
 pub struct CreateSessionInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graph_id: Option<String>,
-    /// "mechanics", "waves", "data_landscape" or "concept_map".
+    /// "mechanics", "waves", "data_landscape", "equation" (run the document's differential equations) or "concept_map".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archetype: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

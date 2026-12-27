@@ -192,7 +192,11 @@ fn tokenize(src: &str) -> Result<Vec<(usize, Tok)>, ParseError> {
     Ok(out)
 }
 
-struct Parser { toks: Vec<(usize, Tok)>, pos: usize }
+struct Parser { toks: Vec<(usize, Tok)>, pos: usize, depth: usize }
+
+/// Input limits: documents are untrusted, and the parser and evaluator are recursive.
+pub const MAX_SOURCE_BYTES: usize = 4000;
+const MAX_NESTING: usize = 200;
 
 impl Parser {
     fn peek(&self) -> Option<&Tok> { self.toks.get(self.pos).map(|t| &t.1) }
@@ -277,10 +281,21 @@ impl Parser {
         }
     }
 
+    /// Run a recursive step, refusing input nested more than MAX_NESTING deep (a stack-overflow guard).
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, ParseError>) -> Result<T, ParseError> {
+        self.depth += 1;
+        if self.depth > MAX_NESTING { return Err(ParseError { at: self.pos, message: format!("nested more than {MAX_NESTING} deep") }); }
+        let r = f(self);
+        self.depth -= 1;
+        r
+    }
+
     fn unary(&mut self) -> Result<Expr, ParseError> {
-        if self.eat('-') { return Ok(Expr::Neg(Box::new(self.unary()?))); }
-        if self.eat('+') { return self.unary(); }
-        self.power()
+        self.nested(|p| {
+            if p.eat('-') { return Ok(Expr::Neg(Box::new(p.unary()?))); }
+            if p.eat('+') { return p.unary(); }
+            p.power()
+        })
     }
 
     fn power(&mut self) -> Result<Expr, ParseError> {
@@ -336,7 +351,9 @@ impl Parser {
         }
     }
 
-    fn primary(&mut self) -> Result<Expr, ParseError> {
+    fn primary(&mut self) -> Result<Expr, ParseError> { self.nested(|p| p.primary_inner()) }
+
+    fn primary_inner(&mut self) -> Result<Expr, ParseError> {
         self.skip_ignored();
         let Some(t) = self.peek().cloned() else { return self.err("unexpected end of input") };
         self.pos += 1;
@@ -393,9 +410,10 @@ impl Parser {
 fn fmt_num(n: f64) -> String { if n.fract() == 0.0 { format!("{}", n as i64) } else { n.to_string() } }
 
 pub fn parse(src: &str) -> Result<Equation, ParseError> {
+    if src.len() > MAX_SOURCE_BYTES { return Err(ParseError { at: 0, message: format!("longer than {MAX_SOURCE_BYTES} bytes") }); }
     let toks = tokenize(&normalize(src))?;
     if toks.is_empty() { return Err(ParseError { at: 0, message: "empty expression".into() }); }
-    Parser { toks, pos: 0 }.equation()
+    Parser { toks, pos: 0, depth: 0 }.equation()
 }
 
 impl Expr {

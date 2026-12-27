@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke};
 use lumen_render::{bounding_radius, Camera, Drawable};
 use std::time::Instant;
 use lumen_core::build::{build, defaults, ParamValue, Scene};
+use lumen_core::equation::RunKind;
 use lumen_core::spec::{Entity, Event, Interaction, Label, Locator, Param, Rule, Session, SolverChoice, Trust, WaveSetup};
 use std::sync::{Arc, Mutex};
 
@@ -64,6 +65,7 @@ struct Snapshot {
     bodies: Vec<(Transform, Vec3, Vec3)>,
     waves: Vec<lumen_core::build::WaveRun>,
     particles: Vec<lumen_core::build::ParticleRun>,
+    equations: Vec<lumen_core::equation::EquationRun>,
 }
 
 /// The timeline keeps at most this many numbers (about 32 MB), so big particle clouds get a shorter history.
@@ -293,9 +295,11 @@ impl Viewer {
             bodies: self.objects.iter().map(|o| { let b = self.scene.world.body(o.handle); (b.transform, b.linear_velocity, b.angular_velocity) }).collect(),
             waves: self.scene.waves.clone(),
             particles: self.scene.particles.clone(),
+            equations: self.scene.equations.clone(),
         };
         let size = 20 * snap.bodies.len() + snap.waves.iter().map(|w| w.string.as_ref().map_or(4, |s| 2 * s.displacement().len())).sum::<usize>()
-            + 6 * snap.particles.iter().map(|p| p.positions.len()).sum::<usize>() + 1;
+            + 6 * snap.particles.iter().map(|p| p.positions.len()).sum::<usize>()
+            + snap.equations.iter().map(|e| match &e.kind { RunKind::Ode(r) => r.history.len() * (r.names.len() + 2), RunKind::Diffusion(_) => 200 }).sum::<usize>() + 1;
         let cap = (HISTORY_BUDGET / size).clamp(60, 3600);
         if self.history.front().is_some_and(|f| f.bodies.len() != snap.bodies.len()) { self.history.clear(); } // objects were added
         while self.history.len() >= cap { self.history.pop_front(); }
@@ -313,6 +317,7 @@ impl Viewer {
         }
         self.scene.waves = snap.waves.clone();
         self.scene.particles = snap.particles.clone();
+        self.scene.equations = snap.equations.clone();
         self.sim_time = snap.time;
         self.alpha = 1.0;
         self.cursor = Some(k);
@@ -630,6 +635,18 @@ impl Viewer {
                 }
             }
         }
+        for e in &self.scene.equations {
+            let RunKind::Ode(r) = &e.kind else { continue };
+            let scales = ode_scales(r);
+            for (k, (name, v)) in r.names.iter().zip(e.state()).enumerate().take(PLOT_COLORS.len()) {
+                if let Some((at, _)) = self.camera.project(Vec3::new(5.3, 2.5 + 1.8 * v / scales[k], 0.0), rect) {
+                    painter.text(at, egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(14.0), PLOT_COLORS[k]);
+                }
+            }
+            if let Some((at, _)) = self.camera.project(Vec3::new(-5.0, 4.9, 0.0), rect) {
+                painter.text(at, egui::Align2::LEFT_BOTTOM, tr!("equation-time", t = format!("{:.2}", r.t)), egui::FontId::proportional(13.0), Color32::from_gray(220));
+            }
+        }
         if let Some(l) = &self.landscape {
             let font = egui::FontId::proportional(13.0);
             let (lo, hi) = if l.surface { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 4.0, 4.0)) } else { (Vec3::new(-4.0, 0.0, -4.0), Vec3::new(4.0, 6.0, 4.0)) };
@@ -768,6 +785,7 @@ impl Viewer {
             color: map::color(&n.kind), fixed: true, selected: self.selected_node == Some(i),
         }));
         for w in &self.scene.waves { out.extend(wave_drawables(w)); }
+        for e in &self.scene.equations { out.extend(equation_drawables(e)); }
         for r in &self.spec.rules {
             let Rule::Rod { a, b, .. } = r else { continue };
             let pos = |id: &str| self.objects.iter().find(|o| o.name == id).map(|o| self.scene.world.interpolated_transform(o.handle, self.alpha).position);
@@ -881,6 +899,9 @@ impl Viewer {
                     // Equations that can be plotted (one or two free variables) get a plot (PRD §6.2.2).
                     if n.kind == "Equation" && self.plotting.is_none() {
                         let latex = self.spec.labels.get(&n.id).and_then(|l| l.provenance.first()).map_or(n.label.clone(), |p| p.quote.clone());
+                        // A differential equation can run (PRD-3 §7): the document is generated again as `equation`.
+                        if [r"\frac{d", r"\dot", r"\partial", "'"].iter().any(|m| latex.contains(m)) && let Some(path) = self.doc.as_ref().map(|d| d.path.clone())
+                            && ui.button(tr!("run-it")).on_hover_text(tr!("run-it-hint")).clicked() { self.open(&path, Some("equation")); return; }
                         match landscape::from_function(&latex) {
                             Ok(l) => if ui.button(tr!("plot-it")).clicked() { self.landscape = Some(l); self.plotting = Some(n.id.clone()); self.camera.target = Vec3::new(0.0, 2.0, 0.0); self.camera.distance = 16.0; },
                             Err(e) => { ui.label(egui::RichText::new(e).small().weak()); }
@@ -889,6 +910,30 @@ impl Viewer {
                     ui.label(egui::RichText::new(tr!("why")).strong());
                     for line in why_lines(self.spec.labels.get(&n.id)) { ui.label(line); }
                 }
+            }
+        }
+        if !self.scene.equations.is_empty() {
+            ui.separator();
+            ui.heading(tr!("equations"));
+            ui.horizontal(|ui| {
+                if ui.button(if self.paused { tr!("run") } else { tr!("pause") }).clicked() { self.paused = !self.paused; }
+                if ui.button(tr!("reset")).clicked() { self.reset(); }
+            });
+            for e in &self.scene.equations {
+                match &e.kind {
+                    RunKind::Ode(r) => {
+                        for (name, src) in r.names.iter().zip(&r.sources) { ui.monospace(format!("d{name}/dt = {src}")); }
+                        let values: Vec<String> = r.names.iter().zip(e.state()).map(|(n, v)| format!("{n} = {v:.4}")).collect();
+                        ui.label(format!("{}   ({})", values.join(", "), tr!("equation-time", t = format!("{:.2}", r.t))));
+                        if let Some(why) = &r.stopped { ui.colored_label(ui.visuals().warn_fg_color, why); }
+                    }
+                    RunKind::Diffusion(d) => {
+                        ui.monospace(format!("∂u/∂t = {:.3e} ∂²u/∂x²", d.solver.diffusivity));
+                        ui.label(tr!("equation-diffusion-time", t = format!("{:.3e}", d.t)));
+                    }
+                }
+                ui.label(egui::RichText::new(tr!("why")).strong());
+                for line in why_lines(self.spec.labels.get(&e.id)) { ui.label(line); }
             }
         }
         if !self.scene.waves.is_empty() {
@@ -1114,7 +1159,7 @@ pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, Strin
 
 /// An archetype's display name.
 fn archetype_name(a: &str) -> String {
-    match a { "mechanics" => tr!("arch-mechanics"), "waves" => tr!("arch-waves"), "data_landscape" => tr!("arch-data"), "concept_map" => tr!("arch-concept-map"), other => other.to_string() }
+    match a { "mechanics" => tr!("arch-mechanics"), "waves" => tr!("arch-waves"), "data_landscape" => tr!("arch-data"), "concept_map" => tr!("arch-concept-map"), "equation" => tr!("arch-equation"), other => other.to_string() }
 }
 
 /// The numbers a learner should see for a wave setup.
@@ -1145,6 +1190,46 @@ fn refraction_rays(n1: f64, n2: f64, angle_deg: f64) -> (Vec3, (Vec3, bool)) {
 fn segment(a: Vec3, b: Vec3, radius: f64, color: Color32) -> Drawable {
     let d = b - a;
     Drawable { shape: Shape::Capsule { half_height: d.length() / 2.0, radius }, transform: Transform { position: (a + b) * 0.5, orientation: rotation_from_y(d) }, color, fixed: true, selected: false }
+}
+
+/// Okabe-Ito colours for plotted quantities.
+const PLOT_COLORS: [Color32; 4] = [Color32::from_rgb(230, 159, 0), Color32::from_rgb(86, 180, 233), Color32::from_rgb(0, 158, 115), Color32::from_rgb(204, 121, 167)];
+
+/// Each quantity's plot scale: its largest size so far (never zero).
+fn ode_scales(r: &lumen_core::equation::OdeRun) -> Vec<f64> {
+    (0..r.names.len()).map(|k| r.history.iter().map(|(_, v)| v[k].abs()).fold(1e-9, f64::max)).collect()
+}
+
+/// A running equation: each quantity over the last 10 s, and a bead at the first one; or the diffusing profile.
+fn equation_drawables(e: &lumen_core::equation::EquationRun) -> Vec<Drawable> {
+    let mut out = vec![segment(Vec3::new(-5.0, 2.5, 0.0), Vec3::new(5.0, 2.5, 0.0), 0.012, Color32::from_gray(120))];
+    match &e.kind {
+        RunKind::Ode(r) => {
+            let window = 10.0;
+            let t0 = (r.t - window).max(0.0);
+            let scales = ode_scales(r);
+            let pts: Vec<&(f64, Vec<f64>)> = r.history.iter().filter(|(t, _)| *t >= t0).collect();
+            let stride = (pts.len() / 300).max(1);
+            let sampled: Vec<&(f64, Vec<f64>)> = pts.iter().step_by(stride).copied().chain(pts.last().copied()).collect();
+            for (k, color) in PLOT_COLORS.iter().enumerate().take(r.names.len()) {
+                let at = |(t, v): &(f64, Vec<f64>)| Vec3::new(-5.0 + 10.0 * (t - t0) / window, 2.5 + 1.8 * v[k] / scales[k], 0.0);
+                for pair in sampled.windows(2) { out.push(segment(at(pair[0]), at(pair[1]), 0.03, *color)); }
+            }
+            let x = 3.0 * e.state()[0] / scales[0];
+            out.push(segment(Vec3::new(-3.2, 0.3, 2.0), Vec3::new(3.2, 0.3, 2.0), 0.02, Color32::from_gray(150)));
+            out.push(ball(Vec3::new(x, 0.3, 2.0), 0.22, PLOT_COLORS[0]));
+        }
+        RunKind::Diffusion(d) => {
+            let u = d.solver.values();
+            let n = u.len();
+            let at = |i: usize, v: f64| Vec3::new(-5.0 + 10.0 * (i + 1) as f64 / (n + 1) as f64, 0.5 + 3.5 * v / d.peak0, 0.0);
+            let mut pts = vec![Vec3::new(-5.0, 0.5, 0.0)];
+            pts.extend(u.iter().enumerate().map(|(i, v)| at(i, *v)));
+            pts.push(Vec3::new(5.0, 0.5, 0.0));
+            for pair in pts.windows(2) { out.push(segment(pair[0], pair[1], 0.03, PLOT_COLORS[0])); }
+        }
+    }
+    out
 }
 
 fn ball(p: Vec3, radius: f64, color: Color32) -> Drawable {
@@ -2217,5 +2302,31 @@ mod correction_ui_tests {
         assert_eq!(fixed.latex, "T = 2\\pi\\sqrt{L/g}");
         assert!(h.state().editor.is_none(), "the editor closes on reopen");
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod equation_view_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    pub(crate) fn oscillator() -> Session {
+        let g = lumen_ingest::ingest_markdown("spring.md", "# Spring\n\n$$\\frac{d^2 x}{dt^2} = -\\frac{k}{m} x$$\n\nwith $k = 4$ N/m and $m = 1$ kg.\n").unwrap().graph;
+        lumen_gen::generate(&g, "equation").unwrap()
+    }
+
+    /// PRD-3 §7: a document's differential equation runs in the viewer, plotted, with its panel.
+    #[test]
+    fn a_documents_equation_runs_and_is_plotted() {
+        let spec = oscillator();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_| Viewer::new(spec.clone(), false));
+        for _ in 0..30 { h.step(); }
+        assert!(h.state().scene.equations[0].time() > 0.0, "it runs");
+        h.get_by_label("Equations");
+        assert!(h.state().drawables().len() > 20, "the plot is drawn");
+        h.state_mut().paused = true;
+        let t = h.state().scene.equations[0].time();
+        h.state_mut().rewind(0);
+        assert!(h.state().scene.equations[0].time() < t, "the timeline replays equations too");
     }
 }

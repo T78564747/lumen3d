@@ -8,6 +8,8 @@
 
 mod concept_map;
 mod data_landscape;
+mod equation;
+pub use equation::runnable;
 mod mechanics;
 mod waves;
 
@@ -180,6 +182,7 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
         "concept_map" => concept_map(g),
         "waves" => waves(g),
         "data_landscape" if data_landscape::can_build(g) => data_landscape(g),
+        "equation" => equation::equation_spec(g).ok_or_else(|| GenError::Invalid(vec!["the document has no differential equation that can run".into()]))?,
         other => return Err(GenError::NotImplemented(other.to_string())),
     };
     fit_slider_ranges(&mut spec);
@@ -208,6 +211,10 @@ pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
         Choice::Offer(list) => list[0].archetype.clone(),
         Choice::ConceptMap => "concept_map".to_string(),
     };
+    // PRD-3 §7: rather than a Concept Map, a document's differential equation runs directly.
+    if archetype == "concept_map" && runnable(g) && let Ok(spec) = generate(g, "equation") {
+        return Ok((spec, Choice::Chosen(Suggestion { archetype: "equation".into(), score: 0.0, reasons: vec!["the document has a differential equation that runs directly".into()] })));
+    }
     match generate(g, &archetype) {
         Ok(spec) => Ok((spec, choice)),
         Err(GenError::Invalid(why)) if archetype != "concept_map" => {

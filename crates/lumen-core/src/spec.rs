@@ -120,6 +120,19 @@ pub enum Entity {
     Label { id: String, text: String, anchor: String },
     /// A waves & optics demonstration (PRD §6.2.3), run on lumen-sim's verified wave and optics solvers.
     Wave { id: String, setup: WaveSetup },
+    /// Differential equations from a document, run only through the restricted evaluator (PRD-3 §7).
+    Equation { id: String, system: EquationSystem },
+}
+
+/// Bind params to constants and initial values by name, e.g. `"motion.k"` or `"motion.x_0"`.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+pub enum EquationSystem {
+    /// d state[i] / dt = rhs[i], each rhs in the LaTeX subset over the states, `t` and the constants, starting
+    /// from `initial` (one value per state). Integrated by RK4 with time and step limits.
+    Ode { state: Vec<String>, rhs: Vec<String>, #[serde(default)] constants: BTreeMap<String, f64>, initial: Vec<f64> },
+    /// du/dt = coeff d²u/dx² on [0, length] with u = 0 at both ends, from a pulse in the middle (lumen-sim's
+    /// verified Crank-Nicolson solver).
+    Diffusion { coeff: f64, length: f64 },
 }
 
 /// Bind params to the fields by name, e.g. `"string.mode"` or `"slits.wavelength"`.
@@ -138,7 +151,7 @@ impl Entity {
         match self {
             Entity::Body(b) => &b.id,
             Entity::Particles { id, .. } | Entity::Field { id, .. } | Entity::Surface { id, .. }
-            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } | Entity::Wave { id, .. } => id,
+            | Entity::Graph { id, .. } | Entity::Molecule { id, .. } | Entity::Label { id, .. } | Entity::Wave { id, .. } | Entity::Equation { id, .. } => id,
         }
     }
 }

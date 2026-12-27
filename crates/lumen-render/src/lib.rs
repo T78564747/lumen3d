@@ -107,8 +107,11 @@ pub fn draw_cpu(painter: &egui::Painter, cam: &Camera, rect: Rect, items: &[Draw
             }
         }
     }
-    let mut order: Vec<(&Drawable, f64)> = items.iter().filter(|d| !d.fixed).filter_map(|d| cam.project(d.transform.position, rect).map(|(_, z)| (d, z))).collect();
-    for &(d, _) in &order {
+    // The grid above stands in for floor slabs only; other fixed items (pivots, wave strings, plots) are drawn,
+    // without shadows.
+    let floor_like = |d: &Drawable| d.fixed && matches!(d.shape, Shape::Cuboid { half_extents: h } if d.transform.position.y + h.y <= 0.05);
+    let mut order: Vec<(&Drawable, f64)> = items.iter().filter(|d| !floor_like(d)).filter_map(|d| cam.project(d.transform.position, rect).map(|(_, z)| (d, z))).collect();
+    for &(d, _) in order.iter().filter(|(d, _)| !d.fixed) {
         let t = d.transform;
         let r = bounding_radius(d.shape) * 0.9;
         let scale = 1.0 / (1.0 + 0.25 * t.position.y.max(0.0));
@@ -301,5 +304,23 @@ mod headless_tests {
         let c = at(80, 60);
         assert!(c[0] > 100 && c[0] > c[1] * 2, "the ball is red at the centre: {c:?}");
         assert_eq!(render_cpu_rgba(&cam, 160, 120, &[ball], bg), img, "deterministic");
+    }
+}
+
+#[cfg(test)]
+mod cpu_fixed_tests {
+    use super::*;
+    use lumen_sim::{Quat, Transform};
+
+    /// Headless captures show fixed items that are not floors (wave strings, plots, pivots); the floor slab is
+    /// replaced by the grid.
+    #[test]
+    fn the_cpu_renderer_draws_fixed_items_except_floors() {
+        let cam = Camera { yaw: 0.0, pitch: 0.2, distance: 8.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() };
+        let bg = Color32::from_rgb(28, 32, 40);
+        let red = |fixed, shape, y| Drawable { shape, transform: Transform { position: Vec3::new(0.0, y, 0.0), orientation: Quat::IDENTITY }, color: Color32::from_rgb(230, 30, 30), fixed, selected: false };
+        let reds = |items: &[Drawable]| render_cpu_rgba(&cam, 200, 150, items, bg).as_chunks::<4>().0.iter().filter(|p| p[0] > 150 && p[1] < 80).count();
+        assert!(reds(&[red(true, Shape::Sphere { radius: 0.5 }, 1.5)]) > 100, "a fixed sphere is drawn");
+        assert_eq!(reds(&[red(true, Shape::Cuboid { half_extents: Vec3::new(8.0, 0.05, 8.0) }, 0.0)]), 0, "a fixed floor slab is not");
     }
 }

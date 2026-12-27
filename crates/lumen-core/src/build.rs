@@ -138,6 +138,8 @@ pub struct Scene {
     pub waves: Vec<WaveRun>,
     /// Particle clouds, in Spec order.
     pub particles: Vec<ParticleRun>,
+    /// Equations from documents (equation-to-simulation), in Spec order.
+    pub equations: Vec<crate::equation::EquationRun>,
     springs: Vec<Spring>,
     rods: Vec<Rod>,
     coulomb: Option<f64>,
@@ -149,6 +151,7 @@ impl Scene {
     /// Advance by one rendered frame (fixed steps inside); returns the interpolation fraction.
     pub fn advance(&mut self, frame_dt: f64) -> f64 {
         for w in &mut self.waves { w.advance(frame_dt.clamp(0.0, 0.1)); }
+        for e in &mut self.equations { e.advance(frame_dt); }
         let (springs, rods, coulomb, handles, particles) = (&self.springs, &self.rods, self.coulomb, &self.bodies, &mut self.particles);
         self.world.advance(frame_dt, |w| {
             apply_forces(w, springs, coulomb, handles);
@@ -170,6 +173,7 @@ impl Scene {
             for x in [t.position.x, t.position.y, t.position.z, t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w, v.x, v.y, v.z, w.x, w.y, w.z] { eat(x); }
         }
         for p in &self.particles { for (a, b) in p.positions.iter().zip(&p.velocities) { for x in [a.x, a.y, a.z, b.x, b.y, b.z] { eat(x); } } }
+        for e in &self.equations { eat(e.time()); for x in e.state() { eat(x); } }
         for w in &self.waves {
             eat(w.time);
             if let Some(s) = &w.string { for &u in s.displacement() { eat(u); } }
@@ -263,7 +267,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
     for e in &s.entities {
         match e {
             Entity::Body(b) if matches!(b.shape, ShapeSpec::Mesh(_)) => unsupported.push(format!("mesh body {:?}", b.id)),
-            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } | Entity::Surface { .. } | Entity::Particles { .. } => {} // Graph, Label and Surface are drawn by the viewer; Wave runs below
+            Entity::Body(_) | Entity::Label { .. } | Entity::Graph { .. } | Entity::Wave { .. } | Entity::Equation { .. } | Entity::Surface { .. } | Entity::Particles { .. } => {} // Graph, Label and Surface are drawn by the viewer; Wave runs below
             other => unsupported.push(format!("{} entity {:?}", entity_kind(other), other.id())),
         }
     }
@@ -316,7 +320,7 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
         _ => None,
     }).collect();
     for (name, target) in bound {
-        if matches!(target, Target::Wave { .. }) { continue; } // applied to the wave setups below
+        if matches!(target, Target::Wave { .. } | Target::Equation { .. }) { continue; } // applied to the wave and equation setups below
         let prm = s.params.iter().find(|p| p.name() == name.as_str()).expect("validated");
         let value = params.get(name.as_str()).copied().unwrap_or_else(|| defaults(s)[name.as_str()]);
         let si = match (prm, value) {
@@ -378,7 +382,21 @@ pub fn build(s: &Session, params: &BTreeMap<String, ParamValue>) -> Result<Scene
         Entity::Particles { id, count, emitter } => Some(ParticleRun::new(id.clone(), *count, emitter, s.seed)),
         _ => None,
     }).collect();
-    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, waves, particles, springs, rods, coulomb })
+    let mut equations = Vec::new();
+    for e in &s.entities {
+        let Entity::Equation { id, system } = e else { continue };
+        let mut overrides = BTreeMap::new();
+        for (name, path) in &s.bindings {
+            let Ok(Target::Equation { id: tid, field }) = validate::parse_target(path, s) else { continue };
+            if &tid != id { continue; }
+            let Some(Param::Slider { unit, range: (lo, hi), .. }) = s.params.iter().find(|p| p.name() == name.as_str()) else { return Err(BuildError::BadParam(format!("{name} must be a slider"))) };
+            let Some(ParamValue::Number(x)) = params.get(name.as_str()).copied().or_else(|| defaults(s).get(name.as_str()).copied()) else { continue };
+            if !(lo..=hi).contains(&&x) { return Err(BuildError::BadParam(format!("{name} = {x} is outside ({lo}, {hi})"))); }
+            overrides.insert(field, x * units::parse(unit).expect("validated").1);
+        }
+        equations.push(crate::equation::EquationRun::new(id.clone(), system, &overrides).map_err(|e| BuildError::BadParam(format!("{id}: {e}")))?);
+    }
+    Ok(Scene { world, bodies, solver: v.solver, grade: v.grade, waves, particles, equations, springs, rods, coulomb })
 }
 
 fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter().find(|(i, _)| i == id).expect("validated").1 }
@@ -386,7 +404,7 @@ fn find(bodies: &[(String, BodyHandle)], id: &str) -> BodyHandle { bodies.iter()
 fn entity_kind(e: &Entity) -> &'static str {
     match e {
         Entity::Body(_) => "Body", Entity::Particles { .. } => "Particles", Entity::Field { .. } => "Field", Entity::Surface { .. } => "Surface",
-        Entity::Graph { .. } => "Graph", Entity::Molecule { .. } => "Molecule", Entity::Label { .. } => "Label", Entity::Wave { .. } => "Wave",
+        Entity::Graph { .. } => "Graph", Entity::Molecule { .. } => "Molecule", Entity::Label { .. } => "Label", Entity::Wave { .. } => "Wave", Entity::Equation { .. } => "Equation",
     }
 }
 

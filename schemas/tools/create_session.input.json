@@ -4,7 +4,7 @@
   "description": "Create a session from an ingested source (`graph_id`, optionally forcing an `archetype`) or from a `spec`.",
   "properties": {
     "archetype": {
-      "description": "\"mechanics\", \"waves\", \"data_landscape\" or \"concept_map\".",
+      "description": "\"mechanics\", \"waves\", \"data_landscape\", \"equation\" (run the document's differential equations) or \"concept_map\".",
       "type": [
         "string",
         "null"

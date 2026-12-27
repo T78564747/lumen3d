@@ -174,3 +174,9 @@ editor-value = value
 editor-saved-corrections = Saved corrections
 editor-undo = Undo
 corrections-save-failed = Could not save the corrections: { $error }
+equations = Equations
+equation-time = t = { $t } s
+equation-diffusion-time = simulated time { $t } s
+run-it = Run it
+run-it-hint = Run this differential equation as a simulation
+arch-equation = Equations, running
