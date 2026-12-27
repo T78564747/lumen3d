@@ -1858,13 +1858,22 @@
     },
     "Trust": {
       "description": "PRD §6.2.7 trust labels.",
-      "enum": [
-        "Sourced",
-        "Template",
-        "Assumed",
-        "AiGenerated"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "Sourced",
+            "Template",
+            "Assumed",
+            "AiGenerated"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "Ocr",
+          "description": "Read from a scan by OCR: check against the page.",
+          "type": "string"
+        }
+      ]
     },
     "WaveSetup": {
       "description": "Bind params to the fields by name, e.g. `\"string.mode\"` or `\"slits.wavelength\"`.",

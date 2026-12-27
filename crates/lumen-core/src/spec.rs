@@ -340,7 +340,7 @@ pub struct Label {
 
 /// PRD §6.2.7 trust labels.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Trust { Sourced, Template, Assumed, AiGenerated }
+pub enum Trust { Sourced, Template, Assumed, AiGenerated, /** Read from a scan by OCR: check against the page. */ Ocr }
 
 #[derive(Debug)]
 pub enum ParseError { Json(serde_json::Error), Ron(ron::error::SpannedError) }

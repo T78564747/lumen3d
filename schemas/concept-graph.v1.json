@@ -744,6 +744,10 @@
       },
       "type": "array"
     },
+    "ocr": {
+      "description": "The text came from OCR of a scan: lower trust (PRD-3 §7).",
+      "type": "boolean"
+    },
     "source_id": {
       "type": "string"
     },

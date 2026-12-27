@@ -217,3 +217,15 @@ fn the_mechanics_scenario_follows_the_most_discussed_topic() {
     let pendulum = generate(&md("# Pendulum\n\nA pendulum swings; the pendulum period depends on its length. Each pendulum here is simple.\n"), "mechanics").unwrap();
     assert!(pendulum.rules.iter().any(|r| matches!(r, lumen_core::spec::Rule::Rod { .. })));
 }
+
+/// PRD-3 §7: values read from a scan carry the visible lower OCR label, never Sourced.
+#[test]
+fn ocr_values_are_labelled_ocr() {
+    let mut g = md("# Projectile motion\n\nA ball is launched at $v_0 = 12$ m/s and $\\theta = 45$ degrees; the range is $R = \\frac{v_0^2 \\sin 2\\theta}{g}$.\n");
+    let sourced = generate(&g, "mechanics").unwrap();
+    assert!(sourced.labels.values().any(|l| l.trust == lumen_core::spec::Trust::Sourced));
+    g.ocr = true;
+    let scanned = generate(&g, "mechanics").unwrap();
+    assert!(!scanned.labels.values().any(|l| l.trust == lumen_core::spec::Trust::Sourced));
+    assert!(scanned.labels.values().any(|l| l.trust == lumen_core::spec::Trust::Ocr));
+}

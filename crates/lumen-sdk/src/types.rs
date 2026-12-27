@@ -42,7 +42,7 @@ impl std::fmt::Display for LumenError {
 }
 impl std::error::Error for LumenError {}
 
-/// Read a document. Give `path` (inside a granted folder; .md, .csv, .pdf) or inline `text`.
+/// Read a document. Give `path` (inside a granted folder; .md, .csv, .pdf (scans by OCR), .tex, .html, .json, .ipynb) or inline `text`.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IngestInput {

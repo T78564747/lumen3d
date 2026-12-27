@@ -89,6 +89,7 @@ trust-sourced = Sourced
 trust-template = Template
 trust-assumed = Assumed
 trust-ai = AI-generated, verify
+trust-ocr = From OCR of a scan, verify against the page
 why-none = No source recorded for this element.
 why-template = A default from the template, not from the document.
 why-assumed = Assumed by the generator; the document does not state it.

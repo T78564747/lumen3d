@@ -27,7 +27,10 @@ mod hosted;
 /// selector is unsure, its top archetypes come back as an offer. A `Surface(source: Dataset(..))` gets its
 /// table: from the ingested file, or for a Spec file, from the dataset path next to the Spec.
 fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> {
-    let is_document = path.is_some_and(|p| p.extension().is_some_and(|e| ["md", "markdown", "csv", "pdf"].contains(&e.to_string_lossy().to_lowercase().as_str())));
+    let ext = path.and_then(|p| p.extension()).map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    // A .json file may be a Spec (tried first) or a document.
+    let json_spec = ext == "json" && path.and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| lumen_core::spec::Session::from_json(&t).is_ok());
+    let is_document = !json_spec && ["md", "markdown", "csv", "pdf", "tex", "latex", "html", "htm", "json", "ipynb"].contains(&ext.as_str());
     let wants_table = |spec: &lumen_core::spec::Session| spec.entities.iter().find_map(|e| match e {
         Entity::Surface { source: SurfaceSource::Dataset(d), .. } => Some(d.clone()),
         _ => None,
@@ -106,7 +109,7 @@ fn main() -> eframe::Result {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
         let mut v = Viewer::new(lumen_core::spec::Session::from_ron(lumen_ui::DEFAULT_SPEC).expect("built-in sandbox"), gpu);
         v.loader = Some(Box::new(|p, a| load(Some(p), a)));
-        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "md", "markdown", "csv", "ron", "json"]).pick_file()));
+        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "md", "markdown", "csv", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
         match arg.as_deref() {
             Some(path) => v.show(path, loaded),
             None => v.save_path = "lumen-session.ron".into(), // the sandbox, already shown

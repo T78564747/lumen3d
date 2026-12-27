@@ -196,6 +196,8 @@ pub fn generate(g: &ConceptGraph, archetype: &str) -> Result<Session, GenError> 
     };
     fit_slider_ranges(&mut spec);
     if spec.quizzes.is_empty() { spec.quizzes = quiz::for_spec(&spec); }
+    // Values read from a scan carry the lower OCR label, not Sourced (PRD-3 §7).
+    if g.ocr { for l in spec.labels.values_mut() { if l.trust == lumen_core::spec::Trust::Sourced { l.trust = lumen_core::spec::Trust::Ocr; } } }
     let v = lumen_core::validate(&spec);
     if !v.is_ok() { return Err(GenError::Invalid(v.errors.iter().map(|i| format!("{}: {}", i.path, i.message)).collect())); }
     Ok(spec)

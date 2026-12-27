@@ -1577,7 +1577,7 @@ fn rotation_from_y(d: Vec3) -> Quat {
 }
 
 pub(crate) fn trust_name(t: Trust) -> String {
-    match t { Trust::Sourced => tr!("trust-sourced"), Trust::Template => tr!("trust-template"), Trust::Assumed => tr!("trust-assumed"), Trust::AiGenerated => tr!("trust-ai") }
+    match t { Trust::Sourced => tr!("trust-sourced"), Trust::Template => tr!("trust-template"), Trust::Assumed => tr!("trust-assumed"), Trust::AiGenerated => tr!("trust-ai"), Trust::Ocr => tr!("trust-ocr") }
 }
 
 fn trust_badge(ui: &mut egui::Ui, label: Option<&Label>) {

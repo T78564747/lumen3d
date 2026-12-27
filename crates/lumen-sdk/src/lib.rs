@@ -156,7 +156,11 @@ impl Engine {
                 match input.media_type.as_deref().unwrap_or("markdown") {
                     "markdown" | "text/markdown" => lumen_ingest::ingest_markdown(&name, text).map_err(ingest_error)?,
                     "csv" | "text/csv" => lumen_ingest::ingest_csv(&name, text).map_err(ingest_error)?,
-                    other => return Err(err(ErrorCode::UnsupportedFormat, format!("inline media_type {other:?}: use markdown or csv (PDFs by path)"))),
+                    "latex" | "application/x-latex" => lumen_ingest::ingest_latex(&name, text).map_err(ingest_error)?,
+                    "html" | "text/html" => lumen_ingest::ingest_html(&name, text).map_err(ingest_error)?,
+                    "json" | "application/json" => lumen_ingest::ingest_json(&name, text).map_err(ingest_error)?,
+                    "jupyter" | "application/x-ipynb+json" => lumen_ingest::ingest_jupyter(&name, text).map_err(ingest_error)?,
+                    other => return Err(err(ErrorCode::UnsupportedFormat, format!("inline media_type {other:?}: use markdown, csv, latex, html, json or jupyter (PDFs by path)"))),
                 }
             }
             _ => return Err(err(ErrorCode::InvalidInput, "give exactly one of path or text")),
@@ -403,7 +407,7 @@ impl Engine {
         self.require(Tool::Explain)?;
         let s = self.session(&input.session_id)?;
         let label = s.viewer.label_of(&input.element_id).ok_or_else(|| err(ErrorCode::NotFound, format!("no trust label for {:?}", input.element_id)))?;
-        let trust = match label.trust { Trust::Sourced => "sourced", Trust::Template => "template", Trust::Assumed => "assumed", Trust::AiGenerated => "ai_generated" };
+        let trust = match label.trust { Trust::Sourced => "sourced", Trust::Template => "template", Trust::Assumed => "assumed", Trust::AiGenerated => "ai_generated", Trust::Ocr => "ocr" };
         let passages: Vec<Passage> = label.provenance.iter().map(|p| Passage { text: p.quote.clone(), doc: p.doc.clone(), locator: locator(&p.locator) }).collect();
         let (mut answer, mut llm_note) = (None, None);
         if let Some(llm) = self.llm() {

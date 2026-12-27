@@ -227,7 +227,7 @@ pub fn ingest_markdown(doc: &str, text: &str) -> Result<Ingested, IngestError> {
             _ => {}
         }
     }
-    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes: b.nodes, edges: b.edges, text: Some(b.stats) };
+    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes: b.nodes, edges: b.edges, text: Some(b.stats), ocr: false };
     if graph.nodes.is_empty() { b.warnings.push("no headings, equations, tables or figures found".into()); }
     debug_assert!(graph.check().is_empty(), "{:?}", graph.check());
     Ok(Ingested { graph, tables: b.tables, warnings: b.warnings })

@@ -54,7 +54,7 @@ Notifications go to the agent's connection that made the last tool call.
 
 | Tool | What it does |
 |---|---|
-| `ingest` | Read a Markdown, CSV or PDF file (inside a granted folder) or inline Markdown/CSV into a Concept Graph |
+| `ingest` | Read a Markdown, CSV, PDF (scans by OCR, with tesseract installed), LaTeX, HTML, JSON or Jupyter file (inside a granted folder), or inline text in those formats, into a Concept Graph |
 | `suggest_archetypes` | Score each session type for a source, best first, with reasons and the selector's decision |
 | `create_session` | Build a session from a source (optionally forcing a type) or from a Session Spec, validated first |
 | `patch_session` | Change a session's Spec with an RFC 6902 JSON Patch against `spec_version` (stale: `CONFLICT`; invalid: `VALIDATION_FAILED`, nothing changed) |

@@ -58,7 +58,7 @@ pub fn ingest_csv(doc: &str, text: &str) -> Result<Ingested, IngestError> {
     }
     nodes.insert(0, Node { id: "d1".into(), kind: NodeKind::Dataset, label: doc.to_string(), text: None, equation: None, variable: None,
         dataset: Some(DatasetInfo { columns, rows: rows.len() as u64 }), provenance: vec![prov(1, "", &header.join(","))], confidence: 1.0 });
-    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes, edges, text: None };
+    let graph = ConceptGraph { version: 1, source_id: doc.to_string(), nodes, edges, text: None, ocr: false };
     debug_assert!(graph.check().is_empty());
     Ok(Ingested { graph, tables: vec![Table { node_id: "d1".into(), columns: header, rows, header_line: start as u64 + 1 }], warnings })
 }

@@ -9,7 +9,7 @@ csv = "1.4.0"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
 pdf-extract = "0.12"
 pulldown-cmark = { version = "0.13.6", default-features = false }
-serde_json = "1.0.157"
+serde_json = { version = "1.0.157", features = ["preserve_order"] } # JSON tables keep the source column order
 
 [dev-dependencies]
 lopdf = "0.42"

@@ -1,10 +1,12 @@
 //! lumen-ingest (PRD §6.1): documents and data in, a provenance-linked Concept Graph out.
-//! Markdown, CSV and PDF with a text layer (P0, M1).
+//! Markdown, CSV and PDF with a text layer (P0, M1); LaTeX, HTML, JSON, Jupyter, and OCR for scanned PDFs (M3).
 
+mod convert;
 mod csvdoc;
 mod markdown;
 mod pdf;
 
+pub use convert::{html_to_markdown, ingest_html, ingest_json, ingest_jupyter, ingest_latex, ingest_scanned_pdf, latex_to_markdown};
 pub use csvdoc::ingest_csv;
 pub use lumen_core::graph::ConceptGraph;
 pub use markdown::ingest_markdown;
@@ -63,7 +65,14 @@ pub fn ingest_path(path: &std::path::Path) -> Result<Ingested, IngestError> {
     let mut ingested = match ext.as_str() {
         "md" | "markdown" => ingest_markdown(&name, &text()?),
         "csv" => ingest_csv(&name, &text()?),
-        "pdf" => ingest_pdf(&name, &std::fs::read(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())))?),
+        "pdf" => match ingest_pdf(&name, &std::fs::read(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())))?) {
+            Err(IngestError::NoTextLayer(_)) => ingest_scanned_pdf(&name, path),
+            other => other,
+        },
+        "tex" | "latex" => ingest_latex(&name, &text()?),
+        "html" | "htm" => ingest_html(&name, &text()?),
+        "json" => ingest_json(&name, &text()?),
+        "ipynb" => ingest_jupyter(&name, &text()?),
         other => Err(IngestError::UnsupportedFormat(format!("{name}: .{other} files are not supported yet"))),
     }?;
     // The user's corrections to this document, re-applied on every ingest (PRD-2 §6.1).

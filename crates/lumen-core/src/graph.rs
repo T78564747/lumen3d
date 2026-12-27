@@ -18,6 +18,9 @@ pub struct ConceptGraph {
     /// Word counts over the whole document, for archetype selection (node text keeps only short summaries).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<TextStats>,
+    /// The text came from OCR of a scan: lower trust (PRD-3 §7).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ocr: bool,
 }
 
 /// How often each lower-case word and two-word phrase occurs in the document's prose.

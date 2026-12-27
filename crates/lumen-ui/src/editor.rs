@@ -213,7 +213,7 @@ fn form(ui: &mut egui::Ui, d: &mut Session) -> bool {
                 ui.horizontal(|ui| {
                     ui.strong(element.as_str());
                     egui::ComboBox::from_id_salt(("trust", element.as_str())).selected_text(trust_name(label.trust)).show_ui(ui, |ui| {
-                        for t in [Trust::Sourced, Trust::Template, Trust::Assumed, Trust::AiGenerated] { changed |= ui.selectable_value(&mut label.trust, t, trust_name(t)).changed(); }
+                        for t in [Trust::Sourced, Trust::Ocr, Trust::Template, Trust::Assumed, Trust::AiGenerated] { changed |= ui.selectable_value(&mut label.trust, t, trust_name(t)).changed(); }
                     });
                 });
                 let mut remove = None;
