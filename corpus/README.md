@@ -1,8 +1,8 @@
 # Eval corpus (PRD §10.3)
 
 70 openly licensed physics documents (50 `dev`, 20 `holdout-2`), each labelled with the archetype Lumen3D should choose, its key
-equations, and (for some) stated values. Collected and labelled by Claude on 2026-12-27; **the labels
-need a human review** before the numbers are treated as final (PRD asks for human-labelled documents).
+equations, and (for some) stated values. Collected and labelled by Claude on 2026-12-27, then **reviewed by the project owner the same day: all 70
+labels accepted** (each document's `review` field), as PRD §10.3 asks for human-labelled documents.
 
 | Format | Count | Source | Licence |
 |---|---|---|---|

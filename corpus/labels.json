@@ -33,7 +33,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "kinematics.md",
@@ -58,7 +63,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "pendulum-mechanics.md",
@@ -82,7 +92,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "hooke-s-law.md",
@@ -106,7 +121,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "free-fall.md",
@@ -131,7 +151,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "simple-harmonic-motion.md",
@@ -164,7 +189,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "newton-s-laws-of-motion.md",
@@ -188,7 +218,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "equations-of-motion.md",
@@ -213,7 +248,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "terminal-velocity.md",
@@ -240,7 +280,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "elastic-collision.md",
@@ -263,7 +308,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "momentum.md",
@@ -287,7 +337,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "harmonic-oscillator.md",
@@ -311,7 +366,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "double-slit-experiment.md",
@@ -326,7 +386,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "snell-s-law.md",
@@ -350,7 +415,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "standing-wave.md",
@@ -374,7 +444,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "wave-interference.md",
@@ -389,7 +464,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "refraction.md",
@@ -414,7 +494,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "total-internal-reflection.md",
@@ -437,7 +522,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "string-vibration.md",
@@ -461,7 +551,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "diffraction-grating.md",
@@ -487,7 +582,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "young-s-interference-experiment.md",
@@ -502,7 +602,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "wavelength.md",
@@ -526,7 +631,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "saddle-point.md",
@@ -550,7 +660,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "paraboloid.md",
@@ -576,7 +691,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "history-of-physics.md",
@@ -591,7 +711,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "philosophy-of-physics.md",
@@ -606,7 +731,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "isaac-newton.md",
@@ -621,7 +751,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "scientific-method.md",
@@ -636,7 +771,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "atom.md",
@@ -651,7 +791,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nuclear-fission.md",
@@ -666,7 +811,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "ohm-s-law.md",
@@ -690,7 +840,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "ideal-gas-law.md",
@@ -716,7 +871,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "photoelectric-effect.md",
@@ -741,7 +901,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "entropy.md",
@@ -768,7 +933,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "Wikitext converted to Markdown by corpus/tools/fetch_wikipedia.py: templates, tables, references, images and back matter removed; <math> kept as $...$."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2310.01776.pdf",
@@ -793,7 +963,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-1206.6489.pdf",
@@ -818,7 +993,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2103.14752.pdf",
@@ -844,7 +1024,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2104.08621.pdf",
@@ -874,7 +1059,12 @@
      "value_si": 0.807
     }
    ],
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2410.14172.pdf",
@@ -898,7 +1088,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2402.07904.pdf",
@@ -913,7 +1108,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2506.15359.pdf",
@@ -938,7 +1138,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2405.11586.pdf",
@@ -964,7 +1169,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2509.13924.pdf",
@@ -982,7 +1192,12 @@
    "also_acceptable": [
     "concept_map"
    ],
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.07158.pdf",
@@ -1000,7 +1215,12 @@
    "also_acceptable": [
     "mechanics"
    ],
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "usgs-earthquakes-m6-2024.csv",
@@ -1015,7 +1235,12 @@
     "attribution": "USGS",
     "changes": "none"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "usgs-earthquakes-m2.5-2025-06.csv",
@@ -1030,7 +1255,12 @@
     "attribution": "USGS",
     "changes": "none"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "noaa-co2-mauna-loa-monthly.csv",
@@ -1045,7 +1275,12 @@
     "attribution": "NOAA GML",
     "changes": "none"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-gistemp-global.csv",
@@ -1060,7 +1295,12 @@
     "attribution": "NASA GISS",
     "changes": "none"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-exoplanets.csv",
@@ -1075,7 +1315,12 @@
     "attribution": "This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with NASA.",
     "changes": "none"
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "jpl-fireballs.csv",
@@ -1090,7 +1335,12 @@
     "attribution": "NASA JPL CNEOS",
     "changes": "JSON converted to CSV; latitude and longitude signed from their N/S and E/W fields."
    },
-   "split": "dev"
+   "split": "dev",
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-1204.4964.pdf",
@@ -1105,6 +1355,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1123,7 +1378,12 @@
    },
    "also_acceptable": [
     "waves"
-   ]
+   ],
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2212.06949.pdf",
@@ -1138,6 +1398,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1153,6 +1418,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1168,6 +1438,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1183,6 +1458,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1198,6 +1478,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1213,6 +1498,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1228,6 +1518,11 @@
     "license": "CC BY 3.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1243,6 +1538,11 @@
     "license": "CC0 1.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1258,6 +1558,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1273,6 +1578,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1291,7 +1601,12 @@
    },
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2507.21368.pdf",
@@ -1306,6 +1621,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1321,6 +1641,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1336,6 +1661,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1351,6 +1681,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1366,6 +1701,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1381,6 +1721,11 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   },
   {
@@ -1396,8 +1741,13 @@
     "license": "CC BY 4.0",
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
+   },
+   "review": {
+    "by": "project owner",
+    "date": "2026-12-27",
+    "verdict": "agree"
    }
   }
  ],
- "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning."
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled."
 }
