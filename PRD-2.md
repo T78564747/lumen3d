@@ -1,7 +1,9 @@
 # PRD: Lumen3D — Interactive 3D Learning Sessions from Research Papers & Course Material
 
-**Version:** 0.6 (Draft) | **Date:** 26 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
+**Version:** 0.7 (Draft) | **Date:** 27 Dec 2026 | **Language:** Rust-first | **GUI:** Rust-native (no Electron/WebView)
 
+> **Changes from 0.6:** M1 decisions by the project owner (27 Dec 2026): physics first with an introductory-mechanics pilot (Q3, Q6); fully open source, MIT OR Apache-2.0, pending a legal check (Q4); narrated walkthrough video export is a v1 goal for M4 (Q7, goal 7, §6.3.5, §15.4); the engineering physics track starts after v1 (Q10). Eval corpus labels reviewed and accepted (§10.3).
+>
 > **Changes from 0.5:** engine decided by the M0 spike: custom wgpu renderer in eframe (§8.2, Q1). Spec `Body` gains `position`, `velocity`, `fixed` (§8.6); Markdown locator is `Heading{path, line}` (§8.5); Concept Graph schema published at `schemas/concept-graph.v1.json`; implemented in `crates/lumen-core` with the published schema at `schemas/session-spec.v1.json`.
 >
 > **Changes from 0.4:** per-object physics settings with world master switches (§6.3.3, §6.8, §8.6); body `settings`, `charge`, `restitution`, `friction` and world `fields` in the Spec.
@@ -29,7 +31,8 @@ Lumen3D is a lightweight, native desktop application and agent-connectable tool 
 3. Expose a stable agent interface (MCP server, CLI, Rust SDK) so any AI agent can create and control sessions.
 4. Be resource-efficient: low idle CPU, adaptive GPU load, quiet and battery friendly on reference hardware (§7.1).
 5. Rust-first single native binary; core functionality fully offline (§7.3).
-6. **Post-v1 goal** (physics track, §6.8, §12 Later; staffing open, Q10): engineering-grade solvers for electronics, quantum, reaction kinetics, aeronautics, and external engineering backends. v1 itself ships only the physics-grade labels (§6.2.7) and the solvers of the v1 archetypes.
+6. **Post-v1 goal** (physics track, §6.8, §12 Later; starts after v1, staffing to be decided, Q10): engineering-grade solvers for electronics, quantum, reaction kinetics, aeronautics, and external engineering backends. v1 itself ships only the physics-grade labels (§6.2.7) and the solvers of the v1 archetypes.
+7. Export a guided session as a **narrated walkthrough video** (steps, captions and text-to-speech → MP4), so notes become a shareable video (M4; Q7).
 
 ### Non-Goals (v1)
 - VR/AR headsets, multiplayer classrooms, a full LMS, training foundation models.
@@ -174,7 +177,7 @@ v1.0 = 9 archetypes. Adding an archetype requires only a manifest + template + t
 | Quizzes (multiple choice, numeric with tolerance, predict-outcome) | P0 | M3 |
 | Annotations & bookmarks | P1 | M3 |
 | GIF export (pure Rust `gif`) | P1 | M3 |
-| MP4 export (optional `openh264` feature; Cisco-distributed binary for patent coverage) | P1 | M4 |
+| Narrated walkthrough MP4 export: guided steps + captions + text-to-speech (goal 7; optional `openh264` feature, Cisco-distributed binary for patent coverage) | P0 | M4 |
 
 #### 6.3.4 Session Editor (P0, M3)
 - Edit params (range, default, units), step text, quiz items, trust label, provenance links; raw Spec JSON view with live validation.
@@ -486,14 +489,14 @@ Permission model per §6.4.4. Local HTTP server binds to `127.0.0.1` only, requi
 |---|---|---|---|
 | Q1 | ~~Bevy vs custom engine~~ **Resolved: custom wgpu in eframe** (§8.2, `docs/m0-engine-spike.md`) | Eng lead | Done (26 Dec 2026) |
 | Q2 | Final binary-size budget (60 MB proposed) | Eng lead | End of M0 |
-| Q3 | First domain focus for eval corpus and pilot (physics proposed) | PM | Start of M1 |
-| Q4 | Licensing model (open-core vs fully open source; affects `pdfium`/`openh264` features) | PM + legal | End of M1 |
+| Q3 | ~~First domain focus for eval corpus and pilot~~ **Resolved: physics** | PM | Done (27 Dec 2026) |
+| Q4 | ~~Licensing model~~ **Resolved: fully open source, MIT OR Apache-2.0** (all current dependencies are MIT/Apache; legal check before release; `openh264` stays an optional feature) | PM + legal | Done (27 Dec 2026); legal check before M4 |
 | Q5 | Default local LLM and size | AI engineer | Mid M2 |
-| Q6 | Pilot partner course | PM | End of M1 |
-| Q7 | Should a narrated walkthrough video export (steps + captions + TTS → MP4) become a v1 goal? | PM | End of M1 |
+| Q6 | ~~Pilot partner course~~ **Resolved: an introductory mechanics unit**; partner outreach under way (instructor not yet named) | PM | Done (27 Dec 2026); partner named before M3 |
+| Q7 | ~~Narrated walkthrough video export as a v1 goal?~~ **Resolved: yes, goal 7, in M4** | PM | Done (27 Dec 2026) |
 | Q8 | Name/trademark clearance for "Lumen3D" | PM | Before M4 |
 | Q9 | Fluids backend: OpenFOAM or SU2? Plasma backend: which particle-in-cell code? | Physics lead | Before the physics track starts |
-| Q10 | Who staffs the engineering physics track (§6.8), and does it start before or after v1? | PM + Eng lead | End of M1 |
+| Q10 | ~~When does the engineering physics track start?~~ **Resolved: after v1**; who staffs it is still open | PM + Eng lead | Done (27 Dec 2026); staffing before the track starts |
 
 ## 15. Acceptance Criteria (per milestone)
 
@@ -517,6 +520,7 @@ Permission model per §6.4.4. Local HTTP server binds to `127.0.0.1` only, requi
 - Editor and correction UI changes persist and re-validate.
 
 ### 15.4 M4 v1.0
+- A guided session exports as a narrated MP4: every step shown with its caption and spoken by text-to-speech, deterministic for the same Spec and seed (goal 7).
 - `.lumen` bundle round-trips across Windows/macOS/Linux; tampered bundles are rejected; unsigned bundles open in restricted mode.
 - Published benchmark shows power-draw target met (or the gap documented).
 - Signed release installers for all three platforms; crash-free > 99.5% on internal fleet.
