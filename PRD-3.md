@@ -166,6 +166,6 @@ Colour-blind-safe palettes, adjustable text size, high contrast, reduced motion,
 | Milestone | Status | Exit |
 |---|---|---|
 | M0, M1 | Done | Baseline in section 5 |
-| M2 | Next | Section 6 criteria |
-| M3 | Planned | Section 7 criteria |
+| M2 | Done | Section 6 criteria (CI green on Linux, 2026-12-27) |
+| M3 | In progress | Section 7 criteria |
 | M4 | Planned | Section 8 criteria |

@@ -8,6 +8,7 @@ license = "MIT OR Apache-2.0"
 eframe = "0.38.1"
 fluent-bundle = "0.16.0"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
+lumen-ingest = { version = "0.1.0", path = "../lumen-ingest" }
 lumen-render = { version = "0.1.0", path = "../lumen-render" }
 lumen-sim = { version = "0.1.0", path = "../lumen-sim" }
 png = "0.18"
@@ -16,4 +17,3 @@ unic-langid = "0.9.6"
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["eframe"] }
 lumen-gen = { path = "../lumen-gen" }
-lumen-ingest = { path = "../lumen-ingest" }

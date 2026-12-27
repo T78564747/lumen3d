@@ -43,13 +43,15 @@ pub struct Loaded {
     pub offer: Vec<(String, f64)>,
     /// The archetype the session was generated as ("" for a Spec file).
     pub archetype: String,
+    /// What was extracted from a document (with the user's corrections applied); None for a Spec file.
+    pub graph: Option<lumen_core::graph::ConceptGraph>,
 }
 
 pub struct LoadedTable { pub source: String, pub columns: Vec<String>, pub rows: Vec<Vec<String>>, pub header_line: u64 }
 
 /// The open document: where it is, the archetype offer (when the selector was unsure) and the one shown.
 #[derive(Clone)]
-struct OpenDoc { path: std::path::PathBuf, offer: Vec<(String, f64)>, archetype: String }
+struct OpenDoc { path: std::path::PathBuf, offer: Vec<(String, f64)>, archetype: String, graph: Option<lumen_core::graph::ConceptGraph> }
 
 /// Load `path`, optionally as a given archetype.
 pub type Loader = Box<dyn Fn(&std::path::Path, Option<&str>) -> Result<Loaded, String> + Send>;
@@ -183,7 +185,7 @@ impl Viewer {
         if v.reduced_motion { v.paused = true; }
         let stem = path.file_stem().map(|s| s.to_string_lossy().trim_end_matches(".session").to_string()).unwrap_or_default();
         v.save_path = path.with_file_name(format!("{stem}.session.ron"));
-        v.doc = Some(OpenDoc { path: path.to_path_buf(), offer: loaded.offer, archetype: loaded.archetype });
+        v.doc = Some(OpenDoc { path: path.to_path_buf(), offer: loaded.offer, archetype: loaded.archetype, graph: loaded.graph });
         *self = v;
     }
 
@@ -395,6 +397,16 @@ impl Viewer {
         *self = v;
     }
 
+    /// Open the editor; for a document, with its extracted graph and saved corrections (the Source tab).
+    fn open_editor(&mut self) {
+        let mut ed = editor::Editor::new(self.current_spec());
+        if let Some(OpenDoc { path, graph: Some(g), .. }) = &self.doc {
+            let saved = lumen_ingest::load_corrections(path).unwrap_or_else(|e| { eprintln!("lumen-app: {e}"); Vec::new() });
+            ed.set_source(g.clone(), saved);
+        }
+        self.editor = Some(ed);
+    }
+
     /// Run the editor window for this frame.
     fn editor_ui(&mut self, ctx: &egui::Context) {
         let Some(mut ed) = self.editor.take() else { return };
@@ -402,6 +414,14 @@ impl Viewer {
         if matches!(action, editor::Action::Apply | editor::Action::ApplyAndSave) && ed.is_valid() {
             self.apply_spec(ed.draft().clone());
             if action == editor::Action::ApplyAndSave { self.save_session(); }
+        }
+        if action == editor::Action::SaveCorrections && let Some(doc) = &self.doc {
+            // Saved beside the document, then the document is opened again: re-ingest applies them.
+            let (path, archetype) = (doc.path.clone(), doc.archetype.clone());
+            match lumen_ingest::save_corrections(&path, ed.corrections()) {
+                Ok(()) => { self.open(&path, Some(&archetype).filter(|a| !a.is_empty()).map(String::as_str)); return; }
+                Err(e) => *self.status.lock().expect("status lock") = tr!("corrections-save-failed", error = e),
+            }
         }
         if action != editor::Action::Close { self.editor = Some(ed); }
     }
@@ -784,7 +804,8 @@ impl Viewer {
             });
         }
         // The selector was unsure: offer its top archetypes (PRD §6.2.2).
-        if let Some(OpenDoc { path, offer, archetype: shown }) = self.doc.clone() && !offer.is_empty() {
+        // Clone only the small fields (not the graph): this runs every frame.
+        if let Some((path, offer, shown)) = self.doc.as_ref().map(|d| (d.path.clone(), d.offer.clone(), d.archetype.clone())) && !offer.is_empty() {
             ui.label(egui::RichText::new(tr!("offer-heading")).strong());
             ui.horizontal_wrapped(|ui| {
                 for (arch, score) in offer.iter().map(|(a, s)| (a.as_str(), Some(*s))).chain([("concept_map", None)]) {
@@ -899,7 +920,7 @@ impl Viewer {
         ui.horizontal(|ui| {
             if ui.button(tr!("screenshot")).on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
             if ui.button(tr!("save-session")).on_hover_text(tr!("save-session-hint", path = self.save_path.display())).clicked() { self.save_session(); }
-            if ui.button(tr!("edit-session")).on_hover_text(tr!("edit-session-hint")).clicked() { self.editor = Some(editor::Editor::new(self.current_spec())); }
+            if ui.button(tr!("edit-session")).on_hover_text(tr!("edit-session-hint")).clicked() { self.open_editor(); }
         });
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
@@ -1918,7 +1939,7 @@ mod open_tests {
                 if p.ends_with("bad.md") { return Err("unreadable".into()); }
                 let spec = Session::from_ron(&format!(r#"Session(version: 1, seed: 0, title: "Opened {}", archetype: "waves", level: Intro,
                     entities: [Wave(id: "s", setup: String(length: 2.0, mode: 2, speed: 4.0))])"#, a.unwrap_or("auto"))).unwrap();
-                Ok(Loaded { spec, table: None, offer: vec![("waves".into(), 0.3), ("mechanics".into(), 0.25)], archetype: a.unwrap_or("waves").into() })
+                Ok(Loaded { spec, table: None, offer: vec![("waves".into(), 0.3), ("mechanics".into(), 0.25)], archetype: a.unwrap_or("waves").into(), graph: None })
             }));
             v.picker = Some(Box::new(|| Some("picked.md".into())));
             v
@@ -2150,6 +2171,51 @@ mod editor_tests {
         assert!(saved.params.iter().any(|p| matches!(p, Param::Slider { unit, .. } if unit == "rad")));
         assert_eq!(saved.labels["angle"].trust, Trust::Sourced);
         assert_eq!(saved.labels["angle"].provenance[0].quote, "corrected quote");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod correction_ui_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+    use lumen_core::correct::{Correction, Fix};
+
+    /// PRD-2 §6.1: the user fixes an extracted equation in the Source tab; the fix is saved beside the document
+    /// and the reopened document (re-ingested) has it.
+    #[test]
+    fn a_source_correction_is_saved_beside_the_document_and_reapplied_on_reopen() {
+        let dir = std::env::temp_dir().join(format!("lumen-ui-corrections-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let doc = dir.join("notes.md");
+        std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/pendulum-notes.md"), &doc).unwrap();
+        let loader: Loader = Box::new(|p, a| {
+            let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
+            let spec = match a { Some(a) => lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, None => lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?.0 };
+            Ok(Loaded { spec, table: None, offer: Vec::new(), archetype: a.unwrap_or("mechanics").into(), graph: Some(i.graph) })
+        });
+        let first = loader(&doc, None).unwrap();
+        let eq = first.graph.as_ref().unwrap().nodes.iter().find(|n| n.equation.is_some()).unwrap().clone();
+        let (doc2, mut loader) = (doc.clone(), Some(loader));
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(first.spec.clone(), false);
+            v.loader = loader.take();
+            v.show(&doc2, first);
+            v.paused = true;
+            v
+        });
+        h.step();
+        h.get_by_label("Edit session").click(); h.step(); h.step();
+        h.get_by_label("Document").click(); h.step(); h.step();
+        h.state_mut().editor.as_mut().unwrap().correct(Correction { node: eq.id.clone(), was: eq.label.clone(), fix: Fix::Equation("T = 2\\pi\\sqrt{L/g}".into()) });
+        h.step();
+        h.get_by_label("Save corrections and reopen").click(); h.step(); h.step();
+
+        assert!(lumen_ingest::corrections_path(&doc).exists(), "saved beside the document");
+        let reopened = h.state().doc.as_ref().unwrap().graph.as_ref().unwrap();
+        let fixed = reopened.nodes.iter().find(|n| n.id == eq.id).unwrap().equation.as_ref().unwrap();
+        assert_eq!(fixed.latex, "T = 2\\pi\\sqrt{L/g}");
+        assert!(h.state().editor.is_none(), "the editor closes on reopen");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

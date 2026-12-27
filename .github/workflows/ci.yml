@@ -5,7 +5,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with: { components: clippy }
       - name: System libraries (eframe/winit build deps, poppler for the eval's provenance check)
@@ -19,5 +19,5 @@ jobs:
         run: |
           corpus/tools/fetch_all.sh
           LUMEN_WRITE_EVAL=1 cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: eval-report, path: corpus/eval-report.md }

@@ -2877,6 +2877,7 @@ dependencies = [
  "lumen-core",
  "pdf-extract",
  "pulldown-cmark",
+ "serde_json",
 ]
 
 [[package]]

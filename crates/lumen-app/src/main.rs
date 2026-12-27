@@ -42,7 +42,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
             }
             None => None,
         };
-        return Ok(Loaded { spec, table, offer: Vec::new(), archetype: String::new() });
+        return Ok(Loaded { spec, table, offer: Vec::new(), archetype: String::new(), graph: None });
     }
     let path = path.expect("checked");
     let ingested = lumen_ingest::ingest_path(path).map_err(|e| e.to_string())?;
@@ -66,7 +66,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
     };
     let source = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let table = wants_table(&spec).and(ingested.tables.into_iter().next()).map(|t| to_table(t, source));
-    Ok(Loaded { spec, table, offer, archetype })
+    Ok(Loaded { spec, table, offer, archetype, graph: Some(ingested.graph) })
 }
 
 const DEPTH_BITS: u8 = 32;
