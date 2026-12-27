@@ -1,4 +1,4 @@
 [workspace]
 resolver = "3"
-members = ["crates/lumen-app", "crates/lumen-core", "crates/lumen-gen", "crates/lumen-ingest", "crates/lumen-render", "crates/lumen-sim", "crates/lumen-ui"]
+members = ["crates/lumen-app", "crates/lumen-core", "crates/lumen-gen", "crates/lumen-ingest", "crates/lumen-render", "crates/lumen-sdk", "crates/lumen-sim", "crates/lumen-ui"]
 exclude = ["spikes"]

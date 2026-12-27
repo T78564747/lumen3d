@@ -234,3 +234,71 @@ mod tests {
         assert_eq!(f.groups[0].1[0].scale_mode[3], 1.0, "fixed box uses the checkerboard");
     }
 }
+
+/// Render the scene to an RGBA8 image with no window and no GPU (PRD-3 §6 headless `capture_view`): the same
+/// shapes `draw_cpu` gives egui's painter are tessellated by egui and filled by a small software rasterizer.
+pub fn render_cpu_rgba(cam: &Camera, width: u32, height: u32, items: &[Drawable], background: Color32) -> Vec<u8> {
+    let (w, h) = (width.max(1) as usize, height.max(1) as usize);
+    let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(w as f32, h as f32));
+    let ctx = egui::Context::default();
+    let input = egui::RawInput { screen_rect: Some(rect), ..Default::default() };
+    let mut out = ctx.run_pass(input, |ctx| {
+        let painter = ctx.layer_painter(egui::LayerId::background());
+        painter.rect_filled(rect, 0.0, background);
+        draw_cpu(&painter, cam, rect, items);
+    });
+    out.textures_delta.clear(); // only the font atlas, which plain shapes do not read
+    let mut px = vec![0f32; w * h * 4]; // premultiplied, 0..1
+    for p in ctx.tessellate(std::mem::take(&mut out.shapes), 1.0) {
+        let egui::epaint::Primitive::Mesh(mesh) = p.primitive else { continue };
+        let clip = p.clip_rect.intersect(rect);
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|i| mesh.vertices[i as usize]);
+            fill_triangle(&mut px, w, h, clip, a, b, c);
+        }
+    }
+    px.as_chunks::<4>().0.iter().flat_map(|p| {
+        let a = p[3].max(1e-6);
+        [p[0] / a, p[1] / a, p[2] / a, p[3]].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+    }).collect()
+}
+
+/// Fill one triangle, interpolating its premultiplied vertex colours and blending them over what is there.
+fn fill_triangle(px: &mut [f32], w: usize, h: usize, clip: Rect, a: egui::epaint::Vertex, b: egui::epaint::Vertex, c: egui::epaint::Vertex) {
+    let edge = |p: Pos2, q: Pos2, x: f32, y: f32| (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
+    let area = edge(a.pos, b.pos, c.pos.x, c.pos.y);
+    if area.abs() < 1e-9 { return; }
+    let (x0, x1) = (a.pos.x.min(b.pos.x).min(c.pos.x).max(clip.min.x).floor().max(0.0) as usize, a.pos.x.max(b.pos.x).max(c.pos.x).min(clip.max.x).ceil().min(w as f32) as usize);
+    let (y0, y1) = (a.pos.y.min(b.pos.y).min(c.pos.y).max(clip.min.y).floor().max(0.0) as usize, a.pos.y.max(b.pos.y).max(c.pos.y).min(clip.max.y).ceil().min(h as f32) as usize);
+    let rgba = |v: egui::epaint::Vertex| v.color.to_array().map(|x| x as f32 / 255.0);
+    let (ca, cb, cc) = (rgba(a), rgba(b), rgba(c));
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let (sx, sy) = (x as f32 + 0.5, y as f32 + 0.5);
+            let (wa, wb, wc) = (edge(b.pos, c.pos, sx, sy) / area, edge(c.pos, a.pos, sx, sy) / area, edge(a.pos, b.pos, sx, sy) / area);
+            if wa < 0.0 || wb < 0.0 || wc < 0.0 { continue; }
+            let i = (y * w + x) * 4;
+            let src = [0, 1, 2, 3].map(|k| ca[k] * wa + cb[k] * wb + cc[k] * wc);
+            for k in 0..4 { px[i + k] = src[k] + px[i + k] * (1.0 - src[3]); }
+        }
+    }
+}
+
+#[cfg(test)]
+mod headless_tests {
+    use super::*;
+
+    #[test]
+    fn a_sphere_renders_without_a_window_or_gpu() {
+        let cam = Camera { yaw: 0.0, pitch: 0.2, distance: 6.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() };
+        let ball = Drawable { shape: Shape::Sphere { radius: 0.8 }, transform: Transform { position: Vec3::new(0.0, 1.0, 0.0), orientation: Quat::IDENTITY }, color: Color32::from_rgb(220, 60, 60), fixed: false, selected: false };
+        let bg = Color32::from_rgb(28, 32, 40);
+        let img = render_cpu_rgba(&cam, 160, 120, &[ball], bg);
+        assert_eq!(img.len(), 160 * 120 * 4);
+        let at = |x: usize, y: usize| { let i = (y * 160 + x) * 4; [img[i], img[i + 1], img[i + 2], img[i + 3]] };
+        assert_eq!(at(1, 1), [28, 32, 40, 255], "the background fills the corner");
+        let c = at(80, 60);
+        assert!(c[0] > 100 && c[0] > c[1] * 2, "the ball is red at the centre: {c:?}");
+        assert_eq!(render_cpu_rgba(&cam, 160, 120, &[ball], bg), img, "deterministic");
+    }
+}

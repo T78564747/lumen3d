@@ -51,9 +51,9 @@ pub struct LoadedTable { pub source: String, pub columns: Vec<String>, pub rows:
 struct OpenDoc { path: std::path::PathBuf, offer: Vec<(String, f64)>, archetype: String }
 
 /// Load `path`, optionally as a given archetype.
-pub type Loader = Box<dyn Fn(&std::path::Path, Option<&str>) -> Result<Loaded, String>>;
+pub type Loader = Box<dyn Fn(&std::path::Path, Option<&str>) -> Result<Loaded, String> + Send>;
 /// Ask the user for a file (a native dialog in the app).
-pub type Picker = Box<dyn Fn() -> Option<std::path::PathBuf>>;
+pub type Picker = Box<dyn Fn() -> Option<std::path::PathBuf> + Send>;
 
 /// The simulation at one rendered frame, for the timeline (PRD §6.3.2 scrub).
 struct Snapshot {
@@ -957,6 +957,85 @@ impl Viewer {
         ui.label(egui::RichText::new(tr!("why")).strong());
         for line in why_lines(self.spec.labels.get(&name)) { ui.label(line); }
     }
+}
+
+/// A parameter change the session refused (headless API).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ParamError {
+    Unknown(String),
+    /// The value is outside the slider's range (and clamping was not asked for).
+    OutOfRange { name: String, value: f64, range: (f64, f64) },
+    /// A number for a switch, or a switch value for a slider.
+    WrongKind(String),
+    /// The Spec cannot be built with this value.
+    Rejected(String),
+}
+
+/// Headless API (PRD-3 §6): what `lumen-sdk` drives for agents, with no window. Everything here is
+/// deterministic: the same Spec, parameter values and step counts give the same `state_hash`.
+impl Viewer {
+    pub fn spec(&self) -> &Session { &self.spec }
+    pub fn param_values(&self) -> &BTreeMap<String, ParamValue> { &self.params }
+    pub fn scene(&self) -> &Scene { &self.scene }
+    pub fn sim_time(&self) -> f64 { self.sim_time }
+    pub fn state_hash(&self) -> u64 { self.scene.state_hash() }
+    pub fn camera(&self) -> Camera { self.camera }
+    pub fn set_camera(&mut self, camera: Camera) { self.camera = camera; }
+    /// The trust label and sources of an element (entity, graph node, param or rule).
+    pub fn label_of(&self, id: &str) -> Option<&Label> { self.spec.labels.get(id) }
+
+    /// Set a parameter and rebuild the scene from it (params set starting conditions, so time restarts).
+    /// Returns the value applied and whether it was clamped into range.
+    pub fn set_param(&mut self, name: &str, value: ParamValue, clamp: bool) -> Result<(ParamValue, bool), ParamError> {
+        let Some(p) = self.spec.params.iter().find(|p| p.name() == name).cloned() else { return Err(ParamError::Unknown(name.into())) };
+        let (applied, clamped) = match (&p, value) {
+            (Param::Slider { range: (lo, hi), .. }, ParamValue::Number(x)) => {
+                if !x.is_finite() { return Err(ParamError::Rejected(format!("{name} must be a finite number"))); }
+                if (*lo..=*hi).contains(&x) { (ParamValue::Number(x), false) }
+                else if clamp { (ParamValue::Number(x.clamp(*lo, *hi)), true) }
+                else { return Err(ParamError::OutOfRange { name: name.into(), value: x, range: (*lo, *hi) }) }
+            }
+            (Param::Toggle { .. }, ParamValue::Switch(b)) => (ParamValue::Switch(b), false),
+            _ => return Err(ParamError::WrongKind(name.into())),
+        };
+        let mut params = self.params.clone();
+        params.insert(name.to_string(), applied);
+        let scene = build(&self.spec, &params).map_err(|e| ParamError::Rejected(e.to_string()))?;
+        self.params = params;
+        self.scene = scene;
+        self.sim_time = 0.0;
+        self.alpha = 0.0;
+        self.history.clear();
+        self.cursor = None;
+        Ok((applied, clamped))
+    }
+
+    /// Advance exactly `n` fixed steps (1/120 s each by default).
+    pub fn step_fixed(&mut self, n: u64) {
+        let dt = self.scene.world.fixed_dt;
+        for _ in 0..n { self.scene.step(dt); self.sim_time += dt; }
+        self.alpha = 1.0;
+    }
+
+    /// Back to the starting state with the current parameter values.
+    pub fn restart(&mut self) { self.reset(); }
+
+    /// Render the 3D view to RGBA8 with no window or GPU.
+    pub fn capture_rgba(&self, width: u32, height: u32) -> Vec<u8> {
+        lumen_render::render_cpu_rgba(&self.camera, width, height, &self.drawables(), Color32::from_rgb(28, 32, 40))
+    }
+}
+
+/// Encode RGBA8 pixels as PNG bytes.
+pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, width, height);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut w = enc.write_header().map_err(|e| e.to_string())?;
+    w.write_image_data(rgba).map_err(|e| e.to_string())?;
+    w.finish().map_err(|e| e.to_string())?;
+    Ok(out)
 }
 
 /// An archetype's display name.
