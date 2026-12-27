@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 mod i18n;
 mod landscape;
 mod map;
+mod editor;
 use lumen_sim::report::Grade;
 use lumen_sim::{BodyHandle, BodyType, Quat, RigidBody, Shape, Transform, Vec3};
 use std::collections::BTreeMap;
@@ -136,6 +137,8 @@ pub struct Viewer {
     /// Where the 3D view was drawn last frame (used by interaction tests to aim at objects).
     view_rect: Rect,
     bench: Option<Bench>,
+    /// The session editor, while open.
+    editor: Option<editor::Editor>,
 }
 
 fn at(x: f64, y: f64, z: f64) -> Transform { Transform { position: Vec3::new(x, y, z), orientation: Quat::IDENTITY } }
@@ -147,7 +150,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
         v.landscape = v.spec.entities.iter().find_map(|e| match e {
@@ -374,6 +377,33 @@ impl Viewer {
             Err(e) => tr!("save-failed", path = self.save_path.display(), error = e),
         };
         *self.status.lock().expect("status lock") = msg;
+    }
+
+    /// Replace the Spec with an edited one (it must validate and build), keeping the file, display settings,
+    /// camera and a table-backed landscape.
+    fn apply_spec(&mut self, spec: Session) {
+        let mut v = Viewer::new(spec, self.gpu);
+        v.loader = self.loader.take();
+        v.picker = self.picker.take();
+        (v.text_size, v.high_contrast, v.reduced_motion, v.camera) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera);
+        if v.reduced_motion { v.paused = true; }
+        if v.landscape.is_none() { v.landscape = self.landscape.take(); }
+        v.save_path = std::mem::take(&mut self.save_path);
+        v.doc = self.doc.take();
+        v.status = self.status.clone();
+        *v.status.lock().expect("status lock") = tr!("editor-applied");
+        *self = v;
+    }
+
+    /// Run the editor window for this frame.
+    fn editor_ui(&mut self, ctx: &egui::Context) {
+        let Some(mut ed) = self.editor.take() else { return };
+        let action = ed.ui(ctx);
+        if matches!(action, editor::Action::Apply | editor::Action::ApplyAndSave) && ed.is_valid() {
+            self.apply_spec(ed.draft().clone());
+            if action == editor::Action::ApplyAndSave { self.save_session(); }
+        }
+        if action != editor::Action::Close { self.editor = Some(ed); }
     }
 
     /// Open… / Cmd+O: the app's file dialog, then the loader.
@@ -869,6 +899,7 @@ impl Viewer {
         ui.horizontal(|ui| {
             if ui.button(tr!("screenshot")).on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
             if ui.button(tr!("save-session")).on_hover_text(tr!("save-session-hint", path = self.save_path.display())).clicked() { self.save_session(); }
+            if ui.button(tr!("edit-session")).on_hover_text(tr!("edit-session-hint")).clicked() { self.editor = Some(editor::Editor::new(self.current_spec())); }
         });
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
@@ -1159,7 +1190,7 @@ fn rotation_from_y(d: Vec3) -> Quat {
     Quat::from_axis_angle(axis, c.clamp(-1.0, 1.0).acos())
 }
 
-fn trust_name(t: Trust) -> String {
+pub(crate) fn trust_name(t: Trust) -> String {
     match t { Trust::Sourced => tr!("trust-sourced"), Trust::Template => tr!("trust-template"), Trust::Assumed => tr!("trust-assumed"), Trust::AiGenerated => tr!("trust-ai") }
 }
 
@@ -1251,6 +1282,7 @@ impl eframe::App for Viewer {
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
+        self.editor_ui(&ctx);
         self.check_wait();
         if hovering_file {
             let screen = ctx.content_rect();
@@ -2039,5 +2071,85 @@ mod event_tests {
         assert!(events.iter().any(|e| matches!(e, ViewerEvent::Selected { id } if id == "ball")), "{events:?}");
         assert!(events.iter().any(|e| matches!(e, ViewerEvent::ParamChanged { .. })), "{events:?}");
         assert!(h.state_mut().take_events().is_empty(), "taken once");
+    }
+}
+
+#[cfg(test)]
+mod editor_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    fn lesson() -> Session { load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap() }
+
+    fn harness() -> Harness<'static, Viewer> {
+        let spec = lesson();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+
+    fn click(h: &mut Harness<'_, Viewer>, label: &str) { h.get_by_label(label).click(); h.step(); h.step(); }
+
+    fn editor<'a>(h: &'a mut Harness<'_, Viewer>) -> &'a mut editor::Editor { h.state_mut().editor.as_mut().expect("the editor is open") }
+
+    /// PRD-3 §7: the editor cannot apply or save a Spec that fails validation.
+    #[test]
+    fn the_editor_refuses_an_invalid_spec_and_applies_a_valid_one() {
+        let mut h = harness();
+        click(&mut h, "Edit session");
+        let original = h.state().spec.clone();
+
+        editor(&mut h).set_json("{ not json".into());
+        assert!(!editor(&mut h).is_valid());
+        h.step();
+        click(&mut h, "Apply");
+        assert_eq!(h.state().spec, original, "unparsable JSON is not applied");
+
+        // Parses, but fails validation: the slider default is outside its range.
+        editor(&mut h).edit(|s| if let Some(Param::Slider { range, default, .. }) = s.params.iter_mut().find(|p| matches!(p, Param::Slider { .. })) { *default = range.1 + 100.0; });
+        assert!(!editor(&mut h).is_valid());
+        h.step();
+        click(&mut h, "Apply");
+        assert_eq!(h.state().spec, original, "an invalid Spec is not applied");
+
+        let mut json = original.clone();
+        json.title = "Edited as JSON".into();
+        editor(&mut h).set_json(json.to_json());
+        assert!(editor(&mut h).is_valid());
+        h.step();
+        click(&mut h, "Apply");
+        assert_eq!(h.state().spec.title, "Edited as JSON");
+        assert!(h.state().editor.is_some(), "the editor stays open after Apply");
+        click(&mut h, "Close");
+        assert!(h.state().editor.is_none());
+    }
+
+    /// US7: an educator fixes a parameter, step text and a source, saves, and the edits persist and re-validate.
+    #[test]
+    fn edits_saved_from_the_editor_persist_and_revalidate() {
+        let dir = std::env::temp_dir().join(format!("lumen-editor-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("lesson.session.ron");
+        let mut h = harness();
+        h.state_mut().save_path = path.clone();
+        click(&mut h, "Edit session");
+        editor(&mut h).edit(|s| {
+            s.steps[0].text = "Corrected first step.".into();
+            if let Some(Param::Slider { range, unit, .. }) = s.params.iter_mut().find(|p| matches!(p, Param::Slider { .. })) { range.1 += 10.0; *unit = "rad".into(); }
+            // The trust label and source link of "angle" (the lesson has none: the educator adds one).
+            let l = s.labels.get_mut("angle").unwrap();
+            l.trust = Trust::Sourced;
+            l.provenance.push(lumen_core::spec::Provenance { doc: "notes.md".into(), locator: Locator::Line { file: "notes.md".into(), line: 3 }, quote: "corrected quote".into() });
+        });
+        assert!(editor(&mut h).is_valid(), "{:?}", editor(&mut h).issues());
+        h.step();
+        click(&mut h, "Apply and save");
+        let saved = load_spec(Some(path.to_str().unwrap())).expect("the saved session loads");
+        assert!(lumen_core::validate(&saved).is_ok(), "and re-validates");
+        assert_eq!(saved.steps[0].text, "Corrected first step.");
+        assert!(saved.params.iter().any(|p| matches!(p, Param::Slider { unit, .. } if unit == "rad")));
+        assert_eq!(saved.labels["angle"].trust, Trust::Sourced);
+        assert_eq!(saved.labels["angle"].provenance[0].quote, "corrected quote");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
