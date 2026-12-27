@@ -3,6 +3,7 @@
 //! onto egui's 2D painter (`draw_cpu`). Callers describe the scene as a list of `Drawable`s.
 
 pub mod gpu;
+pub mod offscreen;
 
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke};
 use lumen_sim::{Quat, Shape, Transform, Vec3};

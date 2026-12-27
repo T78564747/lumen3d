@@ -8,3 +8,4 @@ license = "MIT OR Apache-2.0"
 bytemuck = { version = "1.25", features = ["derive"] }
 eframe = "0.38.1"
 lumen-sim = { version = "0.1.0", path = "../lumen-sim" }
+pollster = "1.0.3"
