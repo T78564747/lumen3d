@@ -1,174 +1,67 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Session",
-  "type": "object",
-  "properties": {
-    "archetype": {
-      "type": "string"
-    },
-    "bindings": {
-      "description": "Param name -> property path, e.g. `\"angle\": \"ball.launch_angle\"` or `\"g\": \"world.gravity\"`.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "default": {}
-    },
-    "entities": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Entity"
-      }
-    },
-    "interactions": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Interaction"
-      }
-    },
-    "labels": {
-      "description": "Trust label per element: an entity id, a graph node id, a param name, or a rule kind (e.g. \"Drag\").",
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/$defs/Label"
-      },
-      "default": {}
-    },
-    "level": {
-      "$ref": "#/$defs/Level"
-    },
-    "params": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Param"
-      }
-    },
-    "physics": {
-      "$ref": "#/$defs/Physics",
-      "default": {
-        "fields": null,
-        "settings": null,
-        "solver": null
-      }
-    },
-    "quizzes": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Quiz"
-      }
-    },
-    "rules": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Rule"
-      }
-    },
-    "seed": {
-      "description": "Seed for every random choice in the session (PRD §6.2.5).",
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
-    },
-    "source": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Provenance"
-      }
-    },
-    "steps": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Step"
-      }
-    },
-    "title": {
-      "type": "string"
-    },
-    "version": {
-      "description": "Schema version; drives migrations. Only 1 exists.",
-      "type": "integer",
-      "format": "uint32",
-      "minimum": 0
-    }
-  },
-  "additionalProperties": false,
-  "required": [
-    "version",
-    "seed",
-    "title",
-    "archetype",
-    "level"
-  ],
   "$defs": {
     "Body": {
+      "additionalProperties": false,
       "description": "A rigid body. Fields beyond PRD v0.5's `{id, shape, mass, material}` give its starting state and the\nper-object physics switches (PRD §6.8).",
-      "type": "object",
       "properties": {
         "charge": {
+          "default": 0.0,
           "description": "Electric charge, C.",
-          "type": "number",
           "format": "double",
-          "default": 0.0
+          "type": "number"
         },
         "fixed": {
+          "default": false,
           "description": "Never moves (floors, walls).",
-          "type": "boolean",
-          "default": false
+          "type": "boolean"
         },
         "friction": {
+          "default": null,
           "description": "Friction coefficient; defaults to the `Collision` rule's value.",
+          "format": "double",
           "type": [
             "number",
             "null"
-          ],
-          "format": "double",
-          "default": null
+          ]
         },
         "id": {
           "type": "string"
         },
         "mass": {
           "description": "kg. Ignored for fixed bodies.",
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         },
         "material": {
+          "default": null,
           "type": [
             "string",
             "null"
-          ],
-          "default": null
+          ]
         },
         "position": {
-          "description": "Starting position, m.",
-          "type": "array",
           "default": [
             0.0,
             0.0,
             0.0
           ],
+          "description": "Starting position, m.",
           "items": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
           "maxItems": 3,
-          "minItems": 3
+          "minItems": 3,
+          "type": "array"
         },
         "restitution": {
+          "default": null,
           "description": "Bounciness 0..=1; defaults to the `Collision` rule's value.",
+          "format": "double",
           "type": [
             "number",
             "null"
-          ],
-          "format": "double",
-          "default": null
+          ]
         },
         "settings": {
           "anyOf": [
@@ -185,186 +78,185 @@
           "$ref": "#/$defs/ShapeSpec"
         },
         "velocity": {
-          "description": "Starting velocity, m/s.",
-          "type": "array",
           "default": [
             0.0,
             0.0,
             0.0
           ],
+          "description": "Starting velocity, m/s.",
           "items": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
           "maxItems": 3,
-          "minItems": 3
+          "minItems": 3,
+          "type": "array"
         }
       },
-      "additionalProperties": false,
       "required": [
         "id",
         "shape",
         "mass"
-      ]
+      ],
+      "type": "object"
     },
     "BodySwitches": {
+      "additionalProperties": false,
       "description": "Per-object physics switches (PRD §6.8). All on when absent.",
-      "type": "object",
       "properties": {
         "collisions": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "damping": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "drag": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "electromagnetism": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "external_forces": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "gravity": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "gyroscopic": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "rotation": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "simulate": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "type": "object"
     },
     "CameraSpec": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "distance": {
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         },
         "pitch_deg": {
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         },
         "target": {
-          "type": "array",
           "items": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
           "maxItems": 3,
-          "minItems": 3
+          "minItems": 3,
+          "type": "array"
         },
         "yaw_deg": {
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         }
       },
-      "additionalProperties": false,
       "required": [
         "target",
         "yaw_deg",
         "pitch_deg",
         "distance"
-      ]
+      ],
+      "type": "object"
     },
     "Emitter": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Point": {
-              "type": "array",
               "items": {
-                "type": "number",
-                "format": "double"
+                "format": "double",
+                "type": "number"
               },
               "maxItems": 3,
-              "minItems": 3
+              "minItems": 3,
+              "type": "array"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Point"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Box": {
-              "type": "object",
               "properties": {
                 "max": {
-                  "type": "array",
                   "items": {
-                    "type": "number",
-                    "format": "double"
+                    "format": "double",
+                    "type": "number"
                   },
                   "maxItems": 3,
-                  "minItems": 3
+                  "minItems": 3,
+                  "type": "array"
                 },
                 "min": {
-                  "type": "array",
                   "items": {
-                    "type": "number",
-                    "format": "double"
+                    "format": "double",
+                    "type": "number"
                   },
                   "maxItems": 3,
-                  "minItems": 3
+                  "minItems": 3,
+                  "type": "array"
                 }
               },
               "required": [
                 "min",
                 "max"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Box"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Entity": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Body": {
               "$ref": "#/$defs/Body"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Body"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Particles": {
-              "type": "object",
               "properties": {
                 "count": {
-                  "type": "integer",
                   "format": "uint32",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "emitter": {
                   "$ref": "#/$defs/Emitter"
@@ -377,19 +269,19 @@
                 "id",
                 "count",
                 "emitter"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Particles"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Field": {
-              "type": "object",
               "properties": {
                 "expr": {
                   "type": "string"
@@ -405,19 +297,19 @@
                 "id",
                 "kind",
                 "expr"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Field"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Surface": {
-              "type": "object",
               "properties": {
                 "id": {
                   "type": "string"
@@ -429,54 +321,54 @@
               "required": [
                 "id",
                 "source"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Surface"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "A node-link diagram (the Concept Map, or a graph a paper defines). Node ids may carry trust labels.",
-          "type": "object",
           "properties": {
             "Graph": {
-              "type": "object",
               "properties": {
                 "edges": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/$defs/GraphEdge"
-                  }
+                  },
+                  "type": "array"
                 },
                 "id": {
                   "type": "string"
                 },
                 "nodes": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/$defs/GraphNode"
-                  }
+                  },
+                  "type": "array"
                 }
               },
               "required": [
                 "id",
                 "nodes",
                 "edges"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Graph"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Molecule": {
-              "type": "object",
               "properties": {
                 "id": {
                   "type": "string"
@@ -488,19 +380,19 @@
               "required": [
                 "id",
                 "source"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Molecule"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Label": {
-              "type": "object",
               "properties": {
                 "anchor": {
                   "type": "string"
@@ -516,20 +408,20 @@
                 "id",
                 "text",
                 "anchor"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Label"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "A waves & optics demonstration (PRD §6.2.3), run on lumen-sim's verified wave and optics solvers.",
-          "type": "object",
           "properties": {
             "Wave": {
-              "type": "object",
               "properties": {
                 "id": {
                   "type": "string"
@@ -541,363 +433,363 @@
               "required": [
                 "id",
                 "setup"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Wave"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Event": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Click": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Click"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "ParamChanged": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "ParamChanged"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Seconds": {
-              "type": "number",
-              "format": "double"
+              "format": "double",
+              "type": "number"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Seconds"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "FieldKind": {
-      "type": "string",
       "enum": [
         "Vector",
         "Scalar"
-      ]
+      ],
+      "type": "string"
     },
     "Fields": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "electric": {
-          "description": "Uniform electric field, V/m.",
-          "type": "array",
           "default": [
             0.0,
             0.0,
             0.0
           ],
+          "description": "Uniform electric field, V/m.",
           "items": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
           "maxItems": 3,
-          "minItems": 3
+          "minItems": 3,
+          "type": "array"
         },
         "magnetic": {
-          "description": "Uniform magnetic field, T.",
-          "type": "array",
           "default": [
             0.0,
             0.0,
             0.0
           ],
+          "description": "Uniform magnetic field, T.",
           "items": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
           "maxItems": 3,
-          "minItems": 3
+          "minItems": 3,
+          "type": "array"
         }
       },
-      "additionalProperties": false
+      "type": "object"
     },
     "GraphEdge": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "from": {
           "type": "string"
         },
         "label": {
+          "default": null,
           "type": [
             "string",
             "null"
-          ],
-          "default": null
+          ]
         },
         "to": {
           "type": "string"
         }
       },
-      "additionalProperties": false,
       "required": [
         "from",
         "to"
-      ]
+      ],
+      "type": "object"
     },
     "GraphNode": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "id": {
           "type": "string"
         },
         "kind": {
+          "default": null,
           "description": "Kind of node, e.g. \"Concept\" or \"Equation\" (sets its colour).",
           "type": [
             "string",
             "null"
-          ],
-          "default": null
+          ]
         },
         "label": {
           "type": "string"
         }
       },
-      "additionalProperties": false,
       "required": [
         "id",
         "label"
-      ]
+      ],
+      "type": "object"
     },
     "Interaction": {
       "oneOf": [
         {
-          "type": "string",
           "enum": [
             "Orbit",
             "Scrub",
             "SlicePlane",
             "BrushSelect"
-          ]
+          ],
+          "type": "string"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "DragToThrow": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "DragToThrow"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Drag": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Drag"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Label": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "provenance": {
-          "type": "array",
           "default": [],
           "items": {
             "$ref": "#/$defs/Provenance"
-          }
+          },
+          "type": "array"
         },
         "trust": {
           "$ref": "#/$defs/Trust"
         }
       },
-      "additionalProperties": false,
       "required": [
         "trust"
-      ]
+      ],
+      "type": "object"
     },
     "Level": {
-      "type": "string",
       "enum": [
         "Intro",
         "Intermediate",
         "Advanced"
-      ]
+      ],
+      "type": "string"
     },
     "Locator": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Page": {
-              "type": "object",
               "properties": {
                 "bbox": {
+                  "default": null,
+                  "items": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "maxItems": 4,
+                  "minItems": 4,
                   "type": [
                     "array",
                     "null"
-                  ],
-                  "default": null,
-                  "items": {
-                    "type": "number",
-                    "format": "double"
-                  },
-                  "maxItems": 4,
-                  "minItems": 4
+                  ]
                 },
                 "n": {
-                  "type": "integer",
                   "format": "uint32",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 }
               },
               "required": [
                 "n"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Page"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Line": {
-              "type": "object",
               "properties": {
                 "file": {
                   "type": "string"
                 },
                 "line": {
-                  "type": "integer",
                   "format": "uint32",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 }
               },
               "required": [
                 "file",
                 "line"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Line"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Markdown: heading path and 1-based line (PRD §6.1).",
-          "type": "object",
           "properties": {
             "Heading": {
-              "type": "object",
               "properties": {
                 "line": {
-                  "type": "integer",
-                  "format": "uint32",
                   "default": 0,
-                  "minimum": 0
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "path": {
-                  "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "type": "array"
                 }
               },
               "required": [
                 "path"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Heading"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Cell": {
-              "type": "object",
               "properties": {
                 "idx": {
-                  "type": "integer",
                   "format": "uint32",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "line": {
-                  "type": "integer",
                   "format": "uint32",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 }
               },
               "required": [
                 "idx",
                 "line"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Cell"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Row": {
-              "type": "object",
               "properties": {
                 "col": {
                   "type": "string"
                 },
                 "row": {
-                  "type": "integer",
                   "format": "uint64",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 }
               },
               "required": [
                 "row",
                 "col"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Row"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Dom": {
-              "type": "object",
               "properties": {
                 "path": {
                   "type": "string"
@@ -905,19 +797,19 @@
               },
               "required": [
                 "path"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Dom"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Pointer": {
-              "type": "object",
               "properties": {
                 "json_pointer": {
                   "type": "string"
@@ -925,101 +817,101 @@
               },
               "required": [
                 "json_pointer"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Pointer"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "MoleculeSource": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Smiles": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Smiles"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Pdb": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Pdb"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Param": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Slider": {
-              "type": "object",
               "properties": {
                 "default": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "name": {
                   "type": "string"
                 },
                 "range": {
-                  "type": "array",
                   "maxItems": 2,
                   "minItems": 2,
                   "prefixItems": [
                     {
-                      "type": "number",
-                      "format": "double"
+                      "format": "double",
+                      "type": "number"
                     },
                     {
-                      "type": "number",
-                      "format": "double"
+                      "format": "double",
+                      "type": "number"
                     }
-                  ]
+                  ],
+                  "type": "array"
                 },
                 "step": {
-                  "type": "number",
+                  "default": 0.0,
                   "format": "double",
-                  "default": 0.0
+                  "type": "number"
                 },
                 "unit": {
-                  "type": "string",
-                  "default": ""
+                  "default": "",
+                  "type": "string"
                 }
               },
               "required": [
                 "name",
                 "range",
                 "default"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Slider"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Toggle": {
-              "type": "object",
               "properties": {
                 "default": {
                   "type": "boolean"
@@ -1031,51 +923,52 @@
               "required": [
                 "name",
                 "default"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Toggle"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Choice": {
-              "type": "object",
               "properties": {
                 "default": {
-                  "type": "integer",
-                  "format": "uint",
                   "default": 0,
-                  "minimum": 0
+                  "format": "uint",
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "name": {
                   "type": "string"
                 },
                 "options": {
-                  "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "type": "array"
                 }
               },
               "required": [
                 "name",
                 "options"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Choice"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Physics": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "fields": {
           "anyOf": [
@@ -1089,7 +982,6 @@
           "default": null
         },
         "settings": {
-          "description": "World master switches (PRD §6.8). All on when absent.",
           "anyOf": [
             {
               "$ref": "#/$defs/WorldSwitches"
@@ -1098,10 +990,10 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "World master switches (PRD §6.8). All on when absent."
         },
         "solver": {
-          "description": "Chosen by the Spec Builder; when absent the Validator picks `rapier` if the scene has contacts.",
           "anyOf": [
             {
               "$ref": "#/$defs/SolverChoice"
@@ -1110,14 +1002,15 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Chosen by the Spec Builder; when absent the Validator picks `rapier` if the scene has contacts."
         }
       },
-      "additionalProperties": false
+      "type": "object"
     },
     "Provenance": {
+      "additionalProperties": false,
       "description": "Where an element came from (PRD §8.5).",
-      "type": "object",
       "properties": {
         "doc": {
           "type": "string"
@@ -1126,34 +1019,33 @@
           "$ref": "#/$defs/Locator"
         },
         "quote": {
-          "type": "string",
-          "default": ""
+          "default": "",
+          "type": "string"
         }
       },
-      "additionalProperties": false,
       "required": [
         "doc",
         "locator"
-      ]
+      ],
+      "type": "object"
     },
     "Quiz": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "MultipleChoice": {
-              "type": "object",
               "properties": {
                 "answer": {
-                  "type": "integer",
                   "format": "uint",
-                  "minimum": 0
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "options": {
-                  "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "type": "array"
                 },
                 "question": {
                   "type": "string"
@@ -1163,49 +1055,49 @@
                 "question",
                 "options",
                 "answer"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "MultipleChoice"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Numeric": {
-              "type": "object",
               "properties": {
                 "answer": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "question": {
                   "type": "string"
                 },
                 "tolerance": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "question",
                 "answer",
                 "tolerance"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Numeric"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "PredictOutcome": {
-              "type": "object",
               "properties": {
                 "observable": {
                   "type": "string"
@@ -1217,13 +1109,14 @@
               "required": [
                 "setup",
                 "observable"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "PredictOutcome"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
@@ -1231,47 +1124,46 @@
       "description": "Whitelisted physics rules; no code (PRD §8.6, §9.3).",
       "oneOf": [
         {
+          "additionalProperties": false,
           "description": "Downward gravitational acceleration, m/s^2.",
-          "type": "object",
           "properties": {
             "Gravity": {
-              "type": "number",
-              "format": "double"
+              "format": "double",
+              "type": "number"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Gravity"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Quadratic air drag with this drag coefficient on every movable body.",
-          "type": "object",
           "properties": {
             "Drag": {
-              "type": "object",
               "properties": {
                 "coeff": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "coeff"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Drag"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Spring between two bodies: stiffness k (N/m), rest length (m).",
-          "type": "object",
           "properties": {
             "Spring": {
-              "type": "object",
               "properties": {
                 "a": {
                   "type": "string"
@@ -1280,12 +1172,12 @@
                   "type": "string"
                 },
                 "k": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "rest": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
@@ -1293,20 +1185,20 @@
                 "b",
                 "k",
                 "rest"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Spring"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "A rigid massless rod holding two bodies a fixed distance apart (m), e.g. a pendulum.",
-          "type": "object",
           "properties": {
             "Rod": {
-              "type": "object",
               "properties": {
                 "a": {
                   "type": "string"
@@ -1315,253 +1207,254 @@
                   "type": "string"
                 },
                 "length": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "a",
                 "b",
                 "length"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Rod"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Coulomb force between charged bodies, with this constant (N m^2 / C^2).",
-          "type": "object",
           "properties": {
             "Coulomb": {
-              "type": "object",
               "properties": {
                 "k": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "k"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Coulomb"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Bodies collide (contacts; selects the rapier solver), with these default coefficients.",
-          "type": "object",
           "properties": {
             "Collision": {
-              "type": "object",
               "properties": {
                 "friction": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "restitution": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "restitution",
                 "friction"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Collision"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Ode": {
-              "type": "object",
               "properties": {
                 "rhs": {
-                  "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "type": "array"
                 },
                 "state": {
-                  "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "type": "array"
                 }
               },
               "required": [
                 "state",
                 "rhs"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Ode"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Wave": {
-              "type": "object",
               "properties": {
                 "damping": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "speed": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "speed",
                 "damping"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Wave"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Diffusion": {
-              "type": "object",
               "properties": {
                 "coeff": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "coeff"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Diffusion"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "ShapeSpec": {
       "oneOf": [
         {
+          "additionalProperties": false,
           "description": "Radius, m.",
-          "type": "object",
           "properties": {
             "Sphere": {
-              "type": "number",
-              "format": "double"
+              "format": "double",
+              "type": "number"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Sphere"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Edge lengths (x, y, z), m. RON: `Box(1, 2, 3)`; JSON: `{\"Box\": [1, 2, 3]}`.",
-          "type": "object",
           "properties": {
             "Box": {
-              "type": "array",
               "items": {
-                "type": "number",
-                "format": "double"
+                "format": "double",
+                "type": "number"
               },
               "maxItems": 3,
-              "minItems": 3
+              "minItems": 3,
+              "type": "array"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Box"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Along y: radius and cylinder length (excluding the caps), m.",
-          "type": "object",
           "properties": {
             "Capsule": {
-              "type": "object",
               "properties": {
                 "length": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "radius": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "radius",
                 "length"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Capsule"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "A mesh asset (rendering only; no collision shape yet).",
-          "type": "object",
           "properties": {
             "Mesh": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Mesh"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "SolverChoice": {
       "oneOf": [
         {
-          "type": "string",
           "enum": [
             "native",
             "rapier"
-          ]
+          ],
+          "type": "string"
         },
         {
+          "additionalProperties": false,
           "description": "An external engineering backend, by name.",
-          "type": "object",
           "properties": {
             "backend": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "backend"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Step": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "camera": {
           "anyOf": [
@@ -1575,19 +1468,19 @@
           "default": null
         },
         "highlight": {
+          "default": null,
           "type": [
             "string",
             "null"
-          ],
-          "default": null
+          ]
         },
         "set_params": {
-          "type": "object",
           "additionalProperties": {
-            "type": "number",
-            "format": "double"
+            "format": "double",
+            "type": "number"
           },
-          "default": {}
+          "default": {},
+          "type": "object"
         },
         "text": {
           "type": "string"
@@ -1604,175 +1497,282 @@
           "default": null
         }
       },
-      "additionalProperties": false,
       "required": [
         "text"
-      ]
+      ],
+      "type": "object"
     },
     "SurfaceSource": {
       "oneOf": [
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Expr": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Expr"
-          ]
+          ],
+          "type": "object"
         },
         {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "Dataset": {
               "type": "string"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Dataset"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "Trust": {
       "description": "PRD §6.2.7 trust labels.",
-      "type": "string",
       "enum": [
         "Sourced",
         "Template",
         "Assumed",
         "AiGenerated"
-      ]
+      ],
+      "type": "string"
     },
     "WaveSetup": {
       "description": "Bind params to the fields by name, e.g. `\"string.mode\"` or `\"slits.wavelength\"`.",
       "oneOf": [
         {
+          "additionalProperties": false,
           "description": "Standing wave on a string with fixed ends: length (m), mode number (1, 2, ...), wave speed (m/s).",
-          "type": "object",
           "properties": {
             "String": {
-              "type": "object",
               "properties": {
                 "length": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "mode": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "speed": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "length",
                 "mode",
                 "speed"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "String"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "Two equal in-phase sources: wavelength (m), separation (m), distance to the screen (m).",
-          "type": "object",
           "properties": {
             "TwoSource": {
-              "type": "object",
               "properties": {
                 "screen": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "separation": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "wavelength": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "wavelength",
                 "separation",
                 "screen"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "TwoSource"
-          ]
+          ],
+          "type": "object"
         },
         {
+          "additionalProperties": false,
           "description": "A ray going from refractive index n1 into n2 at this angle of incidence (degrees).",
-          "type": "object",
           "properties": {
             "Refraction": {
-              "type": "object",
               "properties": {
                 "angle_deg": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "n1": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 },
                 "n2": {
-                  "type": "number",
-                  "format": "double"
+                  "format": "double",
+                  "type": "number"
                 }
               },
               "required": [
                 "n1",
                 "n2",
                 "angle_deg"
-              ]
+              ],
+              "type": "object"
             }
           },
-          "additionalProperties": false,
           "required": [
             "Refraction"
-          ]
+          ],
+          "type": "object"
         }
       ]
     },
     "WorldSwitches": {
-      "type": "object",
+      "additionalProperties": false,
       "properties": {
         "collisions": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "damping": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "drag": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "electromagnetism": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         },
         "gravity": {
-          "type": "boolean",
-          "default": true
+          "default": true,
+          "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "type": "object"
     }
-  }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "archetype": {
+      "type": "string"
+    },
+    "bindings": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Param name -> property path, e.g. `\"angle\": \"ball.launch_angle\"` or `\"g\": \"world.gravity\"`.",
+      "type": "object"
+    },
+    "entities": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Entity"
+      },
+      "type": "array"
+    },
+    "interactions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Interaction"
+      },
+      "type": "array"
+    },
+    "labels": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Label"
+      },
+      "default": {},
+      "description": "Trust label per element: an entity id, a graph node id, a param name, or a rule kind (e.g. \"Drag\").",
+      "type": "object"
+    },
+    "level": {
+      "$ref": "#/$defs/Level"
+    },
+    "params": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Param"
+      },
+      "type": "array"
+    },
+    "physics": {
+      "$ref": "#/$defs/Physics",
+      "default": {
+        "fields": null,
+        "settings": null,
+        "solver": null
+      }
+    },
+    "quizzes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Quiz"
+      },
+      "type": "array"
+    },
+    "rules": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "type": "array"
+    },
+    "seed": {
+      "description": "Seed for every random choice in the session (PRD §6.2.5).",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "source": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Provenance"
+      },
+      "type": "array"
+    },
+    "steps": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "type": "array"
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version; drives migrations. Only 1 exists.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "seed",
+    "title",
+    "archetype",
+    "level"
+  ],
+  "title": "Session",
+  "type": "object"
 }

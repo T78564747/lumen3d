@@ -1,27 +1,6 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "PatchOutput",
-  "type": "object",
-  "properties": {
-    "spec_version": {
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
-    },
-    "warnings": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Issue"
-      }
-    }
-  },
-  "required": [
-    "spec_version",
-    "warnings"
-  ],
   "$defs": {
     "Issue": {
-      "type": "object",
       "properties": {
         "message": {
           "type": "string"
@@ -33,7 +12,28 @@
       "required": [
         "path",
         "message"
-      ]
+      ],
+      "type": "object"
     }
-  }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "spec_version": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "spec_version",
+    "warnings"
+  ],
+  "title": "PatchOutput",
+  "type": "object"
 }

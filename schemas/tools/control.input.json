@@ -1,7 +1,39 @@
 {
+  "$defs": {
+    "ControlAction": {
+      "oneOf": [
+        {
+          "enum": [
+            "play",
+            "pause"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "step",
+          "description": "Advance `steps` fixed steps (default 1; 120 steps = 1 s).",
+          "type": "string"
+        },
+        {
+          "const": "run",
+          "description": "Advance `seconds` of simulated time.",
+          "type": "string"
+        },
+        {
+          "const": "reset",
+          "description": "Back to the start with the current parameter values.",
+          "type": "string"
+        },
+        {
+          "const": "set_parameter",
+          "description": "Set parameter `name` to `value` (rebuilds the scene, so time restarts); `clamp` keeps it in range.",
+          "type": "string"
+        }
+      ]
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ControlInput",
-  "type": "object",
+  "additionalProperties": false,
   "properties": {
     "action": {
       "$ref": "#/$defs/ControlAction"
@@ -19,61 +51,29 @@
       ]
     },
     "seconds": {
+      "format": "double",
       "type": [
         "number",
         "null"
-      ],
-      "format": "double"
+      ]
     },
     "session_id": {
       "type": "string"
     },
     "steps": {
+      "format": "uint64",
+      "minimum": 0,
       "type": [
         "integer",
         "null"
-      ],
-      "format": "uint64",
-      "minimum": 0
+      ]
     },
     "value": true
   },
-  "additionalProperties": false,
   "required": [
     "session_id",
     "action"
   ],
-  "$defs": {
-    "ControlAction": {
-      "oneOf": [
-        {
-          "type": "string",
-          "enum": [
-            "play",
-            "pause"
-          ]
-        },
-        {
-          "description": "Advance `steps` fixed steps (default 1; 120 steps = 1 s).",
-          "type": "string",
-          "const": "step"
-        },
-        {
-          "description": "Advance `seconds` of simulated time.",
-          "type": "string",
-          "const": "run"
-        },
-        {
-          "description": "Back to the start with the current parameter values.",
-          "type": "string",
-          "const": "reset"
-        },
-        {
-          "description": "Set parameter `name` to `value` (rebuilds the scene, so time restarts); `clamp` keeps it in range.",
-          "type": "string",
-          "const": "set_parameter"
-        }
-      ]
-    }
-  }
+  "title": "ControlInput",
+  "type": "object"
 }

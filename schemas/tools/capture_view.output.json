@@ -1,20 +1,54 @@
 {
+  "$defs": {
+    "CameraSpecOut": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "description": "Metres from the target.",
+          "format": "double",
+          "type": "number"
+        },
+        "pitch_deg": {
+          "format": "double",
+          "type": "number"
+        },
+        "target": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "yaw_deg": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "yaw_deg",
+        "pitch_deg",
+        "distance",
+        "target"
+      ],
+      "type": "object"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "CaptureInfo",
-  "type": "object",
   "properties": {
     "camera": {
       "$ref": "#/$defs/CameraSpecOut"
     },
     "height": {
-      "type": "integer",
       "format": "uint32",
-      "minimum": 0
+      "minimum": 0,
+      "type": "integer"
     },
     "width": {
-      "type": "integer",
       "format": "uint32",
-      "minimum": 0
+      "minimum": 0,
+      "type": "integer"
     }
   },
   "required": [
@@ -22,40 +56,6 @@
     "height",
     "camera"
   ],
-  "$defs": {
-    "CameraSpecOut": {
-      "type": "object",
-      "properties": {
-        "distance": {
-          "description": "Metres from the target.",
-          "type": "number",
-          "format": "double"
-        },
-        "pitch_deg": {
-          "type": "number",
-          "format": "double"
-        },
-        "target": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 3,
-          "minItems": 3
-        },
-        "yaw_deg": {
-          "type": "number",
-          "format": "double"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "yaw_deg",
-        "pitch_deg",
-        "distance",
-        "target"
-      ]
-    }
-  }
+  "title": "CaptureInfo",
+  "type": "object"
 }

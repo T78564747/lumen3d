@@ -10,6 +10,7 @@ name = "lumen"
 path = "src/main.rs"
 
 [dependencies]
+anthropic = "0.5.0"
 axum = "0.8.9"
 getrandom = "0.4.4"
 lumen-sdk = { version = "0.1.0", path = "../lumen-sdk" }

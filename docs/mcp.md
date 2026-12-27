@@ -85,6 +85,29 @@ Errors come back as MCP tool errors whose structured content is `{code, message,
   patch, is validated before it reaches a session.
 - Limits: 32 sessions and 64 sources per agent, 10 MB of inline text, 1,000,000 steps per `control` call.
 
+## Language model (optional, bring your own key)
+
+Lumen ships no model and works fully without one. With `--allow-llm-remote`, an agent's calls may use
+Claude through your own Claude API account:
+
+```sh
+ant auth login                 # or: export ANTHROPIC_API_KEY=...  (never put a key in a file in the repo)
+lumen serve --stdio --allow-read ~/notes --allow-llm-remote
+```
+
+The model is `claude-opus-5-5`; set `LUMEN_LLM_MODEL` to use another. Usage is billed to your account.
+Credentials are read by Anthropic's SDK from the environment; Lumen never stores or prints them. Document
+excerpts from your granted folders are sent to the API when these features run.
+
+| Where | What the model does | The gate |
+|---|---|---|
+| `suggest_archetypes` | re-ranks the top 3 archetypes (`ranked_by: "llm"`) | must be exactly the same names, reordered |
+| `create_session` from a source | writes the title and step texts (`spec_author: "llm"`) | same number of steps, then `validate_spec` and a build; physics, parameters and provenance stay the template's |
+| `explain` | adds an answer that cites passages by number (`answer`) | at least one citation, all to passages that exist; otherwise not shown |
+
+Whenever a model's answer fails its gate, or the call fails (no credentials, network, refusal), the template
+result is used, and `llm_note` says why (also logged to stderr).
+
 ## CLI
 
 ```sh

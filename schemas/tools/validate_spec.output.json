@@ -1,43 +1,6 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ValidationReport",
-  "type": "object",
-  "properties": {
-    "errors": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Issue"
-      }
-    },
-    "physics": {
-      "description": "The solver and grade the Spec would run with, when it is valid.",
-      "anyOf": [
-        {
-          "$ref": "#/$defs/PhysicsInfo"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "valid": {
-      "type": "boolean"
-    },
-    "warnings": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Issue"
-      }
-    }
-  },
-  "required": [
-    "valid",
-    "errors",
-    "warnings"
-  ],
   "$defs": {
     "Issue": {
-      "type": "object",
       "properties": {
         "message": {
           "type": "string"
@@ -49,10 +12,10 @@
       "required": [
         "path",
         "message"
-      ]
+      ],
+      "type": "object"
     },
     "PhysicsInfo": {
-      "type": "object",
       "properties": {
         "grade": {
           "description": "\"verified_engineering\" or \"simplified_preview\" (computed, never authored).",
@@ -66,7 +29,44 @@
       "required": [
         "solver",
         "grade"
-      ]
+      ],
+      "type": "object"
     }
-  }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "errors": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    },
+    "physics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PhysicsInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The solver and grade the Spec would run with, when it is valid."
+    },
+    "valid": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "valid",
+    "errors",
+    "warnings"
+  ],
+  "title": "ValidationReport",
+  "type": "object"
 }

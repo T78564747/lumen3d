@@ -335,5 +335,13 @@ impl Session {
 
 /// The published JSON Schema for the Spec (PRD §6.4.1, §8.6).
 pub fn json_schema() -> String {
-    serde_json::to_string_pretty(&schemars::schema_for!(Session)).expect("schema serialises") + "\n"
+    schema_text(schemars::schema_for!(Session))
+}
+
+/// A published schema as text, keys sorted: the files must not change with the build's serde_json features
+/// (`preserve_order` is turned on when the whole workspace is built).
+pub fn schema_text(schema: schemars::Schema) -> String {
+    let mut v = schema.to_value();
+    v.sort_all_objects();
+    serde_json::to_string_pretty(&v).expect("schema serialises") + "\n"
 }

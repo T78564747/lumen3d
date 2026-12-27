@@ -147,5 +147,5 @@ impl ConceptGraph {
 
 /// The published JSON Schema for the Concept Graph.
 pub fn json_schema() -> String {
-    serde_json::to_string_pretty(&schemars::schema_for!(ConceptGraph)).expect("schema serialises") + "\n"
+    crate::spec::schema_text(schemars::schema_for!(ConceptGraph))
 }

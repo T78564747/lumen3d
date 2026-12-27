@@ -32,6 +32,20 @@ pub struct AgentConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentId(pub String);
 
+/// An engine for `agent`, with the Claude adapter attached when the grants allow a remote model (the same
+/// for MCP, HTTP and the CLI).
+pub fn engine(agent: &str, grants: lumen_sdk::Grants) -> Engine {
+    let llm_remote = grants.llm_remote;
+    let mut engine = Engine::new(grants);
+    if llm_remote {
+        match llm::Claude::from_env() {
+            Ok(model) => engine.set_llm(Box::new(model)),
+            Err(e) => eprintln!("lumen: agent {agent:?} may use a language model but {e}; templates are used instead"),
+        }
+    }
+    engine
+}
+
 /// The agents, their engines, and the connections notifications go to.
 pub struct Agents {
     configs: Vec<AgentConfig>,
@@ -44,7 +58,7 @@ pub struct Agents {
 
 impl Agents {
     pub fn new(configs: Vec<AgentConfig>) -> Self {
-        let engines = configs.iter().map(|c| (c.name.clone(), Arc::new(Mutex::new(Engine::new(c.grants.clone()))))).collect();
+        let engines = configs.iter().map(|c| (c.name.clone(), Arc::new(Mutex::new(engine(&c.name, c.grants.clone()))))).collect();
         Self { configs, engines, peers: Mutex::new(BTreeMap::new()) }
     }
 
@@ -208,6 +222,7 @@ pub fn base64(bytes: &[u8]) -> String {
 }
 
 pub mod cli;
+pub mod llm;
 pub mod http;
 pub use http::http_router;
 

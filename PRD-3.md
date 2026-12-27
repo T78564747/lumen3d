@@ -153,7 +153,8 @@ Colour-blind-safe palettes, adjustable text size, high contrast, reduced motion,
 
 ## 14. Open questions
 
-- Q2, Q5, Q8, Q9: carried over from PRD-2 and still open (see PRD-2 v0.7 for wording).
+- Q2, Q8, Q9: carried over from PRD-2 and still open (see PRD-2 v0.7 for wording).
+- Q5 decided (M2): no bundled local model. Bring your own key: remote models only, through the user's own Claude API account, off unless the `llm_remote` grant is given. Everything works without a model (templates).
 - Q-VR: Does VR/AR stay a non-goal, or become a post-v1 roadmap item?
 - Q-Board: Is smart-board support a product commitment, and which hardware first?
 - Q-Logic: Is the digital-logic archetype in scope, and does it need its own engine rather than extending the electronics engine?

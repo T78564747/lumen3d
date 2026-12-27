@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SessionRef",
+  "additionalProperties": false,
   "description": "Show one of this agent's sessions in the app's window (only when the server runs inside the app).",
-  "type": "object",
   "properties": {
     "session_id": {
       "type": "string"
     }
   },
-  "additionalProperties": false,
   "required": [
     "session_id"
-  ]
+  ],
+  "title": "SessionRef",
+  "type": "object"
 }

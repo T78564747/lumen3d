@@ -12,6 +12,8 @@
 //! passages returned by `explain` are marked `untrusted`.
 
 mod types;
+pub mod llm;
+pub use llm::Llm;
 
 pub use types::*;
 
@@ -81,13 +83,19 @@ pub struct Engine {
     window: bool,
     shown: Option<String>,
     on_change: Option<ChangeHook>,
+    llm: Option<Box<dyn Llm>>,
 }
 
 fn err(code: ErrorCode, message: impl Into<String>) -> LumenError { LumenError { code, message: message.into(), details: None } }
 
 impl Engine {
-    pub fn new(grants: Grants) -> Self { Self { grants, graphs: BTreeMap::new(), sessions: BTreeMap::new(), next_id: 1, window: false, shown: None, on_change: None } }
+    pub fn new(grants: Grants) -> Self { Self { grants, graphs: BTreeMap::new(), sessions: BTreeMap::new(), next_id: 1, window: false, shown: None, on_change: None, llm: None } }
     pub fn grants(&self) -> &Grants { &self.grants }
+
+    /// Attach a language model (bring your own key). It is used only with the `llm_remote` grant.
+    pub fn set_llm(&mut self, llm: Box<dyn Llm>) { self.llm = Some(llm); }
+
+    fn llm(&self) -> Option<&dyn Llm> { if self.grants.llm_remote { self.llm.as_deref() } else { None } }
 
     /// For the app hosting the server: sessions may be shown in its window, and `hook` runs after any
     /// change to a session (to request a repaint).
@@ -176,7 +184,20 @@ impl Engine {
             lumen_gen::Choice::Offer(l) => Decision { kind: DecisionKind::Offer, archetype: l[0].archetype.clone() },
             lumen_gen::Choice::ConceptMap => Decision { kind: DecisionKind::ConceptMap, archetype: "concept_map".into() },
         };
-        Ok(SuggestOutput { suggestions, decision })
+        let mut out = SuggestOutput { suggestions, decision, ranked_by: "template".into(), llm_note: None };
+        if let Some(llm) = self.llm() && out.suggestions.len() >= 2 {
+            let n = out.suggestions.len().min(3);
+            let top: Vec<(String, Vec<String>)> = out.suggestions[..n].iter().map(|s| (s.archetype.clone(), s.reasons.clone())).collect();
+            match llm::rerank(llm, g, &top) {
+                Ok(order) => {
+                    out.suggestions[..n].sort_by_key(|s| order.iter().position(|a| *a == s.archetype));
+                    if out.decision.kind == DecisionKind::Offer { out.decision.archetype = order[0].clone(); }
+                    out.ranked_by = "llm".into();
+                }
+                Err(e) => out.llm_note = Some(logged("re-rank", e)),
+            }
+        }
+        Ok(out)
     }
 
     /// Check a Spec without creating anything.
@@ -192,6 +213,7 @@ impl Engine {
     pub fn create_session(&mut self, input: CreateSessionInput) -> Result<SessionInfo, LumenError> {
         self.require(Tool::CreateSession)?;
         if self.sessions.len() >= MAX_SESSIONS { return Err(err(ErrorCode::LimitExceeded, format!("at most {MAX_SESSIONS} open sessions"))); }
+        let mut author = ("template", None);
         let (spec, archetype, offer, table, source) = match (&input.graph_id, &input.spec) {
             (Some(gid), None) => {
                 let ing = self.graphs.get(gid).ok_or_else(|| err(ErrorCode::NotFound, format!("no graph {gid:?}")))?;
@@ -208,11 +230,25 @@ impl Engine {
                         (spec, a)
                     }
                 };
+                // PRD-3 §6: a model's text reaches a session only through validation; otherwise the template's.
+                let spec = match self.llm() {
+                    None => spec,
+                    Some(llm) => match llm::narrate(llm, g, &spec).and_then(|s| {
+                        let r = report(&s);
+                        if !r.valid { return Err(format!("failed validate_spec: {:?}", r.errors.iter().map(|i| &i.message).collect::<Vec<_>>())); }
+                        lumen_core::build(&s, &lumen_core::defaults(&s)).map_err(|e| e.to_string())?;
+                        Ok(s)
+                    }) {
+                        Ok(s) => { author = ("llm", None); s }
+                        Err(e) => { author = ("template_fallback", Some(logged("spec", e))); spec }
+                    },
+                };
                 (spec, archetype, offer, ing.tables.first().cloned(), g.source_id.clone())
             }
             (None, Some(json)) => {
                 let spec = Session::from_json(&json.to_string()).map_err(|e| LumenError { code: ErrorCode::ValidationFailed, message: e.to_string(), details: None })?;
                 let a = spec.archetype.clone();
+                author = ("spec", None);
                 (spec, a, Vec::new(), None, "spec".to_string())
             }
             _ => return Err(err(ErrorCode::InvalidInput, "give exactly one of graph_id or spec")),
@@ -224,7 +260,9 @@ impl Engine {
         if let Some(t) = &table && wants_dataset(viewer.spec()) { let _ = viewer.set_table(&source, &t.columns, &t.rows, t.header_line); }
         let id = self.id("s");
         self.sessions.insert(id.clone(), SessionEntry { viewer, version: 1, archetype, offer, playing: false, table, source });
-        self.session_info(&id)
+        let mut info = self.session_info(&id)?;
+        (info.spec_author, info.llm_note) = (author.0.to_string(), author.1);
+        Ok(info)
     }
 
     fn session_info(&self, id: &str) -> Result<SessionInfo, LumenError> {
@@ -232,6 +270,7 @@ impl Engine {
         Ok(SessionInfo {
             session_id: id.to_string(), spec_version: s.version, title: s.viewer.spec().title.clone(), archetype: s.archetype.clone(),
             offer: s.offer.clone(), physics: physics(s.viewer.scene()), params: params(&s.viewer),
+            spec_author: String::new(), llm_note: None,
         })
     }
 
@@ -357,8 +396,14 @@ impl Engine {
         let s = self.session(&input.session_id)?;
         let label = s.viewer.label_of(&input.element_id).ok_or_else(|| err(ErrorCode::NotFound, format!("no trust label for {:?}", input.element_id)))?;
         let trust = match label.trust { Trust::Sourced => "sourced", Trust::Template => "template", Trust::Assumed => "assumed", Trust::AiGenerated => "ai_generated" };
-        let passages = label.provenance.iter().map(|p| Passage { text: p.quote.clone(), doc: p.doc.clone(), locator: locator(&p.locator) }).collect();
-        Ok(ExplainOutput { element_id: input.element_id.clone(), trust: trust.into(), passages, untrusted: true })
+        let passages: Vec<Passage> = label.provenance.iter().map(|p| Passage { text: p.quote.clone(), doc: p.doc.clone(), locator: locator(&p.locator) }).collect();
+        let (mut answer, mut llm_note) = (None, None);
+        if let Some(llm) = self.llm() {
+            // PRD-3 §6: an answer with no citation is rejected and not shown; with no passages there is nothing to cite.
+            if passages.is_empty() { llm_note = Some("no source passages to cite, so no AI answer".to_string()); }
+            else { match llm::cited_answer(llm, &input.element_id, trust, &passages) { Ok(a) => answer = Some(a), Err(e) => llm_note = Some(logged("why", e)) } }
+        }
+        Ok(ExplainOutput { element_id: input.element_id.clone(), trust: trust.into(), passages, untrusted: true, answer, llm_note })
     }
 }
 
@@ -366,6 +411,13 @@ fn lumen_sim_vec(v: [f64; 3]) -> lumen_sim::Vec3 { lumen_sim::Vec3::new(v[0], v[
 
 fn wants_dataset(spec: &Session) -> bool {
     spec.entities.iter().any(|e| matches!(e, lumen_core::spec::Entity::Surface { source: lumen_core::spec::SurfaceSource::Dataset(_), .. }))
+}
+
+/// Report (and log) why a model's answer was not used.
+fn logged(what: &str, reason: String) -> String {
+    let note = format!("language model {what} not used: {reason}; the template result was kept");
+    eprintln!("lumen: {note}");
+    note
 }
 
 fn hash_hex(h: u64) -> String { format!("{h:016x}") }

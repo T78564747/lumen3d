@@ -12,7 +12,7 @@
 
 use lumen_agent::cli::{dispatch, new_token, parse_grants, write_token_file};
 use lumen_agent::{AgentConfig, Agents, LumenServer};
-use lumen_sdk::{Engine, Tool};
+use lumen_sdk::Tool;
 use rmcp::ServiceExt;
 use std::sync::Arc;
 
@@ -38,14 +38,14 @@ async fn main() {
         "call" => {
             let (Some(tool), Some(input)) = (rest.first(), rest.get(1)) else { usage() };
             let input: serde_json::Value = serde_json::from_str(input).unwrap_or_else(|e| { eprintln!("lumen: input is not JSON: {e}"); std::process::exit(2) });
-            let mut engine = Engine::new(grants);
+            let mut engine = lumen_agent::engine("cli", grants);
             print_result(dispatch(&mut engine, tool, input));
         }
         "run" => {
             let Some(path) = rest.first() else { usage() };
             let text = if path == "-" { std::io::read_to_string(std::io::stdin()).unwrap_or_default() } else { std::fs::read_to_string(path).unwrap_or_else(|e| { eprintln!("lumen: {path}: {e}"); std::process::exit(2) }) };
             let calls: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap_or_else(|e| { eprintln!("lumen: script is not a JSON array: {e}"); std::process::exit(2) });
-            let mut engine = Engine::new(grants);
+            let mut engine = lumen_agent::engine("cli", grants);
             let results: Vec<serde_json::Value> = calls.into_iter().map(|c| match dispatch(&mut engine, c["tool"].as_str().unwrap_or(""), c["input"].clone()) {
                 Ok(v) => serde_json::json!({"ok": v}),
                 Err(e) => serde_json::json!({"error": e}),

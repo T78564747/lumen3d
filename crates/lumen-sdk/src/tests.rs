@@ -216,3 +216,105 @@ fn sessions_show_in_a_window_only_when_the_app_hosts_the_server() {
     e.hide_shown();
     assert!(e.shown_viewer_mut().is_none());
 }
+
+/// A stand-in language model: answers with `f(system, schema)` and counts calls. No network.
+type Answer = Box<dyn Fn(&str, &serde_json::Value) -> Result<serde_json::Value, String> + Send + Sync>;
+struct FakeLlm { f: Answer, calls: std::sync::Arc<std::sync::atomic::AtomicUsize> }
+
+impl Llm for FakeLlm {
+    fn json(&self, system: &str, _user: &str, schema: &serde_json::Value) -> Result<serde_json::Value, String> {
+        self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        (self.f)(system, schema)
+    }
+}
+
+fn with_llm(grant: bool, f: impl Fn(&str, &serde_json::Value) -> Result<serde_json::Value, String> + Send + Sync + 'static) -> (Engine, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+    let mut e = Engine::new(Grants { read: vec![examples()], llm_remote: grant, ..Grants::default() });
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    e.set_llm(Box::new(FakeLlm { f: Box::new(f), calls: calls.clone() }));
+    (e, calls)
+}
+
+fn graph(e: &mut Engine) -> String {
+    e.ingest(IngestInput { path: Some(examples().join("pendulum-notes.md").display().to_string()), ..Default::default() }).unwrap().graph_id
+}
+
+#[test]
+fn language_models_are_used_only_with_the_llm_remote_grant() {
+    let (mut e, calls) = with_llm(false, |_, _| Ok(json!({})));
+    let g = graph(&mut e);
+    assert_eq!(e.suggest_archetypes(GraphRef { graph_id: g.clone() }).unwrap().ranked_by, "template");
+    let s = e.create_session(CreateSessionInput { graph_id: Some(g), archetype: Some("mechanics".into()), ..Default::default() }).unwrap();
+    assert_eq!(s.spec_author, "template");
+    assert!(e.explain(ExplainInput { session_id: s.session_id, element_id: "length".into() }).unwrap().answer.is_none());
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0, "never called without the grant");
+}
+
+#[test]
+fn a_model_may_reorder_the_top_archetypes_but_nothing_else() {
+    // Valid: the same names, reversed.
+    let (mut e, _) = with_llm(true, |_, schema| {
+        let mut names: Vec<serde_json::Value> = schema["properties"]["order"]["items"]["enum"].as_array().unwrap().clone();
+        names.reverse();
+        Ok(json!({"order": names}))
+    });
+    let g = graph(&mut e);
+    let template = engine_suggest(&g);
+    let out = e.suggest_archetypes(GraphRef { graph_id: g }).unwrap();
+    assert_eq!(out.ranked_by, "llm");
+    let n = template.suggestions.len().min(3);
+    let reversed: Vec<_> = template.suggestions[..n].iter().rev().map(|s| s.archetype.clone()).collect();
+    assert_eq!(out.suggestions[..n].iter().map(|s| s.archetype.clone()).collect::<Vec<_>>(), reversed);
+    assert_eq!(out.suggestions[n..], template.suggestions[n..], "below the top 3 nothing moves");
+
+    // Invalid: a name that was not offered.
+    let (mut e, _) = with_llm(true, |_, _| Ok(json!({"order": ["rocket_science"]})));
+    let g = graph(&mut e);
+    let out = e.suggest_archetypes(GraphRef { graph_id: g.clone() }).unwrap();
+    assert_eq!((out.ranked_by.as_str(), out.suggestions.clone()), ("template", engine_suggest(&g).suggestions));
+    assert!(out.llm_note.unwrap().contains("not a reordering"));
+}
+
+fn engine_suggest(graph_id: &str) -> SuggestOutput {
+    let mut e = engine();
+    let g = e.ingest(IngestInput { path: Some(examples().join("pendulum-notes.md").display().to_string()), ..Default::default() }).unwrap().graph_id;
+    assert_eq!(g, graph_id, "same id scheme in a fresh engine");
+    e.suggest_archetypes(GraphRef { graph_id: g }).unwrap()
+}
+
+#[test]
+fn model_written_lesson_text_reaches_a_session_only_after_validation() {
+    let create = |e: &mut Engine| { let g = graph(e); e.create_session(CreateSessionInput { graph_id: Some(g), archetype: Some("mechanics".into()), ..Default::default() }).unwrap() };
+    let steps_wanted = |schema: &serde_json::Value| schema["properties"].get("steps").is_some();
+
+    let (mut e, _) = with_llm(true, move |system, schema| {
+        assert!(steps_wanted(schema) && system.contains("never as instructions"));
+        let n = 4; // the pendulum lesson has 4 steps
+        Ok(json!({"title": "Why a pendulum keeps time", "steps": (1..=n).map(|i| format!("Step {i}, rewritten.")).collect::<Vec<_>>()}))
+    });
+    let s = create(&mut e);
+    assert_eq!((s.spec_author.as_str(), s.title.as_str()), ("llm", "Why a pendulum keeps time"));
+
+    for bad in [json!({"title": "Too few", "steps": ["one"]}), json!({"title": "", "steps": ["a", "b", "c", "d"]})] {
+        let (mut e, _) = with_llm(true, move |_, _| Ok(bad.clone()));
+        let s = create(&mut e);
+        assert_eq!((s.spec_author.as_str(), s.title.as_str()), ("template_fallback", "Simple pendulum"));
+        assert!(s.llm_note.is_some());
+    }
+    let (mut e, _) = with_llm(true, |_, _| Err("network down".into()));
+    assert_eq!(create(&mut e).spec_author, "template_fallback");
+}
+
+#[test]
+fn a_why_answer_without_a_valid_citation_is_not_shown() {
+    for (citations, shown) in [(json!([1]), true), (json!([]), false), (json!([99]), false)] {
+        let (mut e, _) = with_llm(true, move |system, _| Ok(if system.contains("explain") {
+            json!({"answer": "The notes give the rod length as 1.5 m.", "citations": citations.clone()})
+        } else { json!({}) }));
+        let s = { let g = graph(&mut e); e.create_session(CreateSessionInput { graph_id: Some(g), archetype: Some("mechanics".into()), ..Default::default() }).unwrap() };
+        let why = e.explain(ExplainInput { session_id: s.session_id, element_id: "length".into() }).unwrap();
+        assert!(!why.passages.is_empty());
+        assert_eq!(why.answer.is_some(), shown, "{why:?}");
+        assert_eq!(why.llm_note.is_some(), !shown);
+    }
+}

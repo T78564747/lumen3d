@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SpecInput",
+  "additionalProperties": false,
   "description": "A Session Spec as JSON (schema: schemas/session-spec.v1.json).",
-  "type": "object",
   "properties": {
     "spec": true
   },
-  "additionalProperties": false,
   "required": [
     "spec"
-  ]
+  ],
+  "title": "SpecInput",
+  "type": "object"
 }

@@ -1,24 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "GetStateInput",
-  "type": "object",
+  "additionalProperties": false,
   "properties": {
     "entities": {
       "description": "Only these bodies (default: all).",
+      "items": {
+        "type": "string"
+      },
       "type": [
         "array",
         "null"
-      ],
-      "items": {
-        "type": "string"
-      }
+      ]
     },
     "session_id": {
       "type": "string"
     }
   },
-  "additionalProperties": false,
   "required": [
     "session_id"
-  ]
+  ],
+  "title": "GetStateInput",
+  "type": "object"
 }

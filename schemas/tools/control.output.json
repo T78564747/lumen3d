@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ControlOutput",
-  "type": "object",
   "properties": {
     "clamped": {
       "type": [
@@ -13,8 +11,8 @@
       "type": "boolean"
     },
     "sim_time": {
-      "type": "number",
-      "format": "double"
+      "format": "double",
+      "type": "number"
     },
     "state_hash": {
       "description": "16 hex digits; equal hashes mean bit-identical simulation states.",
@@ -26,5 +24,7 @@
     "sim_time",
     "state_hash",
     "playing"
-  ]
+  ],
+  "title": "ControlOutput",
+  "type": "object"
 }

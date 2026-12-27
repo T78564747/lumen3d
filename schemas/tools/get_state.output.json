@@ -1,19 +1,113 @@
 {
+  "$defs": {
+    "EntityState": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orientation": {
+          "description": "Quaternion (x, y, z, w).",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "position": {
+          "description": "Metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "velocity": {
+          "description": "Metres per second.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "position",
+        "velocity",
+        "orientation"
+      ],
+      "type": "object"
+    },
+    "ParamInfo": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "range": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "A number for sliders, a boolean for toggles."
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "type": "object"
+    },
+    "PhysicsInfo": {
+      "properties": {
+        "grade": {
+          "description": "\"verified_engineering\" or \"simplified_preview\" (computed, never authored).",
+          "type": "string"
+        },
+        "solver": {
+          "description": "\"native\", \"rapier\" or an external backend's name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "solver",
+        "grade"
+      ],
+      "type": "object"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "StateOutput",
-  "type": "object",
   "properties": {
     "entities": {
-      "type": "array",
       "items": {
         "$ref": "#/$defs/EntityState"
-      }
+      },
+      "type": "array"
     },
     "params": {
-      "type": "array",
       "items": {
         "$ref": "#/$defs/ParamInfo"
-      }
+      },
+      "type": "array"
     },
     "physics": {
       "$ref": "#/$defs/PhysicsInfo"
@@ -25,13 +119,13 @@
       "type": "string"
     },
     "sim_time": {
-      "type": "number",
-      "format": "double"
+      "format": "double",
+      "type": "number"
     },
     "spec_version": {
-      "type": "integer",
       "format": "uint64",
-      "minimum": 0
+      "minimum": 0,
+      "type": "integer"
     },
     "state_hash": {
       "type": "string"
@@ -47,100 +141,6 @@
     "params",
     "physics"
   ],
-  "$defs": {
-    "EntityState": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "orientation": {
-          "description": "Quaternion (x, y, z, w).",
-          "type": "array",
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 4,
-          "minItems": 4
-        },
-        "position": {
-          "description": "Metres.",
-          "type": "array",
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 3,
-          "minItems": 3
-        },
-        "velocity": {
-          "description": "Metres per second.",
-          "type": "array",
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 3,
-          "minItems": 3
-        }
-      },
-      "required": [
-        "id",
-        "position",
-        "velocity",
-        "orientation"
-      ]
-    },
-    "ParamInfo": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "range": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 2,
-          "minItems": 2
-        },
-        "unit": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "value": {
-          "description": "A number for sliders, a boolean for toggles."
-        }
-      },
-      "required": [
-        "name",
-        "value"
-      ]
-    },
-    "PhysicsInfo": {
-      "type": "object",
-      "properties": {
-        "grade": {
-          "description": "\"verified_engineering\" or \"simplified_preview\" (computed, never authored).",
-          "type": "string"
-        },
-        "solver": {
-          "description": "\"native\", \"rapier\" or an external backend's name.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "solver",
-        "grade"
-      ]
-    }
-  }
+  "title": "StateOutput",
+  "type": "object"
 }

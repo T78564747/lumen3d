@@ -1,82 +1,37 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SessionInfo",
-  "type": "object",
-  "properties": {
-    "archetype": {
-      "type": "string"
-    },
-    "offer": {
-      "description": "Non-empty when the selector was unsure: the archetypes to offer, best first.",
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/ArchetypeScore"
-      }
-    },
-    "params": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/ParamInfo"
-      }
-    },
-    "physics": {
-      "$ref": "#/$defs/PhysicsInfo"
-    },
-    "session_id": {
-      "type": "string"
-    },
-    "spec_version": {
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
-    },
-    "title": {
-      "type": "string"
-    }
-  },
-  "required": [
-    "session_id",
-    "spec_version",
-    "title",
-    "archetype",
-    "offer",
-    "physics",
-    "params"
-  ],
   "$defs": {
     "ArchetypeScore": {
-      "type": "object",
       "properties": {
         "archetype": {
           "type": "string"
         },
         "score": {
-          "type": "number",
-          "format": "double"
+          "format": "double",
+          "type": "number"
         }
       },
       "required": [
         "archetype",
         "score"
-      ]
+      ],
+      "type": "object"
     },
     "ParamInfo": {
-      "type": "object",
       "properties": {
         "name": {
           "type": "string"
         },
         "range": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
           "type": [
             "array",
             "null"
-          ],
-          "items": {
-            "type": "number",
-            "format": "double"
-          },
-          "maxItems": 2,
-          "minItems": 2
+          ]
         },
         "unit": {
           "type": [
@@ -91,10 +46,10 @@
       "required": [
         "name",
         "value"
-      ]
+      ],
+      "type": "object"
     },
     "PhysicsInfo": {
-      "type": "object",
       "properties": {
         "grade": {
           "description": "\"verified_engineering\" or \"simplified_preview\" (computed, never authored).",
@@ -108,7 +63,63 @@
       "required": [
         "solver",
         "grade"
-      ]
+      ],
+      "type": "object"
     }
-  }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "archetype": {
+      "type": "string"
+    },
+    "llm_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "offer": {
+      "description": "Non-empty when the selector was unsure: the archetypes to offer, best first.",
+      "items": {
+        "$ref": "#/$defs/ArchetypeScore"
+      },
+      "type": "array"
+    },
+    "params": {
+      "items": {
+        "$ref": "#/$defs/ParamInfo"
+      },
+      "type": "array"
+    },
+    "physics": {
+      "$ref": "#/$defs/PhysicsInfo"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "spec_author": {
+      "description": "Who wrote the title and step texts: \"template\", \"llm\", or \"template_fallback\" when a language model's\ntext failed the checks; \"spec\" for a given Spec.",
+      "type": "string"
+    },
+    "spec_version": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "spec_version",
+    "title",
+    "archetype",
+    "offer",
+    "physics",
+    "params",
+    "spec_author"
+  ],
+  "title": "SessionInfo",
+  "type": "object"
 }
