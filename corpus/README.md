@@ -13,6 +13,28 @@ labels accepted** (each document's `review` field), as PRD §10.3 asks for human
 Expected archetypes: 18 mechanics, 13 waves, 8 data landscape, 11 Concept Map (documents no M1 template fits:
 history, biography, electronics, thermodynamics, quantum).
 
+## holdout-3 (28 Dec 2026)
+
+185 more documents for PRD-3 §7's acceptance test: 88 Wikipedia articles (all ten archetypes), 85 arXiv PDFs
+(physics.ed-ph and physics.class-ph, CC BY / CC BY-SA / CC0) and 12 public-domain datasets (USGS, NOAA, NASA). Labelled by
+Claude before Lumen ran on any of them (the labels were committed first, in `bfc10b8`), from the topic and, for PDFs, from
+poppler's `pdftotext` rather than Lumen's extractor. PDFs also carry `numbered_equations`: their display equations
+(1)..(K), 46 in 23 papers. **Not yet reviewed by the project owner. Never use them for tuning.**
+
+First run (28 Dec 2026), the honest measurement:
+
+| Measure | holdout-3 | PRD-3 §7 |
+|---|---|---|
+| Selector accuracy | 92% (171/185) | |
+| Selector precision, macro average over the 10 chosen archetypes | 92% | ≥ 80%: met |
+| PDF numbered-equation F1 | 0.36 (recall 15/46, precision 11/28) | ≥ 0.8: **not met** |
+| Documents that become a working session (all 255) | 254/255 | all |
+
+One document did not become a session: the selector sent a quantum paper to a data landscape, which cannot be built
+without a dataset, and the fallback only caught invalid Specs. Fixed (any generation error now falls back to a Concept
+Map); that paper now ends in a Concept Map, which its label also accepts, so later reports show 93%. The first-run
+figure above stays the reported one.
+
 ## Files
 
 - `labels.json`: the labels, sources, licences and changes made (`conventions` explains how equations match).

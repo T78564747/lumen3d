@@ -246,3 +246,13 @@ fn non_english_documents_select_their_archetype() {
         assert_eq!(got, want, "{}", md_text.lines().next().unwrap());
     }
 }
+
+/// PRD §15.1: whatever the selector picks, a document ends in a session; an archetype that cannot be generated
+/// from it (here a data landscape for a document with no dataset) falls back to the Concept Map.
+#[test]
+fn an_archetype_that_cannot_be_generated_falls_back_to_a_concept_map() {
+    let g = md("# Notes\n\nSome words, no data.\n");
+    assert!(generate(&g, "data_landscape").is_err());
+    let (spec, choice) = generate_or_map(&g, "data_landscape", Choice::ConceptMap).unwrap();
+    assert_eq!((spec.archetype.as_str(), choice), ("concept_map", Choice::ConceptMap));
+}

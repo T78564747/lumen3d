@@ -1,25 +1,28 @@
 # Eval corpus report
 
-70 documents labelled; 70 evaluated, 0 skipped (file not fetched), 0 failed to ingest.
+255 documents labelled; 255 evaluated, 0 skipped (file not fetched), 0 failed to ingest.
 
 ## Summary
 
 | Measure | Result |
 |---|---|
-| Documents that become a working session (generate + build) | 100% (70/70) |
-| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 93% (65/70) |
-| Selector accuracy, strict (exactly the expected archetype) | 90% (63/70) |
+| Documents that become a working session (generate + build) | 100% (255/255) |
+| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 93% (237/255) |
+| Selector accuracy, strict (exactly the expected archetype) | 86% (219/255) |
 | Selector accuracy, dev md | 100% (34/34) |
 | Selector accuracy, dev pdf | 90% (9/10) |
 | Selector accuracy, dev csv | 100% (6/6) |
+| **Selector accuracy, holdout-3 (185 documents, labelled before their first run; md 88, pdf 85, csv 12)** | 93% (172/185) |
+| **Selector precision, holdout-3 (macro average over chosen archetypes)** | 92% over 10 archetypes |
+| **PDF numbered-equation F1, holdout-3** | 0.36 (recall 15/46 = 33%, precision 11/28 = 39%) |
 | **Selector accuracy, holdout-2 (never used for tuning)** | 80% (16/20) |
 | Key-equation recall, md | 93% (25/27) |
 | Key-equation recall, pdf | 43% (3/7) |
 | Stated-value recall | 100% (1/1) |
-| Provenance accuracy (sampled citations), md | 98% (323/328) |
-| Provenance accuracy (sampled citations), pdf | 95% (246/258) |
-| Provenance accuracy (sampled citations), csv | 100% (45/45) |
-| Ingest + select time, median / max | 28 ms / 325 ms |
+| Provenance accuracy (sampled citations), md | 99% (1159/1167) |
+| Provenance accuracy (sampled citations), pdf | 92% (905/980) |
+| Provenance accuracy (sampled citations), csv | 100% (124/124) |
+| Ingest + select time, median / max | 25 ms / 650 ms |
 
 ## Precision per chosen archetype
 
@@ -27,23 +30,31 @@ Of the documents the selector put in each archetype, how many belong there (PRD 
 
 | Chosen | Precision |
 |---|---|
-| mechanics | 100% (24/24) |
-| waves | 94% (16/17) |
-| data_landscape | 100% (8/8) |
-| thermodynamics | 100% (2/2) |
-| circuits | 100% (1/1) |
-| concept_map | 78% (14/18) |
+| mechanics | 92% (44/48) |
+| waves | 93% (26/28) |
+| data_landscape | 100% (20/20) |
+| electromagnetism | 100% (10/10) |
+| thermodynamics | 81% (13/16) |
+| circuits | 85% (11/13) |
+| kinetics | 90% (9/10) |
+| quantum | 100% (6/6) |
+| equation | 100% (6/6) |
+| concept_map | 94% (92/98) |
 
 ## Confusion (rows: expected, columns: chosen)
 
-| expected \ chosen | mechanics | waves | data_landscape | thermodynamics | circuits | concept_map |
-|---|---|---|---|---|---|---|
-| mechanics | 24 | 2 | 0 | 0 | 0 | 0 |
-| waves | 0 | 15 | 0 | 0 | 0 | 4 |
-| data_landscape | 0 | 0 | 8 | 0 | 0 | 0 |
-| thermodynamics | 0 | 0 | 0 | 1 | 0 | 0 |
-| circuits | 0 | 0 | 0 | 0 | 1 | 0 |
-| concept_map | 0 | 0 | 0 | 1 | 0 | 14 |
+| expected \ chosen | mechanics | waves | data_landscape | electromagnetism | thermodynamics | circuits | kinetics | quantum | equation | concept_map |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mechanics | 42 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 3 |
+| waves | 1 | 24 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 7 |
+| data_landscape | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| electromagnetism | 2 | 1 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 1 |
+| thermodynamics | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 1 |
+| circuits | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 |
+| kinetics | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 |
+| quantum | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 3 |
+| equation | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 5 | 1 |
+| concept_map | 2 | 0 | 0 | 0 | 2 | 1 | 1 | 0 | 1 | 82 |
 
 ## Per document
 
@@ -121,3 +132,188 @@ Best = the top-scoring archetype, shown even when its score fell below the offer
 | arxiv-2407.18638.pdf | concept_map | concept_map | waves 0.08 | 0/0 | 0/0 |  |
 | arxiv-2502.08705.pdf | concept_map | concept_map | data_landscape 0.03 | 0/0 | 0/0 |  |
 | arxiv-2112.12253.pdf | concept_map | concept_map | mechanics 0.02 | 0/0 | 0/0 |  |
+| circular-motion.md | mechanics | mechanics | mechanics 0.68 | 0/0 | 0/0 |  |
+| centripetal-force.md | mechanics | mechanics | mechanics 0.75 | 0/0 | 0/0 |  |
+| friction.md | mechanics | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| inclined-plane.md | mechanics | mechanics | mechanics 0.48 | 0/0 | 0/0 |  |
+| work-physics.md | mechanics (or concept_map) | mechanics | mechanics 0.36 | 0/0 | 0/0 |  |
+| kinetic-energy.md | mechanics | mechanics | mechanics 0.58 | 0/0 | 0/0 |  |
+| potential-energy.md | mechanics (or concept_map) | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| conservation-of-energy.md | mechanics (or concept_map) | thermodynamics ✗ | thermodynamics 0.50 | 0/0 | 0/0 |  |
+| torque.md | mechanics (or concept_map) | mechanics | mechanics 0.21 | 0/0 | 0/0 |  |
+| angular-momentum.md | mechanics (or concept_map) | mechanics | mechanics 0.44 | 0/0 | 0/0 |  |
+| inelastic-collision.md | mechanics | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| atwood-machine.md | mechanics | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| conical-pendulum.md | mechanics | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| drag-physics.md | mechanics | mechanics | mechanics 0.28 | 0/0 | 0/0 |  |
+| sound.md | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| doppler-effect.md | waves | waves | waves 0.75 | 0/0 | 0/0 |  |
+| resonance.md | waves (or mechanics) | circuits ✗ | circuits 0.44 | 0/0 | 0/0 |  |
+| diffraction.md | waves | waves | waves 0.75 | 0/0 | 0/0 |  |
+| thin-film-interference.md | waves | waves | waves 0.72 | 0/0 | 0/0 |  |
+| beat-acoustics.md | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| lens.md | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| michelson-interferometer.md | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| huygens-fresnel-principle.md | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
+| lorentz-force.md | electromagnetism | electromagnetism | electromagnetism 0.65 | 0/0 | 0/0 |  |
+| cyclotron.md | electromagnetism | electromagnetism | electromagnetism 0.66 | 0/0 | 0/0 |  |
+| electric-field.md | electromagnetism | electromagnetism | electromagnetism 0.57 | 0/0 | 0/0 |  |
+| magnetic-field.md | electromagnetism | electromagnetism | electromagnetism 0.30 | 0/0 | 0/0 |  |
+| coulomb-s-law.md | electromagnetism | electromagnetism | electromagnetism 0.40 | 0/0 | 0/0 |  |
+| cyclotron-motion.md | electromagnetism | electromagnetism | electromagnetism 0.75 | 0/0 | 0/0 |  |
+| hall-effect.md | electromagnetism (or circuits) | electromagnetism | electromagnetism 0.75 | 0/0 | 0/0 |  |
+| electric-charge.md | electromagnetism | electromagnetism | electromagnetism 0.24 | 0/0 | 0/0 |  |
+| biot-savart-law.md | electromagnetism | electromagnetism | electromagnetism 0.30 | 0/0 | 0/0 |  |
+| kinetic-theory-of-gases.md | thermodynamics | thermodynamics | thermodynamics 0.53 | 0/0 | 0/0 |  |
+| boyle-s-law.md | thermodynamics | thermodynamics | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| charles-s-law.md | thermodynamics | thermodynamics | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| temperature.md | thermodynamics (or concept_map) | thermodynamics | thermodynamics 0.71 | 0/0 | 0/0 |  |
+| pressure.md | thermodynamics (or concept_map) | thermodynamics | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| maxwell-boltzmann-distribution.md | thermodynamics | thermodynamics | thermodynamics 0.75 | 0/0 | 0/0 |  |
+| heat-capacity.md | thermodynamics | thermodynamics | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| gas-laws.md | thermodynamics | thermodynamics | thermodynamics 0.62 | 0/0 | 0/0 |  |
+| avogadro-s-law.md | thermodynamics | thermodynamics | thermodynamics 0.75 | 0/0 | 0/0 |  |
+| rc-circuit.md | circuits | circuits | circuits 0.74 | 0/0 | 0/0 |  |
+| rlc-circuit.md | circuits | circuits | circuits 0.59 | 0/0 | 0/0 |  |
+| capacitor.md | circuits (or electromagnetism) | circuits | circuits 0.75 | 0/0 | 0/0 |  |
+| resistor.md | circuits | circuits | circuits 0.78 | 0/0 | 0/0 |  |
+| inductor.md | circuits (or electromagnetism) | circuits | circuits 0.30 | 0/0 | 0/0 |  |
+| kirchhoff-s-circuit-laws.md | circuits | circuits | circuits 0.30 | 0/0 | 0/0 |  |
+| series-and-parallel-circuits.md | circuits | circuits | circuits 0.40 | 0/0 | 0/0 |  |
+| lc-circuit.md | circuits | circuits | circuits 0.38 | 0/0 | 0/0 |  |
+| voltage-divider.md | circuits | circuits | circuits 0.30 | 0/0 | 0/0 |  |
+| reaction-rate.md | kinetics | kinetics | kinetics 0.64 | 0/0 | 0/0 |  |
+| arrhenius-equation.md | kinetics | kinetics | kinetics 0.75 | 0/0 | 0/0 |  |
+| chemical-kinetics.md | kinetics | kinetics | kinetics 0.41 | 0/0 | 0/0 |  |
+| rate-determining-step.md | kinetics | kinetics | kinetics 0.30 | 0/0 | 0/0 |  |
+| half-life.md | kinetics (or equation) | kinetics | kinetics 0.53 | 0/0 | 0/0 |  |
+| catalysis.md | kinetics (or concept_map) | kinetics | kinetics 0.30 | 0/0 | 0/0 |  |
+| reaction-rate-constant.md | kinetics | kinetics | kinetics 0.78 | 0/0 | 0/0 |  |
+| collision-theory.md | kinetics | kinetics | kinetics 0.36 | 0/0 | 0/0 |  |
+| particle-in-a-box.md | quantum | quantum | quantum 0.63 | 0/0 | 0/0 |  |
+| wave-function.md | quantum | quantum | quantum 0.42 | 0/0 | 0/0 |  |
+| schr-dinger-equation.md | quantum | quantum | quantum 0.48 | 0/0 | 0/0 |  |
+| uncertainty-principle.md | quantum | quantum | quantum 0.54 | 0/0 | 0/0 |  |
+| quantum-tunnelling.md | quantum | concept_map ✗ | waves 0.18 | 0/0 | 0/0 |  |
+| quantum-harmonic-oscillator.md | quantum | quantum | quantum 0.50 | 0/0 | 0/0 |  |
+| matter-wave.md | quantum (or waves) | mechanics ✗ | mechanics 0.31 | 0/0 | 0/0 |  |
+| bohr-model.md | quantum (or concept_map) | concept_map | mechanics 0.11 | 0/0 | 0/0 |  |
+| exponential-decay.md | equation (or concept_map) | circuits ✗ | circuits 0.23 | 0/0 | 0/0 |  |
+| radioactive-decay.md | equation (or kinetics, concept_map) | equation | data_landscape 0.01 | 0/0 | 0/0 |  |
+| damping.md | equation (or mechanics) | waves ✗ | waves 0.24 | 0/0 | 0/0 |  |
+| newton-s-law-of-cooling.md | equation (or thermodynamics) | thermodynamics | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| lotka-volterra-equations.md | equation (or concept_map) | equation | waves 0.01 | 0/0 | 0/0 |  |
+| malthusian-growth-model.md | equation (or concept_map) | equation | mechanics 0.00 | 0/0 | 0/0 |  |
+| van-der-pol-oscillator.md | equation (or concept_map) | equation | waves 0.06 | 0/0 | 0/0 |  |
+| albert-einstein.md | concept_map | concept_map | waves 0.04 | 0/0 | 0/0 |  |
+| marie-curie.md | concept_map | concept_map | kinetics 0.00 | 0/0 | 0/0 |  |
+| philosophy-of-space-and-time.md | concept_map | concept_map | thermodynamics 0.04 | 0/0 | 0/0 |  |
+| physics-education.md | concept_map | concept_map | mechanics 0.00 | 0/0 | 0/0 |  |
+| galileo-galilei.md | concept_map | concept_map | mechanics 0.04 | 0/0 | 0/0 |  |
+| michael-faraday.md | concept_map | concept_map | electromagnetism 0.06 | 0/0 | 0/0 |  |
+| scientific-revolution.md | concept_map | concept_map | mechanics 0.04 | 0/0 | 0/0 |  |
+| nobel-prize-in-physics.md | concept_map | concept_map | mechanics 0.00 | 0/0 | 0/0 |  |
+| ernest-rutherford.md | concept_map | concept_map | mechanics 0.02 | 0/0 | 0/0 |  |
+| speed-of-sound.md | waves | thermodynamics ✗ | thermodynamics 0.27 | 0/0 | 0/0 |  |
+| gauss-s-law.md | electromagnetism | electromagnetism | electromagnetism 0.30 | 0/0 | 0/0 |  |
+| equipartition-theorem.md | thermodynamics | thermodynamics | thermodynamics 0.37 | 0/0 | 0/0 |  |
+| rate-equation.md | kinetics | kinetics | kinetics 0.72 | 0/0 | 0/0 |  |
+| wave-packet.md | quantum | quantum | quantum 0.34 | 0/0 | 0/0 |  |
+| history-of-thermodynamics.md | concept_map | thermodynamics ✗ | thermodynamics 0.30 | 0/0 | 0/0 |  |
+| usgs-earthquakes-m5-2023.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| usgs-earthquakes-japan-m4.5-2024.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| usgs-earthquakes-california-2025-05.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| noaa-co2-mauna-loa-annual.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| noaa-co2-global-monthly.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| noaa-ch4-global-monthly.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| noaa-n2o-global-monthly.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| nasa-gistemp-northern-hemisphere.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| nasa-gistemp-zonal-annual.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| nasa-exoplanets-orbits.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| nasa-exoplanets-insolation.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| jpl-close-approaches-2024.csv | data_landscape | data_landscape | data_landscape 0.60 | 0/0 | 0/0 |  |
+| arxiv-2612.39289.pdf | concept_map | concept_map | waves 0.05 | 0/0 | 0/0 |  |
+| arxiv-2612.39272.pdf | concept_map | concept_map | waves 0.02 | 0/0 | 0/0 |  |
+| arxiv-2612.38430.pdf | concept_map | concept_map | waves 0.05 | 0/0 | 0/0 |  |
+| arxiv-2612.37048.pdf | concept_map | concept_map | thermodynamics 0.06 | 0/0 | 0/0 |  |
+| arxiv-2612.35954.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2612.23411.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2612.09119.pdf | concept_map | concept_map | data_landscape 0.01 | 0/0 | 0/0 |  |
+| arxiv-2612.08254.pdf | concept_map | concept_map | data_landscape 0.04 | 0/0 | 0/0 |  |
+| arxiv-2611.41709.pdf | concept_map | concept_map | data_landscape 0.04 | 0/0 | 0/0 |  |
+| arxiv-2611.28951.pdf | concept_map | concept_map | electromagnetism 0.02 | 0/0 | 0/0 |  |
+| arxiv-2611.26894.pdf | concept_map | concept_map | data_landscape 0.06 | 0/0 | 0/0 |  |
+| arxiv-2611.21228.pdf | concept_map | concept_map | mechanics 0.03 | 0/0 | 0/0 |  |
+| arxiv-2611.18903.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2611.13404.pdf | concept_map | concept_map | mechanics 0.03 | 0/0 | 0/0 |  |
+| arxiv-2612.36935.pdf | concept_map | concept_map | thermodynamics 0.07 | 0/0 | 0/0 |  |
+| arxiv-2612.23381.pdf | concept_map (or quantum) | concept_map | waves 0.02 | 0/0 | 0/0 |  |
+| arxiv-2611.35894.pdf | concept_map | concept_map | data_landscape 0.03 | 0/0 | 0/0 |  |
+| arxiv-2611.22726.pdf | concept_map | concept_map | mechanics 0.06 | 0/0 | 0/0 |  |
+| arxiv-2611.21965.pdf | concept_map (or waves) | concept_map | waves 0.16 | 0/0 | 0/0 |  |
+| arxiv-2611.14565.pdf | concept_map (or circuits) | circuits | circuits 0.23 | 0/0 | 0/0 |  |
+| arxiv-2610.22949.pdf | concept_map | concept_map | mechanics 0.02 | 0/0 | 0/0 |  |
+| arxiv-2610.22154.pdf | concept_map | concept_map | mechanics 0.14 | 0/0 | 0/0 |  |
+| arxiv-2610.14311.pdf | concept_map | concept_map | waves 0.00 | 0/0 | 0/0 |  |
+| arxiv-2610.04458.pdf | concept_map | concept_map | mechanics 0.08 | 0/0 | 0/0 |  |
+| arxiv-2609.34912.pdf | concept_map | concept_map | waves 0.06 | 0/0 | 0/0 |  |
+| arxiv-2609.35843.pdf | concept_map | concept_map | mechanics 0.06 | 0/0 | 0/0 |  |
+| arxiv-2609.35830.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2609.24715.pdf | concept_map | concept_map | waves 0.01 | 0/0 | 0/0 |  |
+| arxiv-2609.23887.pdf | concept_map | concept_map | data_landscape 0.01 | 0/0 | 0/0 |  |
+| arxiv-2609.22578.pdf | concept_map | concept_map | mechanics 0.00 | 0/0 | 0/0 |  |
+| arxiv-2609.21809.pdf | concept_map | concept_map | waves 0.01 | 0/0 | 0/0 |  |
+| arxiv-2609.21037.pdf | concept_map | concept_map | thermodynamics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2610.40376.pdf | concept_map | concept_map | mechanics 0.04 | 0/0 | 0/0 |  |
+| arxiv-2610.08721.pdf | concept_map (or circuits, mechanics, equation) | equation | kinetics 0.15 | 0/0 | 0/0 |  |
+| arxiv-2610.06314.pdf | mechanics (or electromagnetism, circuits, equation) | concept_map ✗ | circuits 0.18 | 0/0 | 0/0 |  |
+| arxiv-2610.00764.pdf | concept_map | concept_map | electromagnetism 0.14 | 0/0 | 0/0 |  |
+| arxiv-2609.36401.pdf | quantum (or concept_map) | concept_map | data_landscape 0.28 | 0/0 | 0/0 |  |
+| arxiv-2609.28221.pdf | concept_map (or kinetics, circuits) | concept_map | data_landscape 0.06 | 0/0 | 0/0 |  |
+| arxiv-2609.28100.pdf | concept_map | concept_map | waves 0.11 | 0/0 | 0/0 |  |
+| arxiv-2609.24067.pdf | mechanics (or concept_map) | mechanics | mechanics 0.38 | 0/0 | 0/0 |  |
+| arxiv-2609.18817.pdf | concept_map | concept_map | data_landscape 0.03 | 0/0 | 0/0 |  |
+| arxiv-2610.00175.pdf | concept_map | concept_map | waves 0.04 | 0/0 | 0/0 |  |
+| arxiv-2609.10717.pdf | concept_map | concept_map | waves 0.11 | 0/0 | 0/0 |  |
+| arxiv-2609.09584.pdf | concept_map | concept_map | mechanics 0.07 | 0/0 | 0/0 |  |
+| arxiv-2608.21618.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2608.14459.pdf | concept_map | concept_map | data_landscape 0.05 | 0/0 | 0/0 |  |
+| arxiv-2608.12533.pdf | concept_map | concept_map | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2608.12523.pdf | concept_map | concept_map | mechanics 0.00 | 0/0 | 0/0 |  |
+| arxiv-2608.12437.pdf | concept_map | concept_map | circuits 0.05 | 0/0 | 0/0 |  |
+| arxiv-2608.06200.pdf | concept_map | concept_map | data_landscape 0.02 | 0/0 | 0/0 |  |
+| arxiv-2608.00798.pdf | concept_map | concept_map | circuits 0.10 | 0/0 | 0/0 |  |
+| arxiv-2609.16243.pdf | mechanics (or data_landscape) | mechanics | mechanics 0.30 | 0/0 | 0/0 |  |
+| arxiv-2609.12869.pdf | concept_map | concept_map | mechanics 0.03 | 0/0 | 0/0 |  |
+| arxiv-2608.28764.pdf | electromagnetism (or mechanics) | mechanics | mechanics 0.59 | 0/0 | 0/0 |  |
+| arxiv-2609.27975.pdf | concept_map | concept_map | mechanics 0.07 | 0/0 | 0/0 |  |
+| arxiv-2608.13977.pdf | concept_map (or mechanics) | concept_map | mechanics 0.08 | 0/0 | 0/0 |  |
+| arxiv-2608.11157.pdf | mechanics (or concept_map) | mechanics | mechanics 0.46 | 0/0 | 0/0 |  |
+| arxiv-2608.09430.pdf | concept_map (or quantum) | concept_map | data_landscape 0.08 | 0/0 | 0/0 |  |
+| arxiv-2608.01491.pdf | concept_map (or mechanics) | concept_map | mechanics 0.04 | 0/0 | 0/0 |  |
+| arxiv-2607.29385.pdf | concept_map | concept_map | waves 0.01 | 0/0 | 0/0 |  |
+| arxiv-2612.38149.pdf | concept_map | concept_map | mechanics 0.10 | 0/0 | 0/0 |  |
+| arxiv-2612.22695.pdf | equation (or concept_map) | concept_map | circuits 0.12 | 0/0 | 0/0 |  |
+| arxiv-2612.29181.pdf | concept_map (or mechanics) | concept_map | mechanics 0.06 | 0/0 | 0/0 |  |
+| arxiv-2612.08951.pdf | concept_map (or circuits) | concept_map | waves 0.12 | 0/0 | 0/0 |  |
+| arxiv-2612.01441.pdf | waves (or concept_map) | waves | waves 0.32 | 0/0 | 0/0 |  |
+| arxiv-2612.01111.pdf | concept_map (or mechanics) | concept_map | mechanics 0.13 | 0/0 | 0/0 |  |
+| arxiv-2611.40005.pdf | concept_map (or mechanics) | mechanics | mechanics 0.51 | 0/0 | 0/0 |  |
+| arxiv-2611.38225.pdf | electromagnetism (or concept_map) | mechanics ✗ | mechanics 0.34 | 0/0 | 0/0 |  |
+| arxiv-2611.35027.pdf | waves (or concept_map) | concept_map | mechanics 0.17 | 0/0 | 0/0 |  |
+| arxiv-2611.21282.pdf | thermodynamics (or concept_map) | concept_map | mechanics 0.15 | 0/0 | 0/0 |  |
+| arxiv-2611.13149.pdf | mechanics (or concept_map) | concept_map | mechanics 0.06 | 0/0 | 0/0 |  |
+| arxiv-2611.12401.pdf | concept_map | kinetics ✗ | kinetics 0.31 | 0/0 | 0/0 |  |
+| arxiv-2611.08545.pdf | mechanics (or concept_map) | mechanics | mechanics 0.23 | 0/0 | 0/0 |  |
+| arxiv-2611.06243.pdf | concept_map (or mechanics) | concept_map | mechanics 0.15 | 0/0 | 0/0 |  |
+| arxiv-2610.41635.pdf | concept_map (or mechanics) | concept_map | mechanics 0.07 | 0/0 | 0/0 |  |
+| arxiv-2610.37907.pdf | electromagnetism (or waves, concept_map) | waves | waves 0.22 | 0/0 | 0/0 |  |
+| arxiv-2610.36398.pdf | equation (or concept_map) | equation | waves 0.09 | 0/0 | 0/0 |  |
+| arxiv-2610.25187.pdf | mechanics (or concept_map) | concept_map | mechanics 0.09 | 0/0 | 0/0 |  |
+| arxiv-2610.21826.pdf | waves (or concept_map) | concept_map | mechanics 0.08 | 0/0 | 0/0 |  |
+| arxiv-2610.14845.pdf | electromagnetism (or concept_map) | concept_map | electromagnetism 0.15 | 0/0 | 0/0 |  |
+| arxiv-2610.11020.pdf | concept_map (or mechanics) | concept_map | mechanics 0.05 | 0/0 | 0/0 |  |
+| arxiv-2611.31244.pdf | concept_map | mechanics ✗ | mechanics 0.38 | 0/0 | 0/0 |  |
+| arxiv-2610.03776.pdf | waves (or concept_map) | mechanics ✗ | mechanics 0.54 | 0/0 | 0/0 |  |
+| arxiv-2609.36320.pdf | mechanics (or concept_map) | mechanics | mechanics 0.23 | 0/0 | 0/0 |  |
+| arxiv-2609.35145.pdf | waves (or concept_map) | concept_map | mechanics 0.09 | 0/0 | 0/0 |  |

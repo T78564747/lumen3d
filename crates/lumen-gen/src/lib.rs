@@ -227,12 +227,15 @@ pub fn generate_auto(g: &ConceptGraph) -> Result<(Session, Choice), GenError> {
     if archetype == "concept_map" && runnable(g) && let Ok(spec) = generate(g, "equation") {
         return Ok((spec, Choice::Chosen(Suggestion { archetype: "equation".into(), score: 0.0, reasons: vec!["the document has a differential equation that runs directly".into()] })));
     }
-    match generate(g, &archetype) {
+    generate_or_map(g, &archetype, choice)
+}
+
+/// Generate `archetype`; if its builder cannot make a scene from this document (invalid, or e.g. a data landscape with
+/// no dataset), a Concept Map instead: a document never ends in an error (PRD §15.1).
+fn generate_or_map(g: &ConceptGraph, archetype: &str, choice: Choice) -> Result<(Session, Choice), GenError> {
+    match generate(g, archetype) {
         Ok(spec) => Ok((spec, choice)),
-        Err(GenError::Invalid(why)) if archetype != "concept_map" => {
-            let _ = why; // the archetype's builder could not make a valid scene from this document
-            Ok((generate(g, "concept_map")?, Choice::ConceptMap))
-        }
+        Err(_) if archetype != "concept_map" => Ok((generate(g, "concept_map")?, Choice::ConceptMap)),
         Err(e) => Err(e),
     }
 }
