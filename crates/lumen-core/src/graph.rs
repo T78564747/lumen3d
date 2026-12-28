@@ -79,6 +79,9 @@ pub struct EquationInfo {
     #[serde(default)] pub ast: Option<Equation>,
     /// Ids of the Variable nodes it uses.
     pub variables: Vec<String>,
+    /// When `ast` is None: the symbols read leniently from the LaTeX (`expr::lenient_symbols`), for linking only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub symbols: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

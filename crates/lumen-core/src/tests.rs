@@ -310,3 +310,12 @@ fn particles_are_seeded_deterministic_and_stay_above_the_floor() {
     assert_ne!(run(&other).state_hash(), a.state_hash(), "a different seed gives a different cloud");
     assert_eq!(a.grade, Grade::SimplifiedPreview, "floor bounces have no named validation reference");
 }
+
+#[test]
+fn lenient_symbols_read_what_the_parser_cannot() {
+    use crate::expr::lenient_symbols;
+    let s = lenient_symbols(r"R = \frac{E}{2k 1-\nu^{2}} ( _{2}) \frac{\partial F}{\partial u_z} . ??");
+    for want in ["R", "E", "k", "nu", "F", "u", "partial"] { assert!(s.contains(want), "{want} in {s:?}"); }
+    assert!(!s.contains("z"), "subscripts are not symbols");
+    assert!(lenient_symbols(r"\sin\theta = x").contains("sin"));
+}

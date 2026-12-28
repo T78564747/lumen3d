@@ -35,6 +35,23 @@ without a dataset, and the fallback only caught invalid Specs. Fixed (any genera
 Map); that paper now ends in a Concept Map, which its label also accepts, so later reports show 93%. The first-run
 figure above stays the reported one.
 
+### PDF maths extraction work (28 Dec 2026)
+
+Tuned only on development PDFs: 18 more (physics.class-ph, 2023-24, CC) were added to `dev` with `numbered_equations`
+(38 equations). Holdout-3 was measured after each round, summary numbers only, never per document.
+
+| PDF numbered-equation F1 | dev (tuned on) | holdout-3 |
+|---|---|---|
+| First run | — | 0.36 |
+| Detection, reassembly and parser fixes | — | 0.45 |
+| + unparsed equations counted by their leniently read symbols | 0.78 | 0.69 |
+| + column gaps split lines, orphan denominators kept, fraction left-hand sides | 0.84 | 0.68 |
+
+Unparsed equations count by the symbols read leniently from their LaTeX (`expr::lenient_symbols`): fair for measuring
+what extraction found, though a long garbled equation could match a short label by chance. The last round helped the
+development papers but not holdout-3 (a different mix: mostly physics-education papers), so the gap is generalisation;
+**the PRD-3 target of 0.8 on holdout-3 is not met**.
+
 ## Files
 
 - `labels.json`: the labels, sources, licences and changes made (`conventions` explains how equations match).

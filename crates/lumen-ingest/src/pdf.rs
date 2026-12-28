@@ -56,7 +56,8 @@ impl OutputDev for Collector {
         // Text placed off the page (seen with labels inside embedded plots) has no place to cite.
         let m = self.media;
         if m[2] > m[0] && !(m[0] - 1.0..=m[2] + 1.0).contains(&x) || m[3] > m[1] && !(m[1] - 1.0..=m[3] + 1.0).contains(&y) { return Ok(()); }
-        let new_line = match &self.current { Some(l) => (y - l.bbox[1]).abs() > size * 0.5 || x < self.last_end - size * 2.0, None => true };
+        // A new baseline, a jump back, or a wide jump forward (the gap between two columns) starts a new line.
+        let new_line = match &self.current { Some(l) => (y - l.bbox[1]).abs() > size * 0.5 || x < self.last_end - size * 2.0 || x > self.last_end + size * 1.5, None => true };
         if new_line {
             self.flush();
             self.current = Some(Line { page: self.page, text: String::new(), bbox: [x, y, x, y + size], size, glyphs: Vec::new() });
@@ -179,8 +180,10 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
         // Same-baseline pieces join from the right, or from the left (the start of the formula, e.g. the kappa of
         // `kappa^mu =`, drawn as its own piece) when they end before the anchor starts.
         let left_of = |l: &Line| same_baseline(l) && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[2] >= line.bbox[0] - 8.0 * size;
+        // A line starting with `=` has its left-hand side before it, often a fraction drawn above and below (dx/ds =).
+        let lhs_before = line.text.trim_start().starts_with('=');
         let near = |l: &Line| l.page == line.page && l.glyphs.iter().all(|g| (g.y - base).abs() <= 1.0 * size)
-            && (l.bbox[0] >= line.bbox[0] - 2.0 * size || left_of(l)) && math_like(&l.text)
+            && (l.bbox[0] >= line.bbox[0] - 2.0 * size || left_of(l) || (lhs_before && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[0] >= line.bbox[0] - 6.0 * size)) && math_like(&l.text)
             && (!same_baseline(l) || l.bbox[0] >= line.bbox[2] - 0.2 * size || left_of(l))
             // An equation number sits at the right margin, however far away.
             && (l.bbox[0] <= line.bbox[2] + 25.0 * size || (same_baseline(l) && is_number_line(&l.text)));
@@ -253,7 +256,8 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
             }
         }
         for n in num.into_iter().filter(|n| !n.2.is_empty()) { items.push((n.0, format!("^{{{}}}", n.2))); }
-        for (d, _) in den.into_iter().zip(den_used).filter(|(_, u)| !u) { items.push((d.0, format!("_{{{}}}", d.2))); }
+        // A denominator whose numerator was lost (an integral's 1/(A E)) keeps its symbols as plain text.
+        for (d, _) in den.into_iter().zip(den_used).filter(|(_, u)| !u) { items.push((d.0, format!(" ({}) ", d.2))); }
         for (x0, _, up, t, _) in scripts { items.push((x0, format!("{}{{{t}}}", if up { '^' } else { '_' }))); }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
         // Join, with a space where glyphs were visibly apart.

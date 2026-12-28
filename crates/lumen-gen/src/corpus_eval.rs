@@ -7,7 +7,7 @@
 //! Run: `cargo test --release -p lumen-gen corpus_eval -- --ignored --nocapture`
 //! (`LUMEN_WRITE_EVAL=1` also writes `corpus/eval-report.md`).
 
-use crate::{equation_symbols, generate_auto, select, suggest, Choice};
+use crate::{extracted_equation_symbols, generate_auto, select, suggest, Choice};
 use lumen_core::graph::{ConceptGraph, NodeKind};
 use lumen_core::spec::Locator;
 use serde_json::Value;
@@ -59,7 +59,7 @@ pub fn run(root: &Path) -> String {
         let top = suggest(&ingested.graph);
         let best = top.first().map(|t| format!("{} {:.2}", t.archetype, t.score)).unwrap_or_default();
         let ms = t.elapsed().as_secs_f64() * 1e3;
-        let extracted = equation_symbols(&ingested.graph);
+        let extracted = extracted_equation_symbols(&ingested.graph);
         let (mut eq_found, mut missed) = (0, Vec::new());
         let eqs = d["equations"].as_array().cloned().unwrap_or_default();
         for e in &eqs {
@@ -83,6 +83,16 @@ pub fn run(root: &Path) -> String {
             }
             num.extracted = by_number.len();
             num.correct = by_number.values().filter(|&&c| c).count();
+            // Development aid: LUMEN_EVAL_NUMBERED=1 prints each labelled equation's outcome, for dev documents only
+            // (holdout documents must not guide tuning).
+            if std::env::var("LUMEN_EVAL_NUMBERED").is_ok() && d["split"] == "dev" {
+                for (k, need) in &want {
+                    let found = extracted.iter().any(|(_, s)| need.is_subset(s));
+                    let got: Vec<&str> = ingested.graph.of_kind(NodeKind::Equation).filter_map(|n| n.equation.as_ref().map(|e| e.latex.as_str())).filter(|l| equation_number(l) == Some(*k)).collect();
+                    let ok = by_number.get(k).copied().unwrap_or(false);
+                    println!("NUM {file} ({k}) found={found} numbered_ok={ok} need={need:?} got={:?}", got.first().map(|l| &l[..l.len().min(120)]));
+                }
+            }
         }
         let vals = d["values"].as_array().cloned().unwrap_or_default();
         let val_found = vals.iter().filter(|v| {
@@ -188,12 +198,15 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
         kinds.sort(); kinds.dedup();
         let precisions: Vec<f64> = kinds.iter().map(|k| { let rs: Vec<&&Row> = h3.iter().filter(|r| r.chosen == *k).collect(); rs.iter().filter(|r| ok(r)).count() as f64 / rs.len() as f64 }).collect();
         s += &format!("| **Selector precision, holdout-3 (macro average over chosen archetypes)** | {:.0}% over {} archetypes |\n", 100.0 * precisions.iter().sum::<f64>() / precisions.len().max(1) as f64, precisions.len());
-        let n = h3.iter().fold(NumberedEq::default(), |a, r| NumberedEq { labelled: a.labelled + r.num.labelled, found: a.found + r.num.found, extracted: a.extracted + r.num.extracted, correct: a.correct + r.num.correct });
-        if n.labelled > 0 {
-            let (rec, prec) = (n.found as f64 / n.labelled as f64, if n.extracted > 0 { n.correct as f64 / n.extracted as f64 } else { 0.0 });
-            let f1 = if rec + prec > 0.0 { 2.0 * rec * prec / (rec + prec) } else { 0.0 };
-            s += &format!("| **PDF numbered-equation F1, holdout-3** | {f1:.2} (recall {} = {:.0}%, precision {} = {:.0}%) |\n", format_args!("{}/{}", n.found, n.labelled), 100.0 * rec, format_args!("{}/{}", n.correct, n.extracted), 100.0 * prec);
-        }
+    }
+    // PDF numbered-equation F1 per split that has labelled equations (dev: tuning; holdout-3: never tuned on).
+    for split in ["dev", "holdout-3"] {
+        let n = rows.iter().filter(|r| r.split == split).fold(NumberedEq::default(), |a, r| NumberedEq { labelled: a.labelled + r.num.labelled, found: a.found + r.num.found, extracted: a.extracted + r.num.extracted, correct: a.correct + r.num.correct });
+        if n.labelled == 0 { continue; }
+        let (rec, prec) = (n.found as f64 / n.labelled as f64, if n.extracted > 0 { n.correct as f64 / n.extracted as f64 } else { 0.0 });
+        let f1 = if rec + prec > 0.0 { 2.0 * rec * prec / (rec + prec) } else { 0.0 };
+        let bold = if split == "holdout-3" { "**" } else { "" };
+        s += &format!("| {bold}PDF numbered-equation F1, {split}{bold} | {f1:.2} (recall {} = {:.0}%, precision {} = {:.0}%) |\n", format_args!("{}/{}", n.found, n.labelled), 100.0 * rec, format_args!("{}/{}", n.correct, n.extracted), 100.0 * prec);
     }
     let hold: Vec<&Row> = rows.iter().filter(|r| r.split == "holdout-2").collect();
     s += &format!("| **Selector accuracy, holdout-2 (never used for tuning)** | {} |\n", pct(hold.iter().filter(|r| ok(r)).count(), hold.len()));

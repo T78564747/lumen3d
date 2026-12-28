@@ -68,7 +68,7 @@ pub fn normalize(src: &str) -> String {
         ('η', "eta"), ('θ', "theta"), ('ϑ', "theta"), ('ι', "iota"), ('κ', "kappa"), ('λ', "lambda"), ('μ', "mu"), ('µ', "mu"), ('ν', "nu"), ('ξ', "xi"),
         ('π', "pi"), ('ρ', "rho"), ('σ', "sigma"), ('τ', "tau"), ('υ', "upsilon"), ('φ', "phi"), ('ϕ', "phi"), ('χ', "chi"), ('ψ', "psi"), ('ω', "omega"),
         ('Γ', "Gamma"), ('Δ', "Delta"), ('∆', "Delta"), ('Θ', "Theta"), ('Λ', "Lambda"), ('Ξ', "Xi"), ('Σ', "Sigma"), ('Φ', "Phi"), ('Ψ', "Psi"),
-        ('Ω', "Omega"), ('ℓ', "ell"), ('ℏ', "hbar"), ('∂', "partial"), ('∞', "infty"), ('∇', "nabla")];
+        ('Ω', "Omega"), ('Ω', "Omega"), ('ℓ', "ell"), ('ℏ', "hbar"), ('∂', "partial"), ('∞', "infty"), ('∇', "nabla")];
     // Mathematical alphanumeric letters (U+1D400 block): 13 Latin alphabets of 52, then Greek.
     let math_letter = |c: char| -> Option<String> {
         let u = c as u32;
@@ -448,6 +448,41 @@ pub fn parse(src: &str) -> Result<Equation, ParseError> {
     let toks = tokenize(&normalize(src))?;
     if toks.is_empty() { return Err(ParseError { at: 0, message: "empty expression".into() }); }
     Parser { toks, pos: 0, depth: 0, abs: 0 }.equation()
+}
+
+/// The symbols of an equation the parser cannot read (garbled text layers): single letters and Greek, symbol and
+/// function names, outside subscripts (as the parsed form would give them, subscripts dropped). Never used to
+/// simulate or plot; it lets an unparsed equation still link to its variables.
+pub fn lenient_symbols(src: &str) -> BTreeSet<String> {
+    let c: Vec<char> = normalize(src).chars().collect();
+    let mut out = BTreeSet::new();
+    let mut i = 0;
+    // Skip a script: a braced group (balanced) or one token.
+    let skip = |i: &mut usize| {
+        if c.get(*i) == Some(&'{') {
+            let mut depth = 0;
+            while *i < c.len() { match c[*i] { '{' => depth += 1, '}' => { depth -= 1; if depth == 0 { *i += 1; return; } } _ => {} } *i += 1; }
+        } else if c.get(*i) == Some(&'\\') {
+            *i += 1;
+            while *i < c.len() && c[*i].is_alphabetic() { *i += 1; }
+        } else { *i += 1; }
+    };
+    while i < c.len() {
+        match c[i] {
+            '_' => { i += 1; skip(&mut i); }
+            '\\' => {
+                i += 1;
+                let start = i;
+                while i < c.len() && c[i].is_alphabetic() { i += 1; }
+                let name: String = c[start..i].iter().collect();
+                if GREEK.contains(&name.as_str()) || SYMBOLS.contains(&name.as_str()) || FUNCS.contains(&name.as_str()) { out.insert(name); }
+                if i == start { i += 1; }
+            }
+            ch if ch.is_alphabetic() => { out.insert(ch.to_string()); i += 1; }
+            _ => i += 1,
+        }
+    }
+    out
 }
 
 impl Expr {

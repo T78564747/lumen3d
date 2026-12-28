@@ -167,6 +167,13 @@
         "latex": {
           "type": "string"
         },
+        "symbols": {
+          "description": "When `ast` is None: the symbols read leniently from the LaTeX (`expr::lenient_symbols`), for linking only.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "variables": {
           "description": "Ids of the Variable nodes it uses.",
           "items": {

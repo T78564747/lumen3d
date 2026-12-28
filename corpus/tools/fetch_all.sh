@@ -49,3 +49,7 @@ for r in d["data"]:
     x = dict(zip(d["fields"], r)); w.writerow([x["des"], x["cd"], x["dist"], x["v_rel"], x["h"]])'
   echo "fetched jpl-close-approaches-2024.csv"
 fi
+# dev PDFs for maths extraction (2026-12-28)
+for id in 2312.17671 2312.17268 2312.15800 2312.14554 2312.10367 2312.01132 2311.17652 2311.15877 2311.14854 2311.10264 2311.06935 2311.06313 2311.01970 2311.01765 2311.02080 2310.12191 2310.08734 2310.01223; do
+  get "arxiv-$id.pdf" "https://arxiv.org/pdf/$id"
+done

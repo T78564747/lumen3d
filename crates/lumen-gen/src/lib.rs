@@ -85,11 +85,20 @@ fn symbols(e: &Expr, out: &mut BTreeSet<String>) {
     }
 }
 
-/// Stemmed symbols and function names of each parsed equation, with its LaTeX.
-pub(crate) fn equation_symbols(g: &ConceptGraph) -> Vec<(String, BTreeSet<String>)> {
+/// Stemmed symbols and function names of each parsed equation, with its LaTeX. The selector and builders use only
+/// parsed equations: a garbled equation's bag of letters would match structural signatures by accident.
+pub(crate) fn equation_symbols(g: &ConceptGraph) -> Vec<(String, BTreeSet<String>)> { symbols_of(g, false) }
+
+/// Also unparsed equations, by their leniently read symbols: what extraction found (the eval measures this).
+#[cfg(test)]
+pub(crate) fn extracted_equation_symbols(g: &ConceptGraph) -> Vec<(String, BTreeSet<String>)> { symbols_of(g, true) }
+
+fn symbols_of(g: &ConceptGraph, lenient: bool) -> Vec<(String, BTreeSet<String>)> {
     g.of_kind(NodeKind::Equation).filter_map(|n| {
         let info = n.equation.as_ref()?;
-        let ast = info.ast.as_ref()?;
+        let Some(ast) = info.ast.as_ref() else {
+            return (lenient && !info.symbols.is_empty()).then(|| (info.latex.clone(), info.symbols.iter().map(|v| stem(v).to_string()).collect()));
+        };
         let mut s = BTreeSet::new();
         symbols(&ast.lhs, &mut s);
         if let Some(r) = &ast.rhs { symbols(r, &mut s); }

@@ -5206,7 +5206,743 @@
      ]
     }
    ]
+  },
+  {
+   "file": "arxiv-2312.17671.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Skateboard pumping as a variable-length pendulum.",
+   "source": {
+    "title": "Mechanical Optimization of Skateboard Pumping",
+    "url": "https://arxiv.org/abs/2312.17671",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "equation"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "(L - h)\\ddot\\theta - 2\\dot h\\dot\\theta + g\\sin\\theta = 0",
+     "symbols": [
+      "L",
+      "h",
+      "theta",
+      "g",
+      "sin"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "N = m(g\\cos\\theta + \\ddot h + (L - h)\\dot\\theta^2)",
+     "symbols": [
+      "N",
+      "m",
+      "g",
+      "cos",
+      "theta",
+      "h",
+      "L"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\hat h(t) = \\arg\\max \\theta^*[h(t)]",
+     "symbols": [
+      "h",
+      "t",
+      "theta"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2312.17268.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Recovering seldom-used theorems of vector calculus and their application to problems of electromagnetism",
+    "url": "https://arxiv.org/abs/2312.17268",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\oint A\\cdot ds = \\int \\nabla\\cdot A\\, dv",
+     "symbols": [
+      "A",
+      "s",
+      "nabla",
+      "v"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\oint A\\cdot dr = \\int(\\nabla\\times A)\\cdot ds",
+     "symbols": [
+      "A",
+      "r",
+      "nabla",
+      "s"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\oint A\\times dr = \\int[(\\nabla\\cdot A)ds - \\nabla(A\\cdot ds)]",
+     "symbols": [
+      "A",
+      "r",
+      "nabla",
+      "s"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\oint f\\, dr = -\\int \\nabla f\\times ds",
+     "symbols": [
+      "f",
+      "r",
+      "nabla",
+      "s"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2312.15800.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Only (1): (2) is garbled.",
+   "source": {
+    "title": "Jacobi integral: A real-world application of the Lagrangian formulation",
+    "url": "https://arxiv.org/abs/2312.15800",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "P = \\frac{\\mu}{r_{12}},\\ r_{12} = |R_2 - R_1|",
+     "symbols": [
+      "P",
+      "r",
+      "R"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2312.14554.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Characteristic Modes of Nonreciprocal Structures",
+    "url": "https://arxiv.org/abs/2312.14554",
+    "license": "CC0 1.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "S a_n = s_n a_n",
+     "symbols": [
+      "S",
+      "a",
+      "s"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "a_m^H a_n = \\delta_{mn}",
+     "symbols": [
+      "a",
+      "delta"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "S^T a_n^* = s_n a_n^*",
+     "symbols": [
+      "S",
+      "a",
+      "s"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "F_n(-\\hat r) = -F_n^*(\\hat r)",
+     "symbols": [
+      "F",
+      "r"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2312.10367.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Covariant field lines: a geometrical approach to electrodynamics",
+    "url": "https://arxiv.org/abs/2312.10367",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\frac{dx_e}{d\\lambda} = E(x_e(\\lambda))",
+     "symbols": [
+      "x",
+      "lambda",
+      "E"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\frac{dx^\\mu}{ds} = F^{\\mu\\gamma}(x^\\nu)u_\\gamma(\\tau_{ret})",
+     "symbols": [
+      "x",
+      "s",
+      "F",
+      "u",
+      "tau"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\kappa^\\mu = \\frac{2}{G^2}G^\\nu\\frac{\\partial G^\\mu}{\\partial x^\\nu} - \\dots",
+     "symbols": [
+      "kappa",
+      "G",
+      "x"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "F^{\\mu\\nu}_{self} = \\frac{2q}{R^2}(U^\\mu k^\\nu - U^\\nu k^\\mu)",
+     "symbols": [
+      "F",
+      "q",
+      "R",
+      "U",
+      "k"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2312.01132.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "The magnetic field does not perform work -- or does it?",
+    "url": "https://arxiv.org/abs/2312.01132",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "r_0^{(1)} = (0, 0, z_0(t)),\\ z_0(0) = a > 0",
+     "symbols": [
+      "r",
+      "z",
+      "t",
+      "a"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\rho(r) = \\frac{\\alpha^3}{\\pi^{3/2}} e^{-\\alpha^2 r^2}",
+     "symbols": [
+      "rho",
+      "r",
+      "alpha"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "r^{(i)} = r - r_0^{(i)}(t)",
+     "symbols": [
+      "r",
+      "t"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\nabla\\rho^{(i)} = -2\\alpha^2 r\\rho^{(i)}",
+     "symbols": [
+      "nabla",
+      "rho",
+      "alpha",
+      "r"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2311.17652.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Potentials and fields of a charge set suddenly from rest into uniform motion",
+    "url": "https://arxiv.org/abs/2311.17652",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "E(r,t) = q\\frac{\\dots}{\\dots},\\ B(r,t) = \\frac{v}{c}\\times E(r,t)",
+     "symbols": [
+      "E",
+      "r",
+      "t",
+      "q",
+      "B",
+      "v",
+      "c"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\Phi_L = \\frac{q}{\\sqrt{\\dots}},\\ A_L = \\frac{v}{c}\\Phi_L",
+     "symbols": [
+      "Phi",
+      "q",
+      "A",
+      "v",
+      "c"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "A_{Cx}(r,t) = A_{Lx}(r,t) + \\frac{c}{v}[\\Phi_C - \\Phi_L]",
+     "symbols": [
+      "A",
+      "r",
+      "t",
+      "c",
+      "v",
+      "Phi"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "A_{Cy} = -\\frac{c}{v}\\frac{y(x - vt)}{y^2 + z^2}[\\Phi_C - \\Phi_L]",
+     "symbols": [
+      "A",
+      "c",
+      "v",
+      "y",
+      "x",
+      "t",
+      "z",
+      "Phi"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2311.15877.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "No numbered equations in (1)-(4) of the text layer.",
+   "source": {
+    "title": "Why the controversy over displacement currents never ends?",
+    "url": "https://arxiv.org/abs/2311.15877",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2311.14854.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Electrical and Thermal Conductivity of Complex-Shaped Contact Spots",
+    "url": "https://arxiv.org/abs/2311.14854",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "circuits"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "U(x) = \\frac{1}{Ak}\\int G(|x - y|)\\, dS_y",
+     "symbols": [
+      "U",
+      "x",
+      "A",
+      "k",
+      "G",
+      "y",
+      "S"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "u_z(x) = \\frac{1}{AE}\\int G(|x - y|)\\, dS_y",
+     "symbols": [
+      "u",
+      "x",
+      "A",
+      "E",
+      "G",
+      "y",
+      "S"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "R = \\frac{E}{2k(1 - \\nu^2)}\\frac{\\partial F}{\\partial u_z}",
+     "symbols": [
+      "R",
+      "E",
+      "k",
+      "nu",
+      "u"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "Q^* \\approx \\frac{h_1 Q(h_2) - h_2 Q(h_1)}{h_1 - h_2}",
+     "symbols": [
+      "Q",
+      "h"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2311.10264.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A follower-forced cantilever beam.",
+   "source": {
+    "title": "Dynamic Instability of Follower Forced Euler Bernoulli Cantilever Beam With Tip Mass",
+    "url": "https://arxiv.org/abs/2311.10264",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\rho A W_{tt} + E_k I W_{xxxx} + P W_{xx} = 0",
+     "symbols": [
+      "rho",
+      "A",
+      "W",
+      "E",
+      "I",
+      "P"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2311.06935.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(1) is unreadable in the text layer.",
+   "source": {
+    "title": "A method to estimate the rectangular orthotropic plate elastic constants using least-squares and Chladni patterns",
+    "url": "https://arxiv.org/abs/2311.06935",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2311.06313.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Magnetostatic waves in metallic rectangular waveguides filled with uniaxial negative permeability media",
+    "url": "https://arxiv.org/abs/2311.06313",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "waves",
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2311.01970.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "The continuum limit of k-space cavity angular momentum is controlled by an infinite range difference operator",
+    "url": "https://arxiv.org/abs/2311.01970",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "waves"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\partial_{tt} u - c^2\\nabla^2 u = 0",
+     "symbols": [
+      "u",
+      "c",
+      "nabla"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "L = \\tfrac12 u_t^2 - \\tfrac12(\\nabla u)^2",
+     "symbols": [
+      "L",
+      "u",
+      "nabla"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "L[u] = \\int dt\\,dx\\,dy\\, L(t, x, y, u, u_t, u_x, u_y)",
+     "symbols": [
+      "L",
+      "u",
+      "t",
+      "x",
+      "y"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\frac{\\partial L}{\\partial u}\\eta + \\dots = \\partial_t F_1 + \\partial_x F_2 + \\partial_y F_3",
+     "symbols": [
+      "L",
+      "u",
+      "eta",
+      "F"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2311.01765.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Free-Space Propagation and Skyrmion Topology of Toroidal Electromagnetic Pulses",
+    "url": "https://arxiv.org/abs/2311.01765",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "waves",
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2311.02080.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Dispersion and absorption effects in the linearized Euler-Heisenberg electrodynamics under an external magnetic field",
+    "url": "https://arxiv.org/abs/2311.02080",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2310.12191.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Amplification of electromagnetic waves by a rotating body",
+    "url": "https://arxiv.org/abs/2310.12191",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2310.08734.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Space-time symmetry and nonreciprocal parametric resonance in mechanical systems",
+    "url": "https://arxiv.org/abs/2310.08734",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "waves",
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "K q_i = \\Omega_i^2 q_i",
+     "symbols": [
+      "K",
+      "q",
+      "Omega"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\frac{d}{dt}(x, p) = -i\\begin{pmatrix}0 & -I_n\\\\ K & 0\\end{pmatrix}(x, p)",
+     "symbols": [
+      "x",
+      "p",
+      "K"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "H = -i\\begin{pmatrix}0 & -I_n\\\\ K & 0\\end{pmatrix}",
+     "symbols": [
+      "H",
+      "I",
+      "K"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\omega|v\\rangle = H|v\\rangle",
+     "symbols": [
+      "omega",
+      "v",
+      "H"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2310.01223.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Lagrange's gyroscope.",
+   "source": {
+    "title": "The Exact Solution of Lagrange's Gyroscope",
+    "url": "https://arxiv.org/abs/2310.01223",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "mechanics"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\dot u^2 = (\\varepsilon - \\lambda u)(1 - u^2) - (\\beta_\\psi - \\beta_\\varphi u^2)",
+     "symbols": [
+      "u",
+      "epsilon",
+      "lambda",
+      "beta"
+     ]
+    }
+   ]
   }
  ],
- "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result."
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result. 18 dev PDFs (physics.class-ph, 2023-24, CC) were added on 2026-12-28 with numbered_equations, for tuning PDF maths extraction."
 }

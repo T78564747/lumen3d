@@ -103,7 +103,8 @@ impl Builder {
             }
             Err(e) => { self.warnings.push(format!("line {line}: could not parse equation {latex:?}: {}", e.message)); (None, Vec::new()) }
         };
-        self.node_mut(&id).equation = Some(EquationInfo { latex: latex.to_string(), ast, variables: vars });
+        let symbols = if ast.is_none() { lumen_core::expr::lenient_symbols(latex).into_iter().collect() } else { Vec::new() };
+        self.node_mut(&id).equation = Some(EquationInfo { latex: latex.to_string(), ast, variables: vars, symbols });
         None
     }
 
