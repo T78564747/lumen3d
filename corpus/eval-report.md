@@ -7,19 +7,19 @@
 | Measure | Result |
 |---|---|
 | Documents that become a working session (generate + build) | 100% (70/70) |
-| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 91% (64/70) |
-| Selector accuracy, strict (exactly the expected archetype) | 89% (62/70) |
+| Selector accuracy (chosen archetype acceptable; ingest failures count as wrong) | 93% (65/70) |
+| Selector accuracy, strict (exactly the expected archetype) | 90% (63/70) |
 | Selector accuracy, dev md | 100% (34/34) |
 | Selector accuracy, dev pdf | 90% (9/10) |
 | Selector accuracy, dev csv | 100% (6/6) |
-| **Selector accuracy, holdout-2 (never used for tuning)** | 75% (15/20) |
+| **Selector accuracy, holdout-2 (never used for tuning)** | 80% (16/20) |
 | Key-equation recall, md | 93% (25/27) |
 | Key-equation recall, pdf | 43% (3/7) |
 | Stated-value recall | 100% (1/1) |
 | Provenance accuracy (sampled citations), md | 98% (323/328) |
 | Provenance accuracy (sampled citations), pdf | 95% (246/258) |
 | Provenance accuracy (sampled citations), csv | 100% (45/45) |
-| Ingest + select time, median / max | 17 ms / 273 ms |
+| Ingest + select time, median / max | 28 ms / 325 ms |
 
 ## Precision per chosen archetype
 
@@ -27,18 +27,18 @@ Of the documents the selector put in each archetype, how many belong there (PRD 
 
 | Chosen | Precision |
 |---|---|
-| mechanics | 100% (23/23) |
+| mechanics | 100% (24/24) |
 | waves | 94% (16/17) |
 | data_landscape | 100% (8/8) |
 | thermodynamics | 100% (2/2) |
 | circuits | 100% (1/1) |
-| concept_map | 74% (14/19) |
+| concept_map | 78% (14/18) |
 
 ## Confusion (rows: expected, columns: chosen)
 
 | expected \ chosen | mechanics | waves | data_landscape | thermodynamics | circuits | concept_map |
 |---|---|---|---|---|---|---|
-| mechanics | 23 | 2 | 0 | 0 | 0 | 1 |
+| mechanics | 24 | 2 | 0 | 0 | 0 | 0 |
 | waves | 0 | 15 | 0 | 0 | 0 | 4 |
 | data_landscape | 0 | 0 | 8 | 0 | 0 | 0 |
 | thermodynamics | 0 | 0 | 0 | 1 | 0 | 0 |
@@ -106,10 +106,10 @@ Best = the top-scoring archetype, shown even when its score fell below the offer
 | arxiv-2212.06949.pdf | mechanics | mechanics | mechanics 0.52 | 0/0 | 0/0 |  |
 | arxiv-2308.00604.pdf | mechanics | mechanics | mechanics 0.47 | 0/0 | 0/0 |  |
 | arxiv-2408.08938.pdf | mechanics | mechanics | mechanics 0.51 | 0/0 | 0/0 |  |
-| arxiv-2409.19114.pdf | mechanics | concept_map ✗ | mechanics 0.01 | 0/0 | 0/0 |  |
+| arxiv-2409.19114.pdf | mechanics | mechanics | mechanics 0.23 | 0/0 | 0/0 |  |
 | arxiv-2205.06231.pdf | mechanics | mechanics | mechanics 0.62 | 0/0 | 0/0 |  |
 | arxiv-2202.05669.pdf | mechanics | mechanics | mechanics 0.58 | 0/0 | 0/0 |  |
-| arxiv-1308.0822.pdf | waves | concept_map ✗ | waves 0.04 | 0/0 | 0/0 |  |
+| arxiv-1308.0822.pdf | waves | concept_map ✗ | waves 0.18 | 0/0 | 0/0 |  |
 | arxiv-1608.00537.pdf | waves | concept_map ✗ | waves 0.09 | 0/0 | 0/0 |  |
 | arxiv-2504.18159.pdf | waves | waves | waves 0.30 | 0/0 | 0/0 |  |
 | arxiv-2206.07003.pdf | waves | concept_map ✗ | waves 0.17 | 0/0 | 0/0 |  |
@@ -118,6 +118,6 @@ Best = the top-scoring archetype, shown even when its score fell below the offer
 | arxiv-2401.08933.pdf | concept_map | concept_map | waves 0.06 | 0/0 | 0/0 |  |
 | arxiv-2112.15171.pdf | concept_map | concept_map | waves 0.02 | 0/0 | 0/0 |  |
 | arxiv-2402.09035.pdf | concept_map | concept_map | waves 0.11 | 0/0 | 0/0 |  |
-| arxiv-2407.18638.pdf | concept_map | concept_map | waves 0.07 | 0/0 | 0/0 |  |
+| arxiv-2407.18638.pdf | concept_map | concept_map | waves 0.08 | 0/0 | 0/0 |  |
 | arxiv-2502.08705.pdf | concept_map | concept_map | data_landscape 0.03 | 0/0 | 0/0 |  |
 | arxiv-2112.12253.pdf | concept_map | concept_map | mechanics 0.02 | 0/0 | 0/0 |  |

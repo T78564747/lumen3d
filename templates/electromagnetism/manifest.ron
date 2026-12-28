@@ -7,6 +7,12 @@ Manifest(
   keywords: {
     "electric field": 1.0, "magnetic field": 1.0, "lorentz force": 1.0, "cyclotron": 1.0, "coulomb": 0.8, "electric charge": 0.7,
     "electromagnetism": 0.9, "charged particle": 0.9, "electrostatic": 0.8,
+    // Spanish, Portuguese, French, German, Italian.
+    "campo eléctrico": 1.0, "campo elétrico": 1.0, "champ électrique": 1.0, "elektrisches feld": 1.0, "campo elettrico": 1.0,
+    "campo magnético": 1.0, "champ magnétique": 1.0, "magnetfeld": 1.0, "campo magnetico": 1.0,
+    "carga eléctrica": 0.7, "carga elétrica": 0.7, "charge électrique": 0.7, "carica elettrica": 0.7,
+    "eletromagnetismo": 0.9, "électromagnétisme": 0.9, "elektromagnetismus": 0.9, "elettromagnetismo": 0.9,
+    "partícula cargada": 0.9, "partícula carregada": 0.9, "particule chargée": 0.9, "geladenes teilchen": 0.9, "particella carica": 0.9,
   },
   min_numeric_columns: None,
 )

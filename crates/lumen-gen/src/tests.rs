@@ -229,3 +229,20 @@ fn ocr_values_are_labelled_ocr() {
     assert!(!scanned.labels.values().any(|l| l.trust == lumen_core::spec::Trust::Sourced));
     assert!(scanned.labels.values().any(|l| l.trust == lumen_core::spec::Trust::Ocr));
 }
+
+/// PRD-3 §7: documents in Spanish, Portuguese, French, German and Italian select their archetype.
+#[test]
+fn non_english_documents_select_their_archetype() {
+    let cases = [
+        ("# Tiro parabólico\n\nUn proyectil lanzado con velocidad inicial sigue una trayectoria parabólica bajo la gravedad; la fricción del aire reduce el alcance. Lanzamiento a 45 grados.\n", "mechanics"),
+        ("# Ondas estacionárias\n\nOndas sonoras em um tubo formam ondas estacionárias; a frequência depende do comprimento. Interferência e difração de ondas.\n", "waves"),
+        ("# Le gaz parfait\n\nLa théorie cinétique explique la loi du gaz parfait : la température et la pression d'un gaz parfait. Thermodynamique et entropie.\n", "thermodynamics"),
+        ("# Der RC-Stromkreis\n\nEin Widerstand und ein Kondensator in einem Stromkreis: der Kondensator lädt sich über den Widerstand auf. Eine Spule macht daraus einen Schwingkreis.\n", "circuits"),
+        ("# Campo magnetico\n\nUna particella carica in un campo magnetico descrive un cerchio; il campo elettrico la accelera. Elettromagnetismo.\n", "electromagnetism"),
+    ];
+    for (md_text, want) in cases {
+        let g = md(md_text);
+        let got = match select(&g) { Choice::Chosen(s) => s.archetype, Choice::Offer(l) => l[0].archetype.clone(), Choice::ConceptMap => "concept_map".into() };
+        assert_eq!(got, want, "{}", md_text.lines().next().unwrap());
+    }
+}

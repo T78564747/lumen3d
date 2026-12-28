@@ -7,6 +7,10 @@ Manifest(
     // "quantum" and "quantum mechanics" are left out: any modern physics essay uses them.
     "wave function": 1.0, "schrödinger": 1.0, "schrodinger": 1.0, "uncertainty principle": 1.0, "planck": 0.7,
     "photon": 0.4, "particle in a box": 1.0, "wave packet": 1.0,
+    // Spanish, Portuguese, French, German, Italian ("schrödinger" is the same everywhere).
+    "wellenfunktion": 1.0, "wellenpaket": 1.0,
+    "incertidumbre": 1.0, "incerteza": 1.0, "incertitude": 1.0, "unschärferelation": 1.0, "indeterminazione": 1.0,
+    "fotón": 0.4, "fóton": 0.4, "fotone": 0.4,
   },
   min_numeric_columns: None,
 )

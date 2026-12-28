@@ -9,6 +9,16 @@ Manifest(
   keywords: {
     "wave": 0.9, "wavelength": 1.0, "frequency": 0.7, "interference": 1.0, "diffraction": 1.0, "refraction": 0.9,
     "amplitude": 0.6, "standing wave": 0.8, "slit": 0.6, "fringe": 0.6, "optics": 0.8, "lens": 0.7, "oscillation": 0.4,
+    // Spanish, Portuguese, French, German, Italian (stems that do not occur inside English words).
+    "ondas": 0.9, "ondes": 0.9, "wellen": 0.9, "ondulat": 0.9, "wellenlänge": 1.0,
+    "frecuencia": 0.7, "frequência": 0.7, "fréquence": 0.7, "frequenz": 0.7, "frequenza": 0.7,
+    "interferencia": 1.0, "interferência": 1.0, "interférence": 1.0, "interferenz": 1.0, "interferenza": 1.0,
+    "difracción": 1.0, "difração": 1.0, "beugung": 1.0, "diffrazione": 1.0,
+    "refracción": 0.9, "refração": 0.9, "réfraction": 0.9, "brechung": 0.9, "rifrazione": 0.9,
+    "ampiezza": 0.6, "estacionaria": 0.6, "estacionária": 0.6, "stationnaire": 0.6, "stehende": 0.6, "stazionaria": 0.6,
+    "óptica": 0.8, "optique": 0.8, "optik": 0.8, "ottica": 0.8, "lentille": 0.7, "linse": 0.7,
+    "oscilación": 0.4, "oscilação": 0.4, "schwingung": 0.4, "oscillazione": 0.4,
+    "franjas": 0.6, "franges": 0.6, "rendija": 0.6, "fenda": 0.6, "fente": 0.6, "fenditura": 0.6,
   },
   min_numeric_columns: None,
 )

@@ -6,6 +6,12 @@ Manifest(
   keywords: {
     "ideal gas": 1.0, "kinetic theory": 1.0, "gas law": 1.0, "thermodynamics": 0.9, "temperature": 0.5, "pressure": 0.6,
     "entropy": 0.7, "boltzmann": 0.8, "heat capacity": 0.8, "molecules": 0.4,
+    // Spanish, Portuguese, French, German, Italian.
+    "gas ideal": 1.0, "gaz parfait": 1.0, "ideales gas": 1.0, "gas ideale": 1.0,
+    "termodinámica": 0.9, "termodinâmica": 0.9, "thermodynamique": 0.9, "thermodynamik": 0.9, "termodinamica": 0.9,
+    "temperatura": 0.5, "température": 0.5, "presión": 0.6, "pressão": 0.6, "pressione": 0.6,
+    "entropía": 0.7, "entropia": 0.7, "entropie": 0.7,
+    "teoría cinética": 1.0, "teoria cinética": 1.0, "théorie cinétique": 1.0, "gastheorie": 1.0, "teoria cinetica": 1.0,
   },
   min_numeric_columns: None,
 )

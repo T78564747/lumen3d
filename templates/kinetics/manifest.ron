@@ -6,6 +6,11 @@ Manifest(
   keywords: {
     "reaction rate": 1.0, "rate constant": 1.0, "chemical kinetics": 1.0, "arrhenius": 1.0, "rate law": 1.0, "concentration": 0.5,
     "reactant": 0.7, "first-order": 0.7, "half-life": 0.5, "catalyst": 0.5,
+    // Spanish, Portuguese, French, German, Italian.
+    "cinética química": 1.0, "cinétique chimique": 1.0, "reaktionskinetik": 1.0, "cinetica chimica": 1.0,
+    "reaktionsgeschwindigkeit": 1.0, "geschwindigkeitskonstante": 1.0,
+    "catalizador": 0.5, "catalisador": 0.5, "catalyseur": 0.5, "katalysator": 0.5, "catalizzatore": 0.5,
+    "concentración": 0.5, "concentração": 0.5, "konzentration": 0.5, "concentrazione": 0.5,
   },
   min_numeric_columns: None,
 )

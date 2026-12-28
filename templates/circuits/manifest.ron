@@ -6,6 +6,11 @@ Manifest(
   keywords: {
     "circuit": 1.0, "resistor": 1.0, "capacitor": 1.0, "inductor": 1.0, "ohm's law": 1.0, "voltage": 0.6, "electric current": 0.6,
     "time constant": 0.7, "rc circuit": 1.0, "rlc": 1.0,
+    // Spanish, Portuguese, French, German, Italian ("circuito" already counts as "circuit").
+    "schaltkreis": 1.0, "stromkreis": 1.0,
+    "resistencia": 1.0, "resistência": 1.0, "résistance": 1.0, "widerstand": 1.0, "resistenza": 1.0,
+    "condensador": 1.0, "condensateur": 1.0, "kondensator": 1.0, "condensatore": 1.0,
+    "bobina": 1.0, "bobine": 1.0, "spule": 1.0, "tensão": 0.6, "tensione": 0.6,
   },
   min_numeric_columns: None,
 )

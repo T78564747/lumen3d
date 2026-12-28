@@ -11,6 +11,19 @@ Manifest(
   keywords: {
     "projectile": 1.0, "trajectory": 0.8, "launch": 0.6, "free fall": 0.8, "gravity": 0.6, "velocity": 0.4,
     "acceleration": 0.4, "force": 0.5, "momentum": 0.5, "spring": 0.6, "pendulum": 0.7, "friction": 0.5, "collision": 0.6,
+    // Spanish, Portuguese, French, German, Italian (stems that do not occur inside English words).
+    "proyectil": 1.0, "projétil": 1.0, "wurfparabel": 1.0, "proiettile": 1.0,
+    "trayectoria": 0.8, "trajetória": 0.8, "trajectoire": 0.8, "flugbahn": 0.8, "traiettoria": 0.8,
+    "caída libre": 0.8, "queda livre": 0.8, "chute libre": 0.8, "freier fall": 0.8, "caduta libera": 0.8,
+    "gravedad": 0.6, "gravidade": 0.6, "pesanteur": 0.6, "schwerkraft": 0.6, "gravità": 0.6,
+    "fuerza": 0.5, "força": 0.5, "forza": 0.5,
+    "resorte": 0.6, "muelle": 0.6, "ressort": 0.6, "feder": 0.6, "molla": 0.6,
+    "péndulo": 0.7, "pêndulo": 0.7, "pendule": 0.7, "pendel": 0.7, "pendolo": 0.7,
+    "fricción": 0.5, "rozamiento": 0.5, "atrito": 0.5, "frottement": 0.5, "reibung": 0.5, "attrito": 0.5,
+    "colisión": 0.6, "colisão": 0.6, "zusammenstoß": 0.6,
+    "velocidad": 0.4, "velocidade": 0.4, "vitesse": 0.4, "geschwindigkeit": 0.4, "velocità": 0.4,
+    "aceleración": 0.4, "aceleração": 0.4, "accélération": 0.4, "beschleunigung": 0.4, "accelerazione": 0.4,
+    "lanzamiento": 0.6, "lançamento": 0.6, "lancement": 0.6, "lancio": 0.6,
   },
   min_numeric_columns: None,
 )
