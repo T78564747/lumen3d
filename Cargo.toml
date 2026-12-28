@@ -6,3 +6,6 @@ exclude = ["spikes"]
 [profile.release]
 # Symbols are not needed in the shipped binary (PRD-3 §7 budget: <= 40 MB).
 strip = "symbols"
+# Whole-program optimisation: about 25% smaller (the Linux x86-64 build was 44.8 MB, over the budget).
+lto = "fat"
+codegen-units = 1
