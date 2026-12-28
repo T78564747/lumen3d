@@ -15,7 +15,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
-struct Row { session: Result<(), String>, prov_ok: usize, prov_total: usize, file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String> }
+struct Row { session: Result<(), String>, prov_ok: usize, prov_total: usize, file: String, split: String, format: String, expected: String, also: Vec<String>, chosen: String, best: String, eq_found: usize, eq_total: usize, val_found: usize, val_total: usize, ms: f64, missed: Vec<String>, num: NumberedEq }
+
+/// Numbered display equations (PRD-3 §7 PDF equation F1): each paper's equations (1) to (K) are labelled; recall is the
+/// share found (an extracted equation has all a label's symbols); precision is the share of extracted equations
+/// numbered 1..K that match the label with their number (unparsed ones count as wrong).
+#[derive(Default, Clone, Copy)]
+struct NumberedEq { labelled: usize, found: usize, extracted: usize, correct: usize }
+
+/// The equation number a PDF line ends with, like `(3)` or `(12).`.
+fn equation_number(latex: &str) -> Option<u32> {
+    let t = latex.trim_end().trim_end_matches(['.', ',', ';']).trim_end();
+    let open = t.strip_suffix(')')?.rfind('(')?;
+    let inner = &t[open + 1..t.len() - 1];
+    (!inner.is_empty() && inner.len() <= 3 && inner.chars().all(|c| c.is_ascii_digit())).then(|| inner.parse().ok()).flatten()
+}
 
 fn chosen_archetype(c: &Choice) -> String {
     match c {
@@ -36,9 +50,11 @@ pub fn run(root: &Path) -> String {
         let strs = |v: &Value| v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
         let t = Instant::now();
         let ingested = match lumen_ingest::ingest_path(&path) { Ok(i) => i, Err(e) => { failed.push(format!("{file}: {e}")); continue; } };
-        let chosen = chosen_archetype(&select(&ingested.graph));
+        // The archetype the user gets: generate_auto's (it runs a document's equation instead of a Concept Map).
+        let generated = generate_auto(&ingested.graph);
+        let chosen = generated.as_ref().map(|(spec, _)| spec.archetype.clone()).unwrap_or_else(|_| chosen_archetype(&select(&ingested.graph)));
         // The whole pipeline must end in a session that builds (PRD 15.1: a document never ends in an error).
-        let session = generate_auto(&ingested.graph).map_err(|e| e.to_string())
+        let session = generated.map_err(|e| e.to_string())
             .and_then(|(spec, _)| lumen_core::build(&spec, &lumen_core::defaults(&spec)).map(|_| ()).map_err(|e| e.to_string()));
         let top = suggest(&ingested.graph);
         let best = top.first().map(|t| format!("{} {:.2}", t.archetype, t.score)).unwrap_or_default();
@@ -50,6 +66,24 @@ pub fn run(root: &Path) -> String {
             let need: BTreeSet<String> = strs(&e["symbols"]).into_iter().collect();
             if extracted.iter().any(|(_, s)| need.is_subset(s)) { eq_found += 1; } else { missed.push(e["latex"].as_str().unwrap_or("").to_string()); }
         }
+        let mut num = NumberedEq::default();
+        if let Some(labelled) = d["numbered_equations"].as_array() {
+            let want: BTreeMap<u32, BTreeSet<String>> = labelled.iter().filter_map(|e| Some((e["n"].as_u64()? as u32, strs(&e["symbols"]).into_iter().collect()))).collect();
+            num.labelled = want.len();
+            num.found = want.values().filter(|need| extracted.iter().any(|(_, s)| need.is_subset(s))).count();
+            // Every extracted equation that carries a number, parsed or not; one per number.
+            let parsed: BTreeMap<&str, &BTreeSet<String>> = extracted.iter().map(|(l, s)| (l.as_str(), s)).collect();
+            let mut by_number: BTreeMap<u32, bool> = BTreeMap::new();
+            for n in ingested.graph.of_kind(NodeKind::Equation) {
+                let Some(latex) = n.equation.as_ref().map(|e| e.latex.as_str()) else { continue };
+                // Only numbers up to the last labelled one: equations are labelled (1) to (K) per paper.
+                let Some(k) = equation_number(latex).filter(|k| want.keys().next_back().is_some_and(|max| k <= max)) else { continue };
+                let ok = want.get(&k).is_some_and(|need| parsed.get(latex).is_some_and(|s| need.is_subset(s)));
+                *by_number.entry(k).or_insert(false) |= ok;
+            }
+            num.extracted = by_number.len();
+            num.correct = by_number.values().filter(|&&c| c).count();
+        }
         let vals = d["values"].as_array().cloned().unwrap_or_default();
         let val_found = vals.iter().filter(|v| {
             let (sym, want) = (v["symbol"].as_str().unwrap_or(""), v["value_si"].as_f64().unwrap_or(f64::NAN));
@@ -57,7 +91,7 @@ pub fn run(root: &Path) -> String {
         }).count();
         let (prov_ok, prov_total) = provenance_check(&path, &ingested.graph, ingested.tables.first().map_or(1, |t| t.header_line));
         rows.push(Row { session, prov_ok, prov_total, file, split: d["split"].as_str().unwrap_or("dev").into(), format: d["format"].as_str().unwrap_or("").into(), expected: d["expected_archetype"].as_str().unwrap().into(), also: strs(&d["also_acceptable"]),
-            chosen, best, eq_found, eq_total: eqs.len(), val_found, val_total: vals.len(), ms, missed });
+            chosen, best, eq_found, eq_total: eqs.len(), val_found, val_total: vals.len(), ms, missed, num });
     }
     report(&rows, &skipped, &failed, docs.len())
 }
@@ -145,6 +179,21 @@ fn report(rows: &[Row], skipped: &[String], failed: &[String], total: usize) -> 
     for f in ["md", "pdf", "csv"] {
         let rs: Vec<&Row> = rows.iter().filter(|r| r.format == f && r.split == "dev").collect();
         s += &format!("| Selector accuracy, dev {f} | {} |\n", pct(rs.iter().filter(|r| ok(r)).count(), rs.len()));
+    }
+    let h3: Vec<&Row> = rows.iter().filter(|r| r.split == "holdout-3").collect();
+    if !h3.is_empty() {
+        let fmt = |f: &str| h3.iter().filter(|r| r.format == f).count();
+        s += &format!("| **Selector accuracy, holdout-3 ({} documents, labelled before their first run; md {}, pdf {}, csv {})** | {} |\n", h3.len(), fmt("md"), fmt("pdf"), fmt("csv"), pct(h3.iter().filter(|r| ok(r)).count(), h3.len()));
+        let mut kinds: Vec<&str> = h3.iter().map(|r| r.chosen.as_str()).collect();
+        kinds.sort(); kinds.dedup();
+        let precisions: Vec<f64> = kinds.iter().map(|k| { let rs: Vec<&&Row> = h3.iter().filter(|r| r.chosen == *k).collect(); rs.iter().filter(|r| ok(r)).count() as f64 / rs.len() as f64 }).collect();
+        s += &format!("| **Selector precision, holdout-3 (macro average over chosen archetypes)** | {:.0}% over {} archetypes |\n", 100.0 * precisions.iter().sum::<f64>() / precisions.len().max(1) as f64, precisions.len());
+        let n = h3.iter().fold(NumberedEq::default(), |a, r| NumberedEq { labelled: a.labelled + r.num.labelled, found: a.found + r.num.found, extracted: a.extracted + r.num.extracted, correct: a.correct + r.num.correct });
+        if n.labelled > 0 {
+            let (rec, prec) = (n.found as f64 / n.labelled as f64, if n.extracted > 0 { n.correct as f64 / n.extracted as f64 } else { 0.0 });
+            let f1 = if rec + prec > 0.0 { 2.0 * rec * prec / (rec + prec) } else { 0.0 };
+            s += &format!("| **PDF numbered-equation F1, holdout-3** | {f1:.2} (recall {} = {:.0}%, precision {} = {:.0}%) |\n", format_args!("{}/{}", n.found, n.labelled), 100.0 * rec, format_args!("{}/{}", n.correct, n.extracted), 100.0 * prec);
+        }
     }
     let hold: Vec<&Row> = rows.iter().filter(|r| r.split == "holdout-2").collect();
     s += &format!("| **Selector accuracy, holdout-2 (never used for tuning)** | {} |\n", pct(hold.iter().filter(|r| ok(r)).count(), hold.len()));
@@ -237,4 +286,13 @@ fn corpus_pdf_equations() {
         for sg in suggest(&g).iter().take(2) { println!("   SCORE {} {:.2}: {}", sg.archetype, sg.score, sg.reasons.join("; ").chars().take(300).collect::<String>()); }
         for n in g.of_kind(NodeKind::Equation).take(25) { println!("   {} {}", if n.equation.as_ref().is_some_and(|e| e.ast.is_some()) { "ok " } else { "ERR" }, n.label.chars().take(100).collect::<String>()); }
     }
+}
+
+#[test]
+fn equation_numbers_at_the_end_of_a_line() {
+    assert_eq!(equation_number(r"x(t) = \frac{U}{k}(1 - e^{-kt}), (3)"), Some(3));
+    assert_eq!(equation_number("E = mc^2 (12)."), Some(12));
+    assert_eq!(equation_number("f(x) = g(x)"), None, "a function call is not a number");
+    assert_eq!(equation_number("y = (a)"), None);
+    assert_eq!(equation_number("a = b (2024)"), None, "more than 3 digits is not an equation number");
 }

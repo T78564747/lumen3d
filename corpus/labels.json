@@ -1760,7 +1760,3453 @@
     "date": "2026-12-27",
     "verdict": "agree"
    }
+  },
+  {
+   "file": "circular-motion.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Circular motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Circular_motion&oldid=1386400145",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "centripetal-force.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Centripetal force",
+    "url": "https://en.wikipedia.org/w/index.php?title=Centripetal_force&oldid=1389283113",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "friction.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Friction",
+    "url": "https://en.wikipedia.org/w/index.php?title=Friction&oldid=1390799154",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "inclined-plane.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Inclined plane",
+    "url": "https://en.wikipedia.org/w/index.php?title=Inclined_plane&oldid=1386273499",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "work-physics.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A broad concept article; a mechanics scene or a Concept Map are both reasonable.",
+   "source": {
+    "title": "Work (physics)",
+    "url": "https://en.wikipedia.org/w/index.php?title=Work_%28physics%29&oldid=1384705362",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "kinetic-energy.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Kinetic energy",
+    "url": "https://en.wikipedia.org/w/index.php?title=Kinetic_energy&oldid=1370969006",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "potential-energy.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A broad concept article; a mechanics scene or a Concept Map are both reasonable.",
+   "source": {
+    "title": "Potential energy",
+    "url": "https://en.wikipedia.org/w/index.php?title=Potential_energy&oldid=1391665150",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "conservation-of-energy.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A broad concept article; a mechanics scene or a Concept Map are both reasonable.",
+   "source": {
+    "title": "Conservation of energy",
+    "url": "https://en.wikipedia.org/w/index.php?title=Conservation_of_energy&oldid=1393307190",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "torque.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A broad concept article; a mechanics scene or a Concept Map are both reasonable.",
+   "source": {
+    "title": "Torque",
+    "url": "https://en.wikipedia.org/w/index.php?title=Torque&oldid=1390579038",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "angular-momentum.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A broad concept article; a mechanics scene or a Concept Map are both reasonable.",
+   "source": {
+    "title": "Angular momentum",
+    "url": "https://en.wikipedia.org/w/index.php?title=Angular_momentum&oldid=1391066177",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "inelastic-collision.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Inelastic collision",
+    "url": "https://en.wikipedia.org/w/index.php?title=Inelastic_collision&oldid=1379424482",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "atwood-machine.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Atwood machine",
+    "url": "https://en.wikipedia.org/w/index.php?title=Atwood_machine&oldid=1385507889",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "conical-pendulum.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Conical pendulum",
+    "url": "https://en.wikipedia.org/w/index.php?title=Conical_pendulum&oldid=1286153769",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "drag-physics.md",
+   "format": "md",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Drag (physics)",
+    "url": "https://en.wikipedia.org/w/index.php?title=Drag_%28physics%29&oldid=1392502589",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "sound.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Sound",
+    "url": "https://en.wikipedia.org/w/index.php?title=Sound&oldid=1389636070",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "doppler-effect.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Doppler effect",
+    "url": "https://en.wikipedia.org/w/index.php?title=Doppler_effect&oldid=1389277243",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "resonance.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Resonance spans oscillators (mechanics) and waves.",
+   "source": {
+    "title": "Resonance",
+    "url": "https://en.wikipedia.org/w/index.php?title=Resonance&oldid=1392233842",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "diffraction.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Diffraction",
+    "url": "https://en.wikipedia.org/w/index.php?title=Diffraction&oldid=1388589684",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "thin-film-interference.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Thin-film interference",
+    "url": "https://en.wikipedia.org/w/index.php?title=Thin-film_interference&oldid=1391138269",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "beat-acoustics.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Beat (acoustics)",
+    "url": "https://en.wikipedia.org/w/index.php?title=Beat_%28acoustics%29&oldid=1390311185",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "lens.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Lens",
+    "url": "https://en.wikipedia.org/w/index.php?title=Lens&oldid=1389513730",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "michelson-interferometer.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Michelson interferometer",
+    "url": "https://en.wikipedia.org/w/index.php?title=Michelson_interferometer&oldid=1386678379",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "huygens-fresnel-principle.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Huygens–Fresnel principle",
+    "url": "https://en.wikipedia.org/w/index.php?title=Huygens%E2%80%93Fresnel_principle&oldid=1382439569",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "lorentz-force.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Lorentz force",
+    "url": "https://en.wikipedia.org/w/index.php?title=Lorentz_force&oldid=1388570915",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "cyclotron.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Cyclotron",
+    "url": "https://en.wikipedia.org/w/index.php?title=Cyclotron&oldid=1390130117",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "electric-field.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Electric field",
+    "url": "https://en.wikipedia.org/w/index.php?title=Electric_field&oldid=1386304298",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "magnetic-field.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Magnetic field",
+    "url": "https://en.wikipedia.org/w/index.php?title=Magnetic_field&oldid=1391699376",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "coulomb-s-law.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Coulomb's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Coulomb%27s_law&oldid=1382803616",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "cyclotron-motion.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Cyclotron motion",
+    "url": "https://en.wikipedia.org/w/index.php?title=Cyclotron_motion&oldid=1390129152",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "hall-effect.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Hall effect",
+    "url": "https://en.wikipedia.org/w/index.php?title=Hall_effect&oldid=1390457007",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "circuits"
+   ]
+  },
+  {
+   "file": "electric-charge.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Electric charge",
+    "url": "https://en.wikipedia.org/w/index.php?title=Electric_charge&oldid=1382478731",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "biot-savart-law.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Biot–Savart law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Biot%E2%80%93Savart_law&oldid=1393487124",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "kinetic-theory-of-gases.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Kinetic theory of gases",
+    "url": "https://en.wikipedia.org/w/index.php?title=Kinetic_theory_of_gases&oldid=1382827515",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "boyle-s-law.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Boyle's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Boyle%27s_law&oldid=1388879029",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "charles-s-law.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Charles's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Charles%27s_law&oldid=1387112106",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "temperature.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "A general quantity article.",
+   "source": {
+    "title": "Temperature",
+    "url": "https://en.wikipedia.org/w/index.php?title=Temperature&oldid=1392498925",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "pressure.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "A general quantity article.",
+   "source": {
+    "title": "Pressure",
+    "url": "https://en.wikipedia.org/w/index.php?title=Pressure&oldid=1393008146",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "maxwell-boltzmann-distribution.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Maxwell–Boltzmann distribution",
+    "url": "https://en.wikipedia.org/w/index.php?title=Maxwell%E2%80%93Boltzmann_distribution&oldid=1383147737",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "heat-capacity.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Heat capacity",
+    "url": "https://en.wikipedia.org/w/index.php?title=Heat_capacity&oldid=1385652028",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "gas-laws.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Gas laws",
+    "url": "https://en.wikipedia.org/w/index.php?title=Gas_laws&oldid=1386772133",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "avogadro-s-law.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Avogadro's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Avogadro%27s_law&oldid=1351892909",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "rc-circuit.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "RC circuit",
+    "url": "https://en.wikipedia.org/w/index.php?title=RC_circuit&oldid=1383276735",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "rlc-circuit.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "RLC circuit",
+    "url": "https://en.wikipedia.org/w/index.php?title=RLC_circuit&oldid=1371945755",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "capacitor.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Capacitor",
+    "url": "https://en.wikipedia.org/w/index.php?title=Capacitor&oldid=1391668373",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "electromagnetism"
+   ]
+  },
+  {
+   "file": "resistor.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Resistor",
+    "url": "https://en.wikipedia.org/w/index.php?title=Resistor&oldid=1390445065",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "inductor.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Inductor",
+    "url": "https://en.wikipedia.org/w/index.php?title=Inductor&oldid=1390887922",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "electromagnetism"
+   ]
+  },
+  {
+   "file": "kirchhoff-s-circuit-laws.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Kirchhoff's circuit laws",
+    "url": "https://en.wikipedia.org/w/index.php?title=Kirchhoff%27s_circuit_laws&oldid=1386068490",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "series-and-parallel-circuits.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Series and parallel circuits",
+    "url": "https://en.wikipedia.org/w/index.php?title=Series_and_parallel_circuits&oldid=1389530460",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "lc-circuit.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "LC circuit",
+    "url": "https://en.wikipedia.org/w/index.php?title=LC_circuit&oldid=1350658867",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "voltage-divider.md",
+   "format": "md",
+   "expected_archetype": "circuits",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Voltage divider",
+    "url": "https://en.wikipedia.org/w/index.php?title=Voltage_divider&oldid=1392370646",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "reaction-rate.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Reaction rate",
+    "url": "https://en.wikipedia.org/w/index.php?title=Reaction_rate&oldid=1378663025",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arrhenius-equation.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Arrhenius equation",
+    "url": "https://en.wikipedia.org/w/index.php?title=Arrhenius_equation&oldid=1388739000",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "chemical-kinetics.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Chemical kinetics",
+    "url": "https://en.wikipedia.org/w/index.php?title=Chemical_kinetics&oldid=1389223477",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "rate-determining-step.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Rate-determining step",
+    "url": "https://en.wikipedia.org/w/index.php?title=Rate-determining_step&oldid=1373382764",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "half-life.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "First-order decay: kinetics or the decay equation running.",
+   "source": {
+    "title": "Half-life",
+    "url": "https://en.wikipedia.org/w/index.php?title=Half-life&oldid=1392345382",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "equation"
+   ]
+  },
+  {
+   "file": "catalysis.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Catalysis",
+    "url": "https://en.wikipedia.org/w/index.php?title=Catalysis&oldid=1392691112",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "reaction-rate-constant.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Reaction rate constant",
+    "url": "https://en.wikipedia.org/w/index.php?title=Reaction_rate_constant&oldid=1388863575",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "collision-theory.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Collision theory",
+    "url": "https://en.wikipedia.org/w/index.php?title=Collision_theory&oldid=1390254749",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "particle-in-a-box.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Particle in a box",
+    "url": "https://en.wikipedia.org/w/index.php?title=Particle_in_a_box&oldid=1383719847",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "wave-function.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Wave function",
+    "url": "https://en.wikipedia.org/w/index.php?title=Wave_function&oldid=1393580838",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "schr-dinger-equation.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Schrödinger equation",
+    "url": "https://en.wikipedia.org/w/index.php?title=Schr%C3%B6dinger_equation&oldid=1393580611",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "uncertainty-principle.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Uncertainty principle",
+    "url": "https://en.wikipedia.org/w/index.php?title=Uncertainty_principle&oldid=1393279224",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "quantum-tunnelling.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Quantum tunnelling",
+    "url": "https://en.wikipedia.org/w/index.php?title=Quantum_tunnelling&oldid=1393098017",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "quantum-harmonic-oscillator.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Quantum harmonic oscillator",
+    "url": "https://en.wikipedia.org/w/index.php?title=Quantum_harmonic_oscillator&oldid=1386583237",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "matter-wave.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Matter wave",
+    "url": "https://en.wikipedia.org/w/index.php?title=Matter_wave&oldid=1385826631",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "waves"
+   ]
+  },
+  {
+   "file": "bohr-model.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Bohr model",
+    "url": "https://en.wikipedia.org/w/index.php?title=Bohr_model&oldid=1391137261",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "exponential-decay.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "A document built around a differential equation: running it is the expected result.",
+   "source": {
+    "title": "Exponential decay",
+    "url": "https://en.wikipedia.org/w/index.php?title=Exponential_decay&oldid=1388280060",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "radioactive-decay.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Radioactive decay",
+    "url": "https://en.wikipedia.org/w/index.php?title=Radioactive_decay&oldid=1393620453",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "kinetics",
+    "concept_map"
+   ]
+  },
+  {
+   "file": "damping.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Damping",
+    "url": "https://en.wikipedia.org/w/index.php?title=Damping&oldid=1387006856",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "newton-s-law-of-cooling.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Newton's law of cooling",
+    "url": "https://en.wikipedia.org/w/index.php?title=Newton%27s_law_of_cooling&oldid=1392477136",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "thermodynamics"
+   ]
+  },
+  {
+   "file": "lotka-volterra-equations.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "A document built around a differential equation: running it is the expected result.",
+   "source": {
+    "title": "Lotka–Volterra equations",
+    "url": "https://en.wikipedia.org/w/index.php?title=Lotka%E2%80%93Volterra_equations&oldid=1389193044",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "malthusian-growth-model.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "A document built around a differential equation: running it is the expected result.",
+   "source": {
+    "title": "Malthusian growth model",
+    "url": "https://en.wikipedia.org/w/index.php?title=Malthusian_growth_model&oldid=1377094787",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "van-der-pol-oscillator.md",
+   "format": "md",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "A document built around a differential equation: running it is the expected result.",
+   "source": {
+    "title": "Van der Pol oscillator",
+    "url": "https://en.wikipedia.org/w/index.php?title=Van_der_Pol_oscillator&oldid=1386285626",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "albert-einstein.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Albert Einstein",
+    "url": "https://en.wikipedia.org/w/index.php?title=Albert_Einstein&oldid=1393269748",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "marie-curie.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Marie Curie",
+    "url": "https://en.wikipedia.org/w/index.php?title=Marie_Curie&oldid=1393333755",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "philosophy-of-space-and-time.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Philosophy of space and time",
+    "url": "https://en.wikipedia.org/w/index.php?title=Philosophy_of_space_and_time&oldid=1391175579",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "physics-education.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Physics education",
+    "url": "https://en.wikipedia.org/w/index.php?title=Physics_education&oldid=1376207038",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "galileo-galilei.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Galileo Galilei",
+    "url": "https://en.wikipedia.org/w/index.php?title=Galileo_Galilei&oldid=1389277332",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "michael-faraday.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Michael Faraday",
+    "url": "https://en.wikipedia.org/w/index.php?title=Michael_Faraday&oldid=1392225142",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "scientific-revolution.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Scientific Revolution",
+    "url": "https://en.wikipedia.org/w/index.php?title=Scientific_Revolution&oldid=1388108111",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "nobel-prize-in-physics.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Nobel Prize in Physics",
+    "url": "https://en.wikipedia.org/w/index.php?title=Nobel_Prize_in_Physics&oldid=1393612138",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "ernest-rutherford.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "Ernest Rutherford",
+    "url": "https://en.wikipedia.org/w/index.php?title=Ernest_Rutherford&oldid=1391609766",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "speed-of-sound.md",
+   "format": "md",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Speed of sound",
+    "url": "https://en.wikipedia.org/w/index.php?title=Speed_of_sound&oldid=1392486279",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "gauss-s-law.md",
+   "format": "md",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Gauss's law",
+    "url": "https://en.wikipedia.org/w/index.php?title=Gauss%27s_law&oldid=1391589816",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "equipartition-theorem.md",
+   "format": "md",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Equipartition theorem",
+    "url": "https://en.wikipedia.org/w/index.php?title=Equipartition_theorem&oldid=1385822293",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "rate-equation.md",
+   "format": "md",
+   "expected_archetype": "kinetics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Rate equation",
+    "url": "https://en.wikipedia.org/w/index.php?title=Rate_equation&oldid=1378392971",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "wave-packet.md",
+   "format": "md",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Wave packet",
+    "url": "https://en.wikipedia.org/w/index.php?title=Wave_packet&oldid=1360328585",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "history-of-thermodynamics.md",
+   "format": "md",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "History, biography or philosophy: no simulation fits.",
+   "source": {
+    "title": "History of thermodynamics",
+    "url": "https://en.wikipedia.org/w/index.php?title=History_of_thermodynamics&oldid=1372031838",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Wikipedia contributors",
+    "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "usgs-earthquakes-m5-2023.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "USGS earthquakes M5+, 2023",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2023-01-01&endtime=2024-01-01&minmagnitude=5",
+    "license": "Public domain (US Government work)",
+    "attribution": "USGS",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "usgs-earthquakes-japan-m4.5-2024.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "USGS earthquakes M4.5+ near Japan, 2024",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2024-01-01&endtime=2025-01-01&minmagnitude=4.5&minlatitude=30&maxlatitude=46&minlongitude=128&maxlongitude=148",
+    "license": "Public domain (US Government work)",
+    "attribution": "USGS",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "usgs-earthquakes-california-2025-05.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "USGS earthquakes M2.5+ in California, May 2025",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2025-05-01&endtime=2025-06-01&minmagnitude=2.5&minlatitude=32&maxlatitude=42&minlongitude=-125&maxlongitude=-114",
+    "license": "Public domain (US Government work)",
+    "attribution": "USGS",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "noaa-co2-mauna-loa-annual.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NOAA GML Mauna Loa CO2, annual means",
+    "url": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_annmean_mlo.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NOAA GML",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "noaa-co2-global-monthly.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NOAA GML global marine-surface CO2, monthly",
+    "url": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_gl.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NOAA GML",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "noaa-ch4-global-monthly.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NOAA GML global CH4, monthly",
+    "url": "https://gml.noaa.gov/webdata/ccgg/trends/ch4/ch4_mm_gl.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NOAA GML",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "noaa-n2o-global-monthly.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NOAA GML global N2O, monthly",
+    "url": "https://gml.noaa.gov/webdata/ccgg/trends/n2o/n2o_mm_gl.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NOAA GML",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "nasa-gistemp-northern-hemisphere.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NASA GISTEMP v4, Northern Hemisphere monthly anomalies",
+    "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/NH.Ts+dSST.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA GISS",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "nasa-gistemp-zonal-annual.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NASA GISTEMP v4, zonal annual means",
+    "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/ZonAnn.Ts+dSST.csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA GISS",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "nasa-exoplanets-orbits.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NASA Exoplanet Archive: semi-major axis, period and host-star mass",
+    "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name,pl_orbsmax,pl_orbper,st_mass+from+ps+where+default_flag=1+and+pl_orbsmax+is+not+null+and+st_mass+is+not+null&format=csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA Exoplanet Archive",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "nasa-exoplanets-insolation.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NASA Exoplanet Archive: radius, insolation and equilibrium temperature",
+    "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name,pl_rade,pl_insol,pl_eqt+from+ps+where+default_flag=1+and+pl_rade+is+not+null+and+pl_insol+is+not+null+and+pl_eqt+is+not+null&format=csv",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA Exoplanet Archive",
+    "changes": "none (as served)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "jpl-close-approaches-2024.csv",
+   "format": "csv",
+   "expected_archetype": "data_landscape",
+   "equations": [],
+   "note": "A table with three or more numeric columns.",
+   "source": {
+    "title": "NASA JPL close approaches within 0.05 au, 2024 (converted from the CAD API's JSON)",
+    "url": "https://ssd-api.jpl.nasa.gov/cad.api?date-min=2024-01-01&date-max=2024-12-31&dist-max=0.05&diameter=true",
+    "license": "Public domain (US Government work)",
+    "attribution": "NASA JPL",
+    "changes": "JSON converted to CSV"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.39289.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "A hint or the solution: Cross-national patterns of AI use and perceived academic integrity in physics homework",
+    "url": "https://arxiv.org/abs/2612.39289",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.39272.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Generative AI and traditional help in physics homework: Students' use and academic-integrity judgments",
+    "url": "https://arxiv.org/abs/2612.39272",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.38430.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Student interest in introductory quantum mechanics: the role of intuition",
+    "url": "https://arxiv.org/abs/2612.38430",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.37048.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Measurement instruments for the cognitive mapping of physical concepts",
+    "url": "https://arxiv.org/abs/2612.37048",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.35954.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "What Gets Taught? An Exploration of Astronomy Content and Curriculum Development in Rural High Schools",
+    "url": "https://arxiv.org/abs/2612.35954",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.23411.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Pendulums versus muons: Context alone does not drive students' perceptions of lab authenticity",
+    "url": "https://arxiv.org/abs/2612.23411",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.09119.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Different Students, Different Physics: Teacher-Student Comparisons on Physics-IQ Verified",
+    "url": "https://arxiv.org/abs/2612.09119",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.08254.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "The marks paradox: Undergraduate marks suggest gendered selection into PhD programs rather than scientific success",
+    "url": "https://arxiv.org/abs/2612.08254",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.41709.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "A Tactile Tour of the Solar System: Opening a Classic Planetarium Show to Blind and Low Vision Audiences",
+    "url": "https://arxiv.org/abs/2611.41709",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.28951.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "AI-generated support, worked examples, and script-based learning in undergraduate physics: A comparative study",
+    "url": "https://arxiv.org/abs/2611.28951",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.26894.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Lecture Board Readability as an AI-Measurable Predictor of Perceived Teaching Clarity",
+    "url": "https://arxiv.org/abs/2611.26894",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.21228.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Immersive virtual reality in learning physics: a systematic review of opportunities and challenges",
+    "url": "https://arxiv.org/abs/2611.21228",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.18903.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Working with writing experts to enhance a physics curriculum",
+    "url": "https://arxiv.org/abs/2611.18903",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2611.13404.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "AI is ready, but are the students. From answer-making to sense-making",
+    "url": "https://arxiv.org/abs/2611.13404",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.36935.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Multidimensional scaling of concept similarities: method, not physics.",
+   "source": {
+    "title": "Application of multidimensional scaling to the cognitive mapping of physical concepts",
+    "url": "https://arxiv.org/abs/2612.36935",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\phi^* = \\sum_{i,j} (d_{ij} - d^*_{ij})^2",
+     "symbols": [
+      "phi",
+      "d"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "d_{ij} = [\\sum_a (x_{ia} - x_{ja})^2]^{1/2}",
+     "symbols": [
+      "d",
+      "x"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\sum d^*_{ij} = \\sum d_{ij}",
+     "symbols": [
+      "d"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\sum (d^*_{ij})^2 = \\sum d_{ij}^2",
+     "symbols": [
+      "d"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2612.23381.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Spin-statistics via the inverse problem of the calculus of variations: theory, no runnable scene.",
+   "source": {
+    "title": "Thinking About A Feynman Puzzle",
+    "url": "https://arxiv.org/abs/2612.23381",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "quantum"
+   ]
+  },
+  {
+   "file": "arxiv-2611.35894.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits. Only (1) is labelled: (2) is garbled in the text layer.",
+   "source": {
+    "title": "What a difference two years make: AI-assisted scoring of a handwritten physics exam",
+    "url": "https://arxiv.org/abs/2611.35894",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "A_j = \\sum_k w_k q_{jk}",
+     "symbols": [
+      "A",
+      "w",
+      "q"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.22726.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Stress Testing a Multimodal Large Language Model Grading Assistant on Kinematics Graph Reading",
+    "url": "https://arxiv.org/abs/2611.22726",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "q = (s, a, r)",
+     "symbols": [
+      "q",
+      "s",
+      "a",
+      "r"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.21965.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits. Only (1) is labelled: (2)-(4) are garbled.",
+   "source": {
+    "title": "Learning Effects in Concept Association: A Study with Multidimensional Scaling",
+    "url": "https://arxiv.org/abs/2611.21965",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "waves"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "d_{ij} = \\sqrt{\\sum (x_{ik} - x_{jk})^2}",
+     "symbols": [
+      "d",
+      "x"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.14565.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Fabricating field-effect transistors in class: no RC/RLC circuit to run.",
+   "source": {
+    "title": "Hands-on fabrication of 2D material field-effect transistors for the classroom using off-the-shelf ionic gel",
+    "url": "https://arxiv.org/abs/2611.14565",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "circuits"
+   ]
+  },
+  {
+   "file": "arxiv-2610.22949.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Designing an AI Agent That Does Not Tutor: Design Rules for Socratic Probing in Introductory Physics",
+    "url": "https://arxiv.org/abs/2610.22949",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.22154.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Integrative Thinking in Computational Physics Design Essays",
+    "url": "https://arxiv.org/abs/2610.22154",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.14311.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Characterizing adopters of named active learning methods in physics: An interview study",
+    "url": "https://arxiv.org/abs/2610.14311",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.04458.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Sensemaking of physics equations: Rationale, conceptualization, and core strategies",
+    "url": "https://arxiv.org/abs/2610.04458",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.34912.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Community agreements pedagogy in physics",
+    "url": "https://arxiv.org/abs/2609.34912",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.35843.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "CMS Open Data Visualization with FireworksWeb",
+    "url": "https://arxiv.org/abs/2609.35843",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.35830.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Translating LHCb's Documentation: First experiences and ensuring maintenance",
+    "url": "https://arxiv.org/abs/2609.35830",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.24715.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Design and Initial Evaluation of a Photovoltaics-focused Course-based Undergraduate Research Experience in Physics",
+    "url": "https://arxiv.org/abs/2609.24715",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.23887.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "A Workshop Series for Effective Use of AI in Uncertain Times: Building a Physics Faculty Learning Community",
+    "url": "https://arxiv.org/abs/2609.23887",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.22578.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Artificial Intelligence Driven Physics Assignments using Context Prompts",
+    "url": "https://arxiv.org/abs/2609.22578",
+    "license": "CC0 1.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.21809.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "\"I don't have a good metric for what other people think:\" Unpacking the double empathy problem in neurodivergent physics problem-solving",
+    "url": "https://arxiv.org/abs/2609.21809",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.21037.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Skepticism vs. Convenience: Physics Students' Perceptions and Use of Large Language Models Before and After Instruction",
+    "url": "https://arxiv.org/abs/2609.21037",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.40376.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Combining heavy-tailed keystroke dynamics with eye tracking reveals temporal flexibility in human problem solving",
+    "url": "https://arxiv.org/abs/2610.40376",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\alpha_{range} = \\max(\\alpha_{1..6}) - \\min(\\alpha_{1..6})",
+     "symbols": [
+      "alpha"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2610.08721.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "A moving-coil meter as a damped electromechanical oscillator; no numbered equations in the text layer.",
+   "source": {
+    "title": "Thermal fluctuations and electronic readout using a moving-coil movement",
+    "url": "https://arxiv.org/abs/2610.08721",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "circuits",
+    "mechanics",
+    "equation"
+   ]
+  },
+  {
+   "file": "arxiv-2610.06314.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A magnetic pendulum coupled to a circuit. Only (1)-(2) are labelled: (3) onward are partly garbled.",
+   "source": {
+    "title": "Damping by design in a bilateral electromechanical transducer",
+    "url": "https://arxiv.org/abs/2610.06314",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "electromagnetism",
+    "circuits",
+    "equation"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\tau(\\theta) = -N I A B \\sin\\theta",
+     "symbols": [
+      "tau",
+      "theta",
+      "N",
+      "I",
+      "A",
+      "B",
+      "sin"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "J \\ddot\\theta + N I A B \\sin\\theta = 0",
+     "symbols": [
+      "J",
+      "theta",
+      "N",
+      "I",
+      "A",
+      "B",
+      "sin"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2610.00764.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits. (1) is garbled, so no equations are labelled.",
+   "source": {
+    "title": "Teaching a plasma physics and engineering class at a liberal arts college using Course-Based Undergraduate Research Experiences (CUREs)",
+    "url": "https://arxiv.org/abs/2610.00764",
+    "license": "CC0 1.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.36401.pdf",
+   "format": "pdf",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "A two-level quantum system (qubit) module.",
+   "source": {
+    "title": "From Two-Level Hamiltonians to Quantum Superposition and Measurement: A Traceable Classroom Module",
+    "url": "https://arxiv.org/abs/2609.36401",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "H = h_0 I + h_x \\sigma_x + h_y \\sigma_y + h_z \\sigma_z",
+     "symbols": [
+      "H",
+      "h",
+      "I",
+      "sigma"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "H \\to \\{E_\\pm, |E_\\pm\\rangle\\} \\to \\{c_0, c_1\\}",
+     "symbols": [
+      "H",
+      "E",
+      "c"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "H = h_0 I + h_x \\sigma_x + h_y \\sigma_y + h_z \\sigma_z",
+     "symbols": [
+      "H",
+      "h",
+      "I",
+      "sigma"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "h = (h_x, h_y, h_z),\\ r = |h|",
+     "symbols": [
+      "h",
+      "r"
+     ]
+    },
+    {
+     "n": 5,
+     "latex": "h_x = r \\sin\\theta \\cos\\phi",
+     "symbols": [
+      "h",
+      "r",
+      "sin",
+      "theta",
+      "cos",
+      "phi"
+     ]
+    },
+    {
+     "n": 6,
+     "latex": "E_\\pm = h_0 \\pm r",
+     "symbols": [
+      "E",
+      "h",
+      "r"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2609.28221.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Electrolysis is not an archetype. (1)'s fraction is garbled: only m, I and t are required.",
+   "source": {
+    "title": "Determination of the Charge of Electron Using Faraday's Law of Electrolysis",
+    "url": "https://arxiv.org/abs/2609.28221",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "kinetics",
+    "circuits"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "m = \\frac{M}{F z} I t",
+     "symbols": [
+      "m",
+      "I",
+      "t"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2609.28100.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Network lexical analysis of student integration of music and physics knowledge",
+    "url": "https://arxiv.org/abs/2609.28100",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "f = P^\\alpha",
+     "symbols": [
+      "f",
+      "P",
+      "alpha"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2609.24067.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Historical teaching sequence on elastic collisions. Only (1) is labelled: (2)-(5) are garbled.",
+   "source": {
+    "title": "Johann Bernoulli's analysis of elastic collisions (a teaching sequence to introduce the dynamic law thereby inspired)",
+    "url": "https://arxiv.org/abs/2609.24067",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\text{measure of dead force} = (m v)",
+     "symbols": [
+      "m",
+      "v"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2609.18817.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Trends, Impact, and Thematic Evolution of Physics Education: A Bibliometric and Topic Modelling Analysis of Six Decades of Publications",
+    "url": "https://arxiv.org/abs/2609.18817",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.00175.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Transitioning from A-level to higher education physics courses: where are the knowledge gaps?",
+    "url": "https://arxiv.org/abs/2610.00175",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.10717.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "GW Explorer: A Beginner's Guide -- Developing a Computational Gravitational-Wave Outreach Curriculum for High School Students",
+    "url": "https://arxiv.org/abs/2609.10717",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.09584.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Mechanics Cognitive Diagnostic: Testing Fine-Grained Learning Objectives in Introductory Physics",
+    "url": "https://arxiv.org/abs/2609.09584",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.21618.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "AI-Augmented Inquiry and Regulation in Hybrid Systems: A Control Allocation Architecture for Preserving Epistemic Agency in Hybrid Human-AI Cognition",
+    "url": "https://arxiv.org/abs/2608.21618",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.14459.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Measuring student understanding in quantum computing: Development and validation of the Quantum Computing Conceptual Survey",
+    "url": "https://arxiv.org/abs/2608.14459",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.12533.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Probing AI-generated physics solutions and preparing students to critique them",
+    "url": "https://arxiv.org/abs/2608.12533",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.12523.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Exploring Students' Perceptions of Using Generative AI-Assisted Problem Posing",
+    "url": "https://arxiv.org/abs/2608.12523",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.12437.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Pathways to Quantum Science for High-School and Incoming College Students",
+    "url": "https://arxiv.org/abs/2608.12437",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.06200.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Using LLMs to Detect Growth in Computational Thinking in Introductory Physics",
+    "url": "https://arxiv.org/abs/2608.06200",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.00798.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits.",
+   "source": {
+    "title": "Transition Matrix Analysis Analyzing Students Use of Cognitive Resources in Physics",
+    "url": "https://arxiv.org/abs/2608.00798",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2609.16243.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Measuring g by video analysis of free fall. (1) is garbled in the text layer, so no equations are labelled.",
+   "source": {
+    "title": "Does a Higher Frame Rate Improve the Measurement of g? Precision and Accuracy in Video Analysis",
+    "url": "https://arxiv.org/abs/2609.16243",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "data_landscape"
+   ]
+  },
+  {
+   "file": "arxiv-2609.12869.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits. Only (1)-(2) are labelled: (3) is garbled.",
+   "source": {
+    "title": "The Force Concept Inventory Across Continents: Testing Q-Matrix Transferability and Cross-Cultural Differences in Mechanics Reasoning",
+    "url": "https://arxiv.org/abs/2609.12869",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\alpha_i = (\\alpha_{i1}, \\dots, \\alpha_{iK})",
+     "symbols": [
+      "alpha"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "P(Y_{ij} = 1 | \\eta_{ij}) = (1 - s_j)^{\\eta_{ij}} g_j^{1 - \\eta_{ij}}",
+     "symbols": [
+      "P",
+      "Y",
+      "eta",
+      "s",
+      "g"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2608.28764.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "Levitating ring magnets and the force-distance law. (1) is garbled, so no equations are labelled.",
+   "source": {
+    "title": "Stable levitation of ring magnets: A low-cost, 3D-printed experiment on the magnetic force-distance law",
+    "url": "https://arxiv.org/abs/2608.28764",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2609.27975.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "A machine-learning framework for fluid simulation courses. (1) is garbled.",
+   "source": {
+    "title": "FlowMLLab: An open-source framework for reproducible computational-fluid-dynamics and scientific-machine-learning experiments",
+    "url": "https://arxiv.org/abs/2609.27975",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2608.13977.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Kinematics tracking software.",
+   "source": {
+    "title": "PhysTrackX: Open-Source Software for Kinematics Tracking for the Physics Laboratory",
+    "url": "https://arxiv.org/abs/2608.13977",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2608.11157.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Work done by sliding friction, in a numerical model; no numbered equations in the text layer.",
+   "source": {
+    "title": "Work Done by Sliding Friction",
+    "url": "https://arxiv.org/abs/2608.11157",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2608.09430.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "A board game for teaching quantum mechanics (game theory notation).",
+   "source": {
+    "title": "QTris: a pedagogical board game to teach Quantum Mechanics",
+    "url": "https://arxiv.org/abs/2608.09430",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "quantum"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "G = (N, \\{S_i\\}, \\{u_i\\})",
+     "symbols": [
+      "G",
+      "N",
+      "S",
+      "u"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "u_i : S_1 \\times \\dots \\times S_n \\to R",
+     "symbols": [
+      "u",
+      "S",
+      "R"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2608.01491.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "The Ostrogradsky formalism: theory, nothing to run. Its equations are garbled in the text layer.",
+   "source": {
+    "title": "The First Variational Formula and the Ostrogradsky Formalism",
+    "url": "https://arxiv.org/abs/2608.01491",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2607.29385.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Physics-education research (survey, curriculum or methods): no simulation fits. (1) is garbled.",
+   "source": {
+    "title": "Students' Epistemological Beliefs and their Chatbot Preferences in AI-mediated Physics Learning",
+    "url": "https://arxiv.org/abs/2607.29385",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.38149.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map. (1) is garbled.",
+   "source": {
+    "title": "The fundamental solution of Laplace's equation in confocal paraboloidal coordinates",
+    "url": "https://arxiv.org/abs/2612.38149",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2612.22695.pdf",
+   "format": "pdf",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "The FitzHugh-Nagumo equations (x' = F, y' = eps G): running them is expected. Only (1) is labelled within (1)-(3) that are readable.",
+   "source": {
+    "title": "Asymptotic Analysis of the FitzHugh-Nagumo Equations",
+    "url": "https://arxiv.org/abs/2612.22695",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "I = I_C + I_D(E) + I_R",
+     "symbols": [
+      "I",
+      "E"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2612.29181.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map. The integral signs are lost in the text layer, so only the surviving symbols are required.",
+   "source": {
+    "title": "Morse indices and angular momentum of the Newtonian figure-eight",
+    "url": "https://arxiv.org/abs/2612.29181",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "Q(z) = \\int (|\\dot z|^2 - z^T K z) dt",
+     "symbols": [
+      "Q",
+      "z",
+      "K"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\mathrm{tr}\\int K(t) dt = 6\\langle r^{-3}\\rangle > 2\\omega^2",
+     "symbols": [
+      "K",
+      "t",
+      "r",
+      "omega"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2612.08951.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "A review of energy-harvesting technologies.",
+   "source": {
+    "title": "Power Densities of Energy Harvesting Systems -- A Comprehensive Overview",
+    "url": "https://arxiv.org/abs/2612.08951",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "circuits"
+   ]
+  },
+  {
+   "file": "arxiv-2612.01441.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Guided-wave monitoring of moving wires. (1) is garbled.",
+   "source": {
+    "title": "Guided wave spectral monitoring for defect detection in moving wires",
+    "url": "https://arxiv.org/abs/2612.01441",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2612.01111.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map. (1) is garbled.",
+   "source": {
+    "title": "Saari's conjecture for four equal masses in the plane",
+    "url": "https://arxiv.org/abs/2612.01111",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2611.40005.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map.",
+   "source": {
+    "title": "A unified variational framework for conservative and nonconservative dynamics of classical systems",
+    "url": "https://arxiv.org/abs/2611.40005",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2611.38225.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "The electromagnetic energy-momentum tensor in dielectrics.",
+   "source": {
+    "title": "The electromagnetic energy-momentum tensor in dielectrics: What force and work decide",
+    "url": "https://arxiv.org/abs/2611.38225",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "f = \\nabla\\cdot T - \\partial_t g,\\ P = -(\\partial_t u + \\nabla\\cdot S)",
+     "symbols": [
+      "f",
+      "T",
+      "g",
+      "P",
+      "u",
+      "S"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\rho_{m,a} = m_a n_a,\\ g_{mech,a} = \\rho_{m,a} v_a",
+     "symbols": [
+      "rho",
+      "m",
+      "n",
+      "g",
+      "v"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "g_{mech} = \\sum_a \\rho_{m,a} v_a",
+     "symbols": [
+      "g",
+      "rho",
+      "v"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.35027.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Viscoelasticity and the speed of sound. Only (1) is labelled, by its surviving symbols: (2) is garbled.",
+   "source": {
+    "title": "Theory of viscoelasticity and sound speed",
+    "url": "https://arxiv.org/abs/2611.35027",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\rho \\frac{Dv}{Dt} = -\\nabla p",
+     "symbols": [
+      "rho",
+      "p"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.21282.pdf",
+   "format": "pdf",
+   "expected_archetype": "thermodynamics",
+   "equations": [],
+   "note": "Temperature and energy in molecular dynamics; no numbered equations in the text layer.",
+   "source": {
+    "title": "How to calculate temperature and energy in Molecular Dynamics",
+    "url": "https://arxiv.org/abs/2611.21282",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2611.13149.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "The physics of weighted dice.",
+   "source": {
+    "title": "Energy Dissipation Modulates Sensitivity to Corner Advantage in Weighted Dice",
+    "url": "https://arxiv.org/abs/2611.13149",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2611.12401.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map.",
+   "source": {
+    "title": "Data-Driven Conservation Laws for Newtonian Systems: Physics-Informed Neural Networks and Eisenhart-Duval Geometry",
+    "url": "https://arxiv.org/abs/2611.12401",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "L_\\xi g_{\\mu\\nu} = 0",
+     "symbols": [
+      "L",
+      "xi",
+      "g"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "L_\\xi g_{\\mu\\nu} = 2\\psi(x^\\kappa) g_{\\mu\\nu}",
+     "symbols": [
+      "L",
+      "xi",
+      "g",
+      "psi",
+      "x"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "C_{\\mu\\nu\\kappa\\lambda} = R_{\\mu\\nu\\kappa\\lambda} - \\dots",
+     "symbols": [
+      "C",
+      "R",
+      "g"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.08545.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "The heavy symmetric top (fractions are lost in the text layer; only surviving symbols are required).",
+   "source": {
+    "title": "Revisiting Routh's Classification of the Heavy Symmetric Top: A Correction",
+    "url": "https://arxiv.org/abs/2611.08545",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "E = \\tfrac12 I_x(\\dot\\theta^2 + \\dot\\phi^2\\sin^2\\theta) + \\tfrac12 I_z(\\dot\\psi + \\dot\\phi\\cos\\theta)^2 + M g l\\cos\\theta",
+     "symbols": [
+      "E",
+      "theta",
+      "phi",
+      "sin",
+      "psi",
+      "cos",
+      "M",
+      "g",
+      "l"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "p_\\phi = I_x\\dot\\phi\\sin^2\\theta + I_z(\\dot\\psi + \\dot\\phi\\cos\\theta)\\cos\\theta = I_x b",
+     "symbols": [
+      "p",
+      "I",
+      "phi",
+      "sin",
+      "theta",
+      "psi",
+      "cos",
+      "b"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "E' = \\tfrac12\\dot\\theta^2 + \\dots + M g l\\cos\\theta",
+     "symbols": [
+      "E",
+      "theta",
+      "M",
+      "g",
+      "l",
+      "cos"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2611.06243.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map.",
+   "source": {
+    "title": "Three Homogenization Models for a Nonlinear Heterogeneous Rod with Microscale Dead Loading",
+    "url": "https://arxiv.org/abs/2611.06243",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "u_i - u_{i-1} = (\\ell_0 + d_i) t_i - \\ell_0 e_1",
+     "symbols": [
+      "u",
+      "ell",
+      "d",
+      "t",
+      "e"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "t_i = \\cos\\theta_i e_1 + \\sin\\theta_i e_2",
+     "symbols": [
+      "t",
+      "cos",
+      "theta",
+      "e",
+      "sin"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\lambda_i = 1 + \\varepsilon_i = 1 + d_i/\\ell_0",
+     "symbols": [
+      "lambda",
+      "epsilon",
+      "d",
+      "ell"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2610.41635.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map.",
+   "source": {
+    "title": "Hamiltonian dynamics with nonconservative forces on extended phase space: An analytical mechanics derivation",
+    "url": "https://arxiv.org/abs/2610.41635",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2610.37907.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "Natural modes of a waveguide with a resistive film. (1) is garbled.",
+   "source": {
+    "title": "An Integral Equation for the Surface Current in the Problem of the Natural Modes of a Waveguide Containing a Resistive Film",
+    "url": "https://arxiv.org/abs/2610.37907",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "waves",
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2610.36398.pdf",
+   "format": "pdf",
+   "expected_archetype": "equation",
+   "equations": [],
+   "note": "The biased van der Pol equation: running it is expected (written as a sum with the derivative inside, a form the detector may not handle).",
+   "source": {
+    "title": "Asymptotic Analysis of the Biased van der Pol Equation",
+    "url": "https://arxiv.org/abs/2610.36398",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\ddot x + \\nu(x^2 - 1)\\dot x + x = 0",
+     "symbols": [
+      "nu",
+      "x"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2610.25187.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "A centre-of-mass analysis of a party trick.",
+   "source": {
+    "title": "The chair challenge: can mechanics really tell men from women? A centre-of-mass analysis of a viral party trick",
+    "url": "https://arxiv.org/abs/2610.25187",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2610.21826.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Reverberation of a diffuse sound field in a room.",
+   "source": {
+    "title": "Statistical foundations of revised reverberation theory for a diffuse sound field in a room",
+    "url": "https://arxiv.org/abs/2610.21826",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2610.14845.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "Nonlinear extensions of Maxwell's electrodynamics. Only (1)-(2) are labelled: (3) is garbled.",
+   "source": {
+    "title": "On some nonlinear extensions to Maxwell's electrodynamics",
+    "url": "https://arxiv.org/abs/2610.14845",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "ds^2 = \\eta_{\\alpha\\beta} dx^\\alpha dx^\\beta",
+     "symbols": [
+      "s",
+      "eta",
+      "x"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "F_{\\alpha\\beta} = \\partial_\\alpha A_\\beta - \\partial_\\beta A_\\alpha",
+     "symbols": [
+      "F",
+      "A"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2610.11020.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map. (1) is garbled.",
+   "source": {
+    "title": "A Shape-Preserving Shell Theorem",
+    "url": "https://arxiv.org/abs/2610.11020",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2611.31244.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Research-level theory: nothing a template can run, so a Concept Map. (1) is garbled.",
+   "source": {
+    "title": "On the invertibility of saddle-point matrices: exact algebraic conditions and applications to constrained dynamics",
+    "url": "https://arxiv.org/abs/2611.31244",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3"
+  },
+  {
+   "file": "arxiv-2610.03776.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Invariance of the mechanical wave equation across frames. (1) is garbled.",
+   "source": {
+    "title": "Restoring Invariance to the Mechanical Wave Equation across Inertial Frames",
+    "url": "https://arxiv.org/abs/2610.03776",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ]
+  },
+  {
+   "file": "arxiv-2609.36320.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "Rotational soft modes of a buckled elastic ring (fractions lost in the text layer).",
+   "source": {
+    "title": "Parametric excitation of rotational soft modes of the buckled discrete elastic ring",
+    "url": "https://arxiv.org/abs/2609.36320",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "p = \\ell/\\ell_0 - 1",
+     "symbols": [
+      "p",
+      "ell"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "u_0(t) = \\hat v_0 \\ell_0 \\sin(\\omega t)",
+     "symbols": [
+      "u",
+      "t",
+      "v",
+      "ell",
+      "sin",
+      "omega"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "T = \\tfrac12 \\ell_0^2 \\sum \\dot v_i^2",
+     "symbols": [
+      "T",
+      "ell",
+      "v"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2609.35145.pdf",
+   "format": "pdf",
+   "expected_archetype": "waves",
+   "equations": [],
+   "note": "Statistics of reverberation in a room. Only (1) is labelled: (2) is garbled.",
+   "source": {
+    "title": "Revised reverberation theory in diffuse sound fields: A statistical framework based on mean residual free path",
+    "url": "https://arxiv.org/abs/2609.35145",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "holdout-3",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "l(\\mathbf x) = E[R | \\mathbf X = \\mathbf x]",
+     "symbols": [
+      "l",
+      "x",
+      "E",
+      "R"
+     ]
+    }
+   ]
   }
  ],
- "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled."
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result."
 }
