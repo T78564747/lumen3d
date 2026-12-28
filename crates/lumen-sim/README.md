@@ -51,6 +51,19 @@ Grades come from `report::info(domain).grade()`: **Verified engineering** needs 
 
 Reference data lives in `tests/fixtures/`: `ngspice/` (netlists + `generate.sh`, ngspice-47) and `cantera/` (`mechanisms.yaml` + `generate.py`, Cantera 3.2). Tests read the stored data, so neither tool is needed to run them.
 
+## Deferred domains (PRD-3 §7)
+
+Nine of the fourteen domains are Verified engineering. The other five stay **Simplified preview**: sessions that use
+them show that grade, and they are deferred, not hidden. Each is listed with why, and what would move it to Verified.
+
+| Domain | Why it is deferred | What would make it Verified |
+|---|---|---|
+| Rigid bodies with contacts (`contacts`, rapier3d) | A game-style contact model (sequential impulses, position correction). Bounces and friction follow the restitution and Coulomb models, but contact-rich scenes (stacks, many bodies) have no engineering reference, and contacts return no error estimate. | Validation against a reference DEM or multibody code (e.g. Project Chrono) or measured bounce and sliding data, plus a per-contact error estimate. Physics track, after v1 (PRD Q10). |
+| Aeronautics (`aero`) | The vortex-lattice solver is verified against exact thin-wing results, but not validated: no wind-tunnel data has been supplied. | NACA wind-tunnel or lifting-surface reference data (offered by the project owner), and an error estimate from lattice refinement. |
+| Fluids (`sph`) | A weakly compressible SPH preview: no convergence study, no reference, viscosity above water's. Engineering-grade flow is meant to come from an external solver. | An OpenFOAM or SU2 adapter (backend choice is open, PRD Q9) validated on a standard case such as the dam break. |
+| Soft bodies (`softbody`) | Position-based dynamics: stiffness is not a material modulus, so results are not physical quantities. | An FEM formulation with material moduli, checked against beam theory (e.g. cantilever deflection) and convergence under refinement. |
+| Fracture and explosions (`destruction`) | Blast impulses and equal box fragments: no material strength or crack paths. | A fracture model with material toughness, validated against experiments. Outside the intro-mechanics pilot's scope; after v1. |
+
 ## Still open
 
 - **Aeronautics validation**: needs NACA wind-tunnel or lifting-surface reference data.

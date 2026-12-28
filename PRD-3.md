@@ -84,7 +84,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 
 ### Acceptance criteria
 - Selector precision is at least 80%, and PDF equation F1 is at least 0.8. Both are measured on a test set of 150 or more documents that is disjoint from the tuning data.
-- **[Proposed]** All 14 `lumen-sim` domains are verified, or the remaining ones are explicitly listed as deferred with reasons.
+- **[Proposed]** All 14 `lumen-sim` domains are verified, or the remaining ones are explicitly listed as deferred with reasons. *Set during M3:* 9 are verified; contacts, aeronautics, fluids, soft bodies and fracture are listed as deferred with reasons and the work that would verify each, in `crates/lumen-sim/README.md` (Deferred domains).
 - Each new archetype ships with at least one verified reference scenario and a computed-grade test.
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.

@@ -84,3 +84,23 @@ mod tests {
         assert!(info(Domain::Quantum).limits.iter().any(|l| l.contains("20 qubits")));
     }
 }
+
+#[cfg(test)]
+mod deferred_tests {
+    use super::*;
+
+    /// PRD-3 §7: every domain is verified or listed as deferred in the README; the list matches the code.
+    #[test]
+    fn every_unverified_domain_is_listed_as_deferred() {
+        use Domain::*;
+        let readme = include_str!("../README.md");
+        let section = &readme[readme.find("## Deferred domains").expect("the section exists")..readme.find("## Still open").expect("next section")];
+        let all = [RigidContactFree, RigidContacts, Waves, Optics, Electromagnetism, Thermodynamics, Electronics, Quantum, Kinetics, Aeronautics, Fluids, SoftBodies, Plasma, Fracture];
+        let preview: Vec<Domain> = all.iter().copied().filter(|d| info(*d).grade() != Grade::VerifiedEngineering).collect();
+        assert_eq!(preview, [RigidContacts, Aeronautics, Fluids, SoftBodies, Fracture]);
+        for (d, name) in [(RigidContacts, "contacts"), (Aeronautics, "Aeronautics"), (Fluids, "Fluids"), (SoftBodies, "Soft bodies"), (Fracture, "Fracture")] {
+            assert!(preview.contains(&d) && section.contains(name), "{d:?} is listed as deferred");
+        }
+        assert_eq!(all.len() - preview.len(), 9);
+    }
+}
