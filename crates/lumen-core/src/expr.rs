@@ -85,6 +85,7 @@ pub fn normalize(src: &str) -> String {
         None
     };
     let mut out = String::with_capacity(src.len());
+    let mut bra = false;
     for c in src.chars() {
         if let Some(m) = math_letter(c) { out.push_str(&m); continue; }
         if let Some((_, n)) = GREEK_UNI.iter().find(|(g, _)| *g == c) { out.push_str(&format!("\\{n} ")); continue; }
@@ -101,9 +102,27 @@ pub fn normalize(src: &str) -> String {
             '˙' | '¨' | 'ˆ' | '˜' | '¯' | '\u{20D7}' | '\u{0307}' | '\u{0308}' | '\u{0302}' | '\u{0303}' | '\u{0304}' | '\'' | '′' | '″' | '&' => {}
             '~' | '\u{00A0}' | '\u{2009}' | '\u{200A}' | '\u{2061}' | '\u{2062}' => out.push(' '),
             '[' => out.push('('), ']' => out.push(')'),
+            // Kets and bras become brackets (|v> -> (v), <u| -> (u)): bars would be ambiguous with absolute values.
+            '⟩' | '〉' => { if let Some(i) = out.rfind('|') { out.replace_range(i..i + 1, "("); } out.push(')'); }
+            '⟨' | '〈' => { out.push('('); bra = true; }
+            '|' if bra => { out.push(')'); bra = false; }
+            // Small circles (composition, PDF bullets) read as spaces.
+            '◦' | '∘' | '•' => out.push(' '),
+            '∥' | '∣' | '‖' => out.push('|'),
+            // A conjugate or adjoint star carries no symbol of its own; big operators by name.
+            '∗' | '†' => {}
+            '∑' => out.push_str("\\sum "), '∏' => out.push_str("\\prod "), '∫' => out.push_str("\\int "), '∮' => out.push_str("\\oint "),
             _ => out.push(c),
         }
     }
+    // Scripts left empty once primes are dropped (`\alpha^{′′}` -> `\alpha^{}`) mean nothing.
+    while out.contains("^{}") || out.contains("_{}") { out = out.replace("^{}", "").replace("_{}", ""); }
+    // Empty brackets left where a PDF's fraction pieces were lifted out, and leading punctuation, mean nothing.
+    while out.contains("()") || out.contains("( )") { out = out.replace("( )", "").replace("()", ""); }
+    // A norm drawn as doubled bars (‖x‖ as ||x||) reads as one pair; a root whose argument was lost is dropped.
+    while out.contains("||") { out = out.replace("||", "|"); }
+    for junk in ["\\sqrt ,", "\\sqrt )", "\\sqrt .", "\\sqrt  ,"] { out = out.replace(junk, &junk["\\sqrt".len()..]); }
+    let out = out.trim_start_matches([',', ';', '.', ' ']).to_string();
     let mut s = out.replace("\\tfrac", "\\frac").replace("\\dfrac", "\\frac").replace("\\left|", "|").replace("\\right|", "|")
         .replace("\\|", "|").replace("\\lvert", "|").replace("\\rvert", "|").replace("\\lVert", "|").replace("\\rVert", "|").replace(":=", "=")
         .replace("\\left[", "(").replace("\\right]", ")").replace("\\left\\{", "(").replace("\\right\\}", ")").replace("\\left.", "").replace("\\right.", "")
@@ -192,7 +211,7 @@ fn tokenize(src: &str) -> Result<Vec<(usize, Tok)>, ParseError> {
     Ok(out)
 }
 
-struct Parser { toks: Vec<(usize, Tok)>, pos: usize, depth: usize }
+struct Parser { toks: Vec<(usize, Tok)>, pos: usize, depth: usize, /** Open |...| pairs: inside one a bar closes it. */ abs: usize }
 
 /// Input limits: documents are untrusted, and the parser and evaluator are recursive.
 pub const MAX_SOURCE_BYTES: usize = 4000;
@@ -254,6 +273,8 @@ impl Parser {
     fn starts_factor(&self) -> bool {
         match self.peek() {
             Some(Tok::Num(_) | Tok::Ident(_)) | Some(Tok::Op('(' | '{')) => true,
+            // Outside an absolute value a bar can only open one (`r^3 |R_2 - R_1|`).
+            Some(Tok::Op('|')) => self.abs == 0,
             Some(Tok::Cmd(c)) => !matches!(c.as_str(), "cdot" | "times" | "over" | "pm" | "mp") && !RELATIONS.contains(&c.as_str()),
             _ => false,
         }
@@ -306,7 +327,14 @@ impl Parser {
             if self.peek() == Some(&Tok::Op('{')) && matches!(self.toks.get(self.pos + 1).map(|t| &t.1), Some(Tok::Cmd(c)) if c == "circ") {
                 self.pos += 3; return Ok(Expr::Mul(Box::new(base), Box::new(Expr::Num(std::f64::consts::PI / 180.0)))); // ^{\circ}
             }
-            return Ok(Expr::Pow(Box::new(base), Box::new(self.group_or_atom()?)));
+            let exponent = self.group_or_atom()?;
+            // `x^{2}_{i}`: a subscript after the power belongs to the base, as in `x_{i}^{2}`.
+            if self.peek() == Some(&Tok::Op('_')) {
+                self.pos += 1;
+                let sub = self.subscript()?;
+                if let Expr::Var(v) = &mut base && !v.contains('_') { v.push('_'); v.push_str(&sub); }
+            }
+            return Ok(Expr::Pow(Box::new(base), Box::new(exponent)));
         }
         Ok(base)
     }
@@ -355,6 +383,12 @@ impl Parser {
 
     fn primary_inner(&mut self) -> Result<Expr, ParseError> {
         self.skip_ignored();
+        // A script with no base (its base was lost, e.g. in a PDF's text layer): skip it and read what follows.
+        while matches!(self.peek(), Some(Tok::Op('^' | '_'))) && matches!(self.toks.get(self.pos + 1).map(|t| &t.1), Some(Tok::Op('{')) | Some(Tok::Num(_)) | Some(Tok::Ident(_))) {
+            self.pos += 1;
+            self.subscript()?;
+            self.skip_ignored();
+        }
         let Some(t) = self.peek().cloned() else { return self.err("unexpected end of input") };
         self.pos += 1;
         let mut e = match t {
@@ -366,7 +400,7 @@ impl Parser {
                 while self.eat(',') { e = Expr::Mul(Box::new(e), Box::new(self.expr()?)); }
                 self.skip_ignored(); self.expect(')')?; e
             }
-            Tok::Op('|') => { let e = self.expr()?; self.skip_ignored(); self.expect('|')?; Expr::Func("abs".into(), Box::new(e)) }
+            Tok::Op('|') => { self.abs += 1; let e = self.expr(); self.abs -= 1; let e = e?; self.skip_ignored(); self.expect('|')?; Expr::Func("abs".into(), Box::new(e)) }
             Tok::Op('{') => { let e = self.expr()?; self.expect('}')?; e }
             Tok::Ident(name) => Expr::Var(name),
             Tok::Cmd(c) if c == "frac" => {
@@ -413,7 +447,7 @@ pub fn parse(src: &str) -> Result<Equation, ParseError> {
     if src.len() > MAX_SOURCE_BYTES { return Err(ParseError { at: 0, message: format!("longer than {MAX_SOURCE_BYTES} bytes") }); }
     let toks = tokenize(&normalize(src))?;
     if toks.is_empty() { return Err(ParseError { at: 0, message: "empty expression".into() }); }
-    Parser { toks, pos: 0, depth: 0 }.equation()
+    Parser { toks, pos: 0, depth: 0, abs: 0 }.equation()
 }
 
 impl Expr {
@@ -467,6 +501,19 @@ mod tests {
 
     fn vars(pairs: &[(&str, f64)]) -> BTreeMap<String, f64> { pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect() }
     fn rhs(src: &str) -> Expr { parse(src).unwrap().rhs.unwrap() }
+
+    #[test]
+    fn scripts_in_either_order_empty_scripts_and_lost_bases() {
+        assert_eq!(parse("K q_{i} = Ω^{2}_{i} q_{i}").unwrap().variables(), ["K", "Omega_i", "q_i"].iter().map(|s| s.to_string()).collect());
+        assert!(parse(r"L = \alpha^{′′} (\omega - Ω)").is_ok(), "an empty script after dropping primes");
+        assert!(parse(r"^{2}\nabla^{2} u = 0").is_ok(), "a script whose base was lost");
+        assert!(parse("ω |v⟩ = H |v⟩").is_ok(), "kets");
+        assert!(parse("Q◦ = 4 k a U_0").is_ok());
+        assert!(parse("P = r^3 ‖R_2 - R_1‖").is_ok(), "{:?}", parse("P = r^3 ‖R_2 - R_1‖"));
+        assert!(parse("j = \\frac{2U}{a} \\sqrt , ").is_ok(), "{:?}", parse("j = \\frac{2U}{a} \\sqrt , "));
+        assert!(parse("S^{T} a_{n}^{∗} = s_n a_n").is_ok() && parse("V = ∑ F_i ⋅ r_i").is_ok());
+        assert!(parse(", D_s = \\frac{G L}{3}").is_ok() && parse("R = \\frac{E}{k} ( ) F").is_ok() && parse("r = ‖R_2 - R_1‖").is_ok());
+    }
 
     #[test]
     fn newtons_second_law_and_kinematics() {

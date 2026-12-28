@@ -105,9 +105,40 @@ fn to_latex(s: &str) -> String {
     out
 }
 
+/// Longer words that appear inside formulas.
+const MATH_WORDS: &[&str] = &["const", "constant"];
+
+/// The line without a trailing equation number like `(3)`, spaces collapsed.
+fn without_number(t: &str) -> String {
+    let t = t.trim_end();
+    let core = t.strip_suffix(')').and_then(|u| u.rfind('(').map(|o| (o, &u[o + 1..]))).filter(|(_, n)| !n.is_empty() && n.len() <= 3 && n.chars().all(|c| c.is_ascii_digit() || c.is_ascii_lowercase()))
+        .map_or(t, |(o, _)| &t[..o]);
+    core.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn looks_like_equation(t: &str) -> bool {
-    let long_words = t.split(|c: char| !c.is_alphabetic()).filter(|w| w.len() > 4 && !GREEK.contains(w) && !FUNCS.contains(w)).count();
-    t.contains('=') && t.chars().count() <= 60 && long_words == 0
+    let t = without_number(t);
+    let long_words = t.split(|c: char| !c.is_alphabetic()).filter(|w| w.chars().count() > 4 && !GREEK.contains(w) && !FUNCS.contains(w) && !MATH_WORDS.contains(w)).count();
+    t.contains('=') && t.chars().count() <= 100 && long_words == 0
+}
+
+/// A numerator or denominator run: x0, x1, baseline height, and its pieces by x.
+type Run = (f64, f64, f64, Vec<(f64, String)>);
+
+/// A line that is only an equation number, like `(3)` or `(12a)`.
+fn is_number_line(t: &str) -> bool {
+    let t = t.trim();
+    t.len() >= 3 && t.len() <= 6 && t.starts_with('(') && t.ends_with(')') && t[1..t.len() - 1].chars().next().is_some_and(|c| c.is_ascii_digit())
+        && t[1..t.len() - 1].chars().all(|c| c.is_ascii_digit() || c.is_ascii_lowercase())
+}
+
+/// A numbered display with no `=` (`t -> t + e (6)`, `u : S x S -> R (2)`): an equation number, no prose words, and
+/// some maths in it.
+fn numbered_display(t: &str) -> bool {
+    let core = without_number(t);
+    core.len() < t.trim().len() && !core.is_empty() && core.chars().count() <= 100
+        && !core.split(|c: char| !c.is_alphabetic()).any(|w| w.chars().count() > 4 && !GREEK.contains(&w) && !FUNCS.contains(&w))
+        && core.chars().any(|c| "=+−-×·/^∇∂→←<>≤≥≈∑∫√±".contains(c) || ('\u{0391}'..='\u{03C9}').contains(&c))
 }
 
 /// Whether a short fragment could be part of a formula (no prose words).
@@ -122,10 +153,18 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
     let mut latex = vec![None; lines.len()];
     let mut used = vec![false; lines.len()];
     for (a, line) in lines.iter().enumerate() {
-        if used[a] || !(looks_like_equation(&line.text) || line.text.trim_end().ends_with('=')) || line.glyphs.is_empty() { continue; }
+        if used[a] || !(looks_like_equation(&line.text) || line.text.trim_end().ends_with('=') || numbered_display(&line.text)) || line.glyphs.is_empty() { continue; }
         // Glyphs drawn out of x order (overlapping chunks): rebuilding by position would interleave them.
         if line.glyphs.windows(2).any(|w| w[1].x0 < w[0].x0 - 0.5 * w[0].size) {
-            if looks_like_equation(&line.text) { latex[a] = Some(to_latex(&line.text)); }
+            if looks_like_equation(&line.text) {
+                // Still take its equation number from the right margin.
+                let size = line.size.max(1.0);
+                let number = (a + 1..(a + 40).min(lines.len())).find(|&i| !used[i] && lines[i].page == line.page && is_number_line(&lines[i].text)
+                    && lines[i].bbox[0] >= line.bbox[2] - 0.2 * size && (lines[i].bbox[1] - line.bbox[1]).abs() <= 0.5 * size);
+                let mut t = line.text.clone();
+                if let Some(i) = number { used[i] = true; t = format!("{} {}", t, lines[i].text.trim()); }
+                latex[a] = Some(to_latex(&t));
+            }
             continue;
         }
         // Baseline and size of the line: its full-size glyphs.
@@ -137,43 +176,73 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
         // A piece on the same baseline joins only from the right (never overlapping: some PDFs draw a line in
         // overlapping chunks, and merging those by x interleaves their letters).
         let same_baseline = |l: &Line| l.glyphs.iter().all(|g| (g.y - base).abs() <= 0.2 * size);
+        // Same-baseline pieces join from the right, or from the left (the start of the formula, e.g. the kappa of
+        // `kappa^mu =`, drawn as its own piece) when they end before the anchor starts.
+        let left_of = |l: &Line| same_baseline(l) && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[2] >= line.bbox[0] - 8.0 * size;
         let near = |l: &Line| l.page == line.page && l.glyphs.iter().all(|g| (g.y - base).abs() <= 1.0 * size)
-            && l.bbox[0] >= line.bbox[0] - 2.0 * size && l.bbox[0] <= line.bbox[2] + 25.0 * size && math_like(&l.text)
-            && (!same_baseline(l) || l.bbox[0] >= line.bbox[2] - 0.2 * size);
-        let window = a.saturating_sub(6)..(a + 8).min(lines.len());
+            && (l.bbox[0] >= line.bbox[0] - 2.0 * size || left_of(l)) && math_like(&l.text)
+            && (!same_baseline(l) || l.bbox[0] >= line.bbox[2] - 0.2 * size || left_of(l))
+            // An equation number sits at the right margin, however far away.
+            && (l.bbox[0] <= line.bbox[2] + 25.0 * size || (same_baseline(l) && is_number_line(&l.text)));
+        // Wide enough for a formula drawn in many pieces (every script its own run) with its number at the far right.
+        let window = a.saturating_sub(10)..(a + 40).min(lines.len());
         let mut parts: Vec<usize> = window.filter(|&i| i != a && !used[i] && near(&lines[i])).collect();
         // Same-baseline pieces chain left to right, each starting after the last (no overlaps between them).
         parts.sort_by(|&p, &q| lines[p].bbox[0].total_cmp(&lines[q].bbox[0]));
         let mut edge = line.bbox[2];
-        parts.retain(|&i| {
-            if !same_baseline(&lines[i]) { return true; }
+        let right: Vec<usize> = parts.iter().copied().filter(|&i| {
+            if !same_baseline(&lines[i]) || left_of(&lines[i]) { return true; }
             let ok = lines[i].bbox[0] >= edge - 0.2 * size;
             if ok { edge = lines[i].bbox[2]; }
             ok
-        });
+        }).collect();
+        // Leftward, each piece must end where the previous one (or the anchor) starts, within a small gap.
+        let mut left_edge = line.bbox[0];
+        let mut keep_left = std::collections::BTreeSet::new();
+        for &i in right.iter().rev().filter(|&&i| left_of(&lines[i])) {
+            let l = &lines[i];
+            if l.bbox[2] <= left_edge + 0.2 * size && l.bbox[2] >= left_edge - 3.0 * size { keep_left.insert(i); left_edge = l.bbox[0]; }
+        }
+        parts = right.into_iter().filter(|i| !left_of(&lines[*i]) || keep_left.contains(i)).collect();
         let mut glyphs: Vec<Glyph> = line.glyphs.clone();
         for &i in &parts { glyphs.extend(lines[i].glyphs.iter().cloned()); }
         glyphs.sort_by(|p, q| p.x0.total_cmp(&q.x0));
         // Classify: baseline, script (small and close) or a fraction part (full size, further away).
         let (mut items, mut above, mut below): (Vec<(f64, String)>, Vec<&Glyph>, Vec<&Glyph>) = (Vec::new(), Vec::new(), Vec::new());
-        let mut scripts: Vec<(f64, f64, bool, String)> = Vec::new(); // x0, x1, raised, text
+        let mut scripts: Vec<(f64, f64, bool, String, f64)> = Vec::new(); // x0, x1, raised, text, height
         for g in &glyphs {
             let dy = g.y - base;
             if ["˙", "¨", "ˆ", "˜", "¯", "´", "`", "\u{20D7}", "→"].contains(&g.s.as_str()) { continue; } // accents over a letter
             if g.s == "√" { items.push((g.x0, " \\sqrt ".into())); }
             // Brackets are drawn taller and off the baseline when they enclose fractions; they stay on it.
-            else if dy.abs() <= 0.2 * size || ("()[]{}|".contains(g.s.as_str()) && dy.abs() <= 0.8 * size) { items.push((g.x0, g.s.clone())); }
+            // Tall delimiters are drawn in pieces, some raised or lowered: they are never scripts.
+            else if dy.abs() <= 0.2 * size || ("()[]{}|∣∥‖⟨⟩".contains(g.s.as_str()) && dy.abs() <= 1.5 * size) { items.push((g.x0, g.s.clone())); }
             else if g.size < 0.85 * size && dy.abs() < 0.65 * size {
-                match scripts.last_mut() { Some(s) if s.2 == (dy > 0.0) && g.x0 - s.1 <= 0.3 * size => { s.3.push_str(&g.s); s.1 = g.x1; } _ => scripts.push((g.x0, g.x1, dy > 0.0, g.s.clone())) }
+                match scripts.last_mut() { Some(s) if s.2 == (dy > 0.0) && g.x0 - s.1 <= 0.3 * size => { s.3.push_str(&g.s); s.1 = g.x1; } _ => scripts.push((g.x0, g.x1, dy > 0.0, g.s.clone(), g.y)) }
             }
             else if dy > 0.0 { above.push(g); } else { below.push(g); }
         }
+        // Runs of a fraction's numerator or denominator: (x0, x1, baseline height, pieces by x).
         let runs = |gs: &[&Glyph]| {
-            let mut r: Vec<(f64, f64, String)> = Vec::new();
-            for g in gs { match r.last_mut() { Some(x) if g.x0 - x.1 <= 1.2 * size => { if g.x0 - x.1 > 0.15 * size { x.2.push(' '); } x.2.push_str(&g.s); x.1 = g.x1; } _ => r.push((g.x0, g.x1, g.s.clone())) } }
+            let mut r: Vec<Run> = Vec::new();
+            for g in gs { match r.last_mut() { Some(x) if g.x0 - x.1 <= 1.2 * size => { let sp = if g.x0 - x.1 > 0.15 * size { " " } else { "" }; x.3.push((g.x0, format!("{sp}{}", g.s))); x.1 = g.x1; } _ => r.push((g.x0, g.x1, g.y, vec![(g.x0, g.s.clone())])) } }
             r
         };
-        let (mut num, den) = (runs(&above), runs(&below));
+        let (mut num_runs, mut den_runs) = (runs(&above), runs(&below));
+        // A small glyph within a numerator's or denominator's span, nearer its baseline than the line's, is that part's
+        // own script (the square in (x - vt)^2 under a fraction bar), not a script of the whole line.
+        scripts.retain(|sc| {
+            let home = num_runs.iter_mut().chain(den_runs.iter_mut())
+                .filter(|r| sc.0 >= r.0 - 0.2 * size && sc.0 <= r.1 + 0.6 * size && (sc.4 - r.2).abs() < (sc.4 - base).abs())
+                .min_by(|p, q| (sc.4 - p.2).abs().total_cmp(&(sc.4 - q.2).abs()));
+            match home {
+                Some(r) => { r.3.push((sc.0, format!("{}{{{}}}", if sc.4 > r.2 { '^' } else { '_' }, sc.3))); r.1 = r.1.max(sc.1); false }
+                None => true,
+            }
+        });
+        let text_of = |r: &Run| { let mut v = r.3.clone(); v.sort_by(|p, q| p.0.total_cmp(&q.0)); v.into_iter().map(|p| p.1).collect::<String>() };
+        let mut num: Vec<(f64, f64, String)> = num_runs.iter().map(|r| (r.0, r.1, text_of(r))).collect();
+        let den: Vec<(f64, f64, String)> = den_runs.iter().map(|r| (r.0, r.1, text_of(r))).collect();
         let mut den_used = vec![false; den.len()];
         for n in num.iter_mut() {
             // The first unused denominator overlapping this numerator in x.
@@ -185,7 +254,7 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
         }
         for n in num.into_iter().filter(|n| !n.2.is_empty()) { items.push((n.0, format!("^{{{}}}", n.2))); }
         for (d, _) in den.into_iter().zip(den_used).filter(|(_, u)| !u) { items.push((d.0, format!("_{{{}}}", d.2))); }
-        for (x0, _, up, t) in scripts { items.push((x0, format!("{}{{{t}}}", if up { '^' } else { '_' }))); }
+        for (x0, _, up, t, _) in scripts { items.push((x0, format!("{}{{{t}}}", if up { '^' } else { '_' }))); }
         items.sort_by(|p, q| p.0.total_cmp(&q.0));
         // Join, with a space where glyphs were visibly apart.
         let mut text = String::new();
@@ -203,6 +272,16 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
             let (b, p) = (&mut boxes[a], lines[i].bbox);
             *b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[2]), b[3].max(p[3])];
         }
+        // A line starting with `=`, `+` or `-` continues the formula just above it (a multi-line display): append it,
+        // with its equation number, to that formula.
+        let starts_with_operator = line.text.trim_start().starts_with(['=', '+', '−', '-']);
+        if starts_with_operator && let Some(prev) = (a.saturating_sub(6)..a).rev().find(|&i| latex[i].is_some() && !used[i] && lines[i].page == line.page && (lines[i].bbox[1] - line.bbox[3]).abs() <= 3.0 * size) {
+            let tail = latex[a].take().unwrap_or_default();
+            if let Some(head) = latex[prev].as_mut() { *head = format!("{} {}", without_number(head), tail); }
+            used[a] = true;
+            let (b, p) = (boxes[a], &mut boxes[prev]);
+            *p = [p[0].min(b[0]), p[1].min(b[1]), p[2].max(b[2]), p[3].max(b[3])];
+        }
     }
     (latex, used, boxes)
 }
@@ -219,12 +298,17 @@ fn escape(t: &str) -> String {
 }
 
 pub fn ingest_pdf(doc_name: &str, bytes: &[u8]) -> Result<Ingested, IngestError> {
-    let doc = Document::load_mem(bytes).map_err(|e| IngestError::Unreadable(format!("{doc_name}: {e}")))?;
+    // The PDF libraries can panic on malformed or unusual files; a document must never take the process down, so a
+    // panic becomes an unreadable text layer (and ingest_path then tries OCR on the page images).
+    let unreadable = || IngestError::NoTextLayer(format!("{doc_name}: the text layer could not be read (the PDF reader failed on this file)"));
+    let doc = std::panic::catch_unwind(|| Document::load_mem(bytes)).map_err(|_| unreadable())?
+        .map_err(|e| IngestError::Unreadable(format!("{doc_name}: {e}")))?;
     if doc.is_encrypted() { return Err(IngestError::Unreadable(format!("{doc_name} is encrypted"))); }
     let pages = doc.get_pages().len();
     if pages > MAX_PAGES { return Err(IngestError::LimitExceeded(format!("{doc_name} has {pages} pages (limit {MAX_PAGES})"))); }
     let mut c = Collector::default();
-    pdf_extract::output_doc(&doc, &mut c).map_err(|e| IngestError::Unreadable(format!("{doc_name}: {e:?}")))?;
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pdf_extract::output_doc(&doc, &mut c))).map_err(|_| unreadable())?
+        .map_err(|e| IngestError::Unreadable(format!("{doc_name}: {e:?}")))?;
     c.flush();
     let lines = c.lines;
     if lines.iter().map(|l| l.text.chars().filter(|ch| ch.is_alphanumeric()).count()).sum::<usize>() < 20 {
@@ -445,5 +529,36 @@ mod layout_debug {
         for l in &c.lines[i.saturating_sub(4)..(i + 6).min(c.lines.len())] {
             println!("p{} size {:4.1} x {:6.1}..{:6.1} y {:6.1}..{:6.1} | {}", l.page, l.size, l.bbox[0], l.bbox[2], l.bbox[1], l.bbox[3], l.text);
         }
+    }
+}
+
+#[cfg(test)]
+mod equation_diagnostics {
+    /// Development aid (run with LUMEN_DIAG_DIR=<folder of PDFs> and --ignored --nocapture): for each PDF, the
+    /// equation numbers (1)-(6) that poppler's text layer shows, and what Lumen extracted for each.
+    #[test]
+    #[ignore]
+    fn pdf_equation_diagnostics() {
+        let Ok(dir) = std::env::var("LUMEN_DIAG_DIR") else { return };
+        let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "pdf")).collect();
+        files.sort();
+        let (mut shown, mut found, mut parsed) = (0, 0, 0);
+        for f in files {
+            let txt = std::process::Command::new("pdftotext").args(["-layout", f.to_str().unwrap(), "-"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+            let num = |l: &str| { let t = l.trim_end().trim_end_matches(['.', ',']); let o = t.strip_suffix(')')?.rfind('(')?; let n: u32 = t[o + 1..t.len() - 1].parse().ok()?; (1..=6).contains(&n).then_some(n) };
+            let mut want: Vec<u32> = txt.lines().filter_map(num).collect();
+            want.sort(); want.dedup();
+            let g = match crate::ingest_pdf(f.file_name().unwrap().to_str().unwrap(), &std::fs::read(&f).unwrap()) { Ok(i) => i.graph, Err(e) => { println!("== {}: {e}", f.display()); continue } };
+            println!("== {}", f.file_name().unwrap().to_string_lossy());
+            for n in &want {
+                shown += 1;
+                let hit = g.of_kind(lumen_core::graph::NodeKind::Equation).find_map(|e| { let eq = e.equation.as_ref()?; num(&eq.latex).filter(|k| k == n).map(|_| (eq.latex.clone(), eq.ast.is_some())) });
+                match hit {
+                    Some((l, ok)) => { found += 1; if ok { parsed += 1; } println!("  ({n}) {} {}", if ok { "parsed  " } else { "UNPARSED" }, &l[..l.len().min(110)]); }
+                    None => println!("  ({n}) MISSING  {}", txt.lines().find(|l| num(l) == Some(*n)).unwrap_or("").trim().chars().take(100).collect::<String>()),
+                }
+            }
+        }
+        println!("numbered (1)-(6) in the text layer: {shown}; extracted with that number: {found}; of those parsed: {parsed}");
     }
 }
