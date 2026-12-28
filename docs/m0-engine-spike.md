@@ -93,10 +93,10 @@ What the re-measurement found and fixed:
   also kept requesting frames while the pointer rested on the panel). Found with egui's `Context::repaint_causes`.
 - **The binary had grown to 38.8 MB** (the MCP server, async runtime and Anthropic SDK linked in for `--serve-http`,
   and no stripping). The Anthropic SDK now builds without its unused managed-agents API, and release builds strip
-  symbols: 30.1 MB.
+  symbols: 30.1 MB; with fat link-time optimisation and one codegen unit, 22.5 MB (macOS) and 32.8 MB (Linux).
 
-Known: with the pointer resting on the side panel's resize edge, egui's hover highlight there still redraws (one
-run measured 1.3 %). Making the panel non-resizable would remove it; not done, as resizing is useful.
+The pointer resting on the side panel's resize edge requests no frames either (`idle_tests`, found by its resize
+cursor); an earlier live run that measured 1.3 % there was most likely the pointer still moving, which redraws by design.
 
 Frame times are uncapped (`LUMEN_BENCH`, no vsync); p99 includes macOS compositor spikes. The M1 frame times are lower than M0's on the same machine. The cause was not investigated, so treat it as run-to-run variation rather than a measured speed-up.
 

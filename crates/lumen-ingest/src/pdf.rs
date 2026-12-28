@@ -147,6 +147,20 @@ fn math_like(t: &str) -> bool {
     t.chars().count() <= 25 && !t.split(|c: char| !c.is_alphabetic()).any(|w| w.len() > 4 && !GREEK.contains(&w) && !FUNCS.contains(&w))
 }
 
+/// `math_like`, also judged on the piece's full-size glyphs alone: a base letter and its small subscript letters
+/// (A_cube) read as one long word in the text.
+fn math_like_line(l: &Line) -> bool {
+    if math_like(&l.text) { return true; }
+    let mut main = String::new();
+    let mut end = f64::NEG_INFINITY;
+    for g in &l.glyphs {
+        if g.x0 > end + 0.15 * g.size { main.push(' '); }
+        if g.size >= 0.85 * l.size { main.push_str(&g.s); } else { main.push(' '); }
+        end = g.x1;
+    }
+    math_like(main.trim())
+}
+
 /// Rebuild 2D display maths around equation lines (see the module docs). Returns, per anchor line, its
 /// LaTeX, and marks the fragments folded into it as used.
 fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4]>) {
@@ -176,14 +190,19 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
         // Fragments nearby on the same page: within one line height vertically, overlapping or to the right.
         // A piece on the same baseline joins only from the right (never overlapping: some PDFs draw a line in
         // overlapping chunks, and merging those by x interleaves their letters).
-        let same_baseline = |l: &Line| l.glyphs.iter().all(|g| (g.y - base).abs() <= 0.2 * size);
+        // Judged by the piece's full-size glyphs: its own scripts (the 2 of 6l^2) sit off the baseline.
+        let same_baseline = |l: &Line| {
+            let mut full = l.glyphs.iter().filter(|g| g.size >= 0.85 * l.size).peekable();
+            full.peek().is_some() && full.all(|g| (g.y - base).abs() <= 0.2 * size)
+        };
         // Same-baseline pieces join from the right, or from the left (the start of the formula, e.g. the kappa of
         // `kappa^mu =`, drawn as its own piece) when they end before the anchor starts.
-        let left_of = |l: &Line| same_baseline(l) && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[2] >= line.bbox[0] - 8.0 * size;
+        // The reach is wide: the leftward chain below keeps only pieces that touch (within 3 sizes) one after another.
+        let left_of = |l: &Line| same_baseline(l) && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[2] >= line.bbox[0] - 30.0 * size;
         // A line starting with `=` has its left-hand side before it, often a fraction drawn above and below (dx/ds =).
         let lhs_before = line.text.trim_start().starts_with('=');
         let near = |l: &Line| l.page == line.page && l.glyphs.iter().all(|g| (g.y - base).abs() <= 1.0 * size)
-            && (l.bbox[0] >= line.bbox[0] - 2.0 * size || left_of(l) || (lhs_before && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[0] >= line.bbox[0] - 6.0 * size)) && math_like(&l.text)
+            && (l.bbox[0] >= line.bbox[0] - 2.0 * size || left_of(l) || (lhs_before && l.bbox[2] <= line.bbox[0] + 0.2 * size && l.bbox[0] >= line.bbox[0] - 6.0 * size)) && math_like_line(l)
             && (!same_baseline(l) || l.bbox[0] >= line.bbox[2] - 0.2 * size || left_of(l))
             // An equation number sits at the right margin, however far away.
             && (l.bbox[0] <= line.bbox[2] + 25.0 * size || (same_baseline(l) && is_number_line(&l.text)));
@@ -202,9 +221,15 @@ fn assemble_math(lines: &[Line]) -> (Vec<Option<String>>, Vec<bool>, Vec<[f64; 4
         // Leftward, each piece must end where the previous one (or the anchor) starts, within a small gap.
         let mut left_edge = line.bbox[0];
         let mut keep_left = std::collections::BTreeSet::new();
-        for &i in right.iter().rev().filter(|&&i| left_of(&lines[i])) {
+        // Scripts left of the anchor (the 3 of l^3) bridge the gap too, though only baseline pieces are kept by it.
+        let mut leftward: Vec<usize> = right.iter().copied().filter(|&i| left_of(&lines[i]) || (!same_baseline(&lines[i]) && lines[i].bbox[2] <= line.bbox[0] + 0.2 * size)).collect();
+        leftward.sort_by(|&p, &q| lines[q].bbox[2].total_cmp(&lines[p].bbox[2]));
+        for i in leftward {
             let l = &lines[i];
-            if l.bbox[2] <= left_edge + 0.2 * size && l.bbox[2] >= left_edge - 3.0 * size { keep_left.insert(i); left_edge = l.bbox[0]; }
+            if l.bbox[2] <= left_edge + 0.2 * size && l.bbox[2] >= left_edge - 3.0 * size {
+                if left_of(l) { keep_left.insert(i); }
+                left_edge = left_edge.min(l.bbox[0]);
+            }
         }
         parts = right.into_iter().filter(|i| !left_of(&lines[*i]) || keep_left.contains(i)).collect();
         let mut glyphs: Vec<Glyph> = line.glyphs.clone();
@@ -510,6 +535,19 @@ mod math_layout_tests {
         assert!(!eqs.iter().any(|(l, _)| l == "L" || l == "g"), "fragments are not left behind as separate lines");
     }
 
+    /// A_cube = 6 l^2,  V_cube = l^3  =>  p = 6/l  (1): pieces separated by wide gaps, each with its own scripts
+    /// (a base letter and subscript letters read as one long word in the text), join the numbered part on the right.
+    #[test]
+    fn spaced_pieces_with_scripts_join_the_numbered_part() {
+        let mut lines: Vec<(f64, f64, f64, &str)> = (0..6).map(|k| (12.0, 50.0, 700.0 - 14.0 * k as f64, "For example, the surface area to volume ratio of a cube follows.")).collect();
+        lines.extend([(12.0, 171.0, 578.0, "A"), (8.0, 179.0, 575.0, "cube"), (12.0, 197.0, 578.0, "= 6l"), (8.0, 222.0, 584.0, "2"), (12.0, 227.0, 578.0, ","),
+            (12.0, 252.0, 578.0, "V"), (8.0, 260.0, 575.0, "cube"), (12.0, 278.0, 578.0, "= l"), (8.0, 295.0, 584.0, "3"), (12.0, 322.0, 578.0, "=> p = 6 / l   (1)")]);
+        let eqs = equations(&pdf(&[&lines]));
+        let e = eqs.iter().find(|(l, _)| l.contains("(1)")).unwrap_or_else(|| panic!("no numbered equation: {eqs:?}"));
+        let t = e.0.replace(' ', "");
+        assert!(t.starts_with("A_{cube}=6l^{2},V_{cube}=l^{3}=>"), "{e:?}");
+    }
+
     #[test]
     fn small_raised_glyphs_become_superscripts() {
         let mut lines: Vec<(f64, f64, f64, &str)> = (0..6).map(|k| (10.0, 50.0, 700.0 - 12.0 * k as f64, "Free fall from rest covers a distance that grows with time squared.")).collect();
@@ -561,6 +599,10 @@ mod equation_diagnostics {
                     Some((l, ok)) => { found += 1; if ok { parsed += 1; } println!("  ({n}) {} {}", if ok { "parsed  " } else { "UNPARSED" }, &l[..l.len().min(110)]); }
                     None => println!("  ({n}) MISSING  {}", txt.lines().find(|l| num(l) == Some(*n)).unwrap_or("").trim().chars().take(100).collect::<String>()),
                 }
+            }
+            // LUMEN_DIAG_ALL=1: every extracted equation, numbered or not.
+            if std::env::var("LUMEN_DIAG_ALL").is_ok() {
+                for e in g.of_kind(lumen_core::graph::NodeKind::Equation) { if let Some(eq) = &e.equation { println!("    all: {}", &eq.latex[..eq.latex.len().min(140)]); } }
             }
         }
         println!("numbered (1)-(6) in the text layer: {shown}; extracted with that number: {found}; of those parsed: {parsed}");

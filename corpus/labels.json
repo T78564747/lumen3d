@@ -5942,7 +5942,769 @@
      ]
     }
    ]
+  },
+  {
+   "file": "arxiv-2408.05853.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Word equations (odds ratios) only: none labelled.",
+   "source": {
+    "title": "Predictors and Socio-Demographic Disparities in STEM Degree Outcomes: A UK Longitudinal Study using Hierarchical Logistic Regression",
+    "url": "https://arxiv.org/abs/2408.05853",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "data_landscape"
+   ]
+  },
+  {
+   "file": "arxiv-2408.04070.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(4) is a word equation.",
+   "source": {
+    "title": "Integrating Evolutionary Biology into Physics Classroom: Scaling, Dimension, Form and Function",
+    "url": "https://arxiv.org/abs/2408.04070",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "A = 6l^2,\\ V = l^3 \\Rightarrow \\rho = 6/l",
+     "symbols": [
+      "A",
+      "V",
+      "l",
+      "rho"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "A = 4\\pi r^2,\\ V = \\tfrac43\\pi r^3 \\Rightarrow \\rho = 3/r",
+     "symbols": [
+      "A",
+      "V",
+      "r",
+      "rho"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "V = \\pi r^2 h = n\\pi r^3 \\Rightarrow \\rho = \\dots",
+     "symbols": [
+      "V",
+      "r",
+      "h",
+      "n",
+      "rho"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2408.07077.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Measuring the acceleration of an elevator by using the apparent weight of an object inside it",
+    "url": "https://arxiv.org/abs/2408.07077",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "F = m(a + a_1)",
+     "symbols": [
+      "F",
+      "m",
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2407.18464.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Polarization and energy ellipsoids for an introductory visualization of tensors",
+    "url": "https://arxiv.org/abs/2407.18464",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "P_i = \\sum_j \\alpha_{ij} E_j",
+     "symbols": [
+      "P",
+      "alpha",
+      "E"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "u_P = \\tfrac12 E\\cdot P",
+     "symbols": [
+      "u",
+      "E",
+      "P"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "u_P = \\tfrac12\\sum\\sum \\alpha_{ij}E_iE_j",
+     "symbols": [
+      "u",
+      "alpha",
+      "E"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\alpha_{xx}E_x^2 + 2\\alpha_{xy}E_xE_y + \\alpha_{yy}E_y^2 = 2u_0",
+     "symbols": [
+      "alpha",
+      "E",
+      "u"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2408.01451.pdf",
+   "format": "pdf",
+   "expected_archetype": "mechanics",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "A low cost technique to find gravitational acceleration",
+    "url": "https://arxiv.org/abs/2408.01451",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "circuits",
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "g = \\frac{2d}{t^2}",
+     "symbols": [
+      "g",
+      "d",
+      "t"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "V = V_0 e^{-t/RC}",
+     "symbols": [
+      "V",
+      "e",
+      "t",
+      "R",
+      "C"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "t = RC\\ln\\frac{V_0}{V}",
+     "symbols": [
+      "t",
+      "R",
+      "C",
+      "ln",
+      "V"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2408.01442.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(1) is garbled.",
+   "source": {
+    "title": "VirtualRelativity: An Interactive Simulation of the Special Theory of Relativity in Virtual Reality",
+    "url": "https://arxiv.org/abs/2408.01442",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "mechanics"
+   ]
+  },
+  {
+   "file": "arxiv-2406.15454.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Escape Room combined with European Board Game Concepts for self-adjusted Challenge Levels: An educational Eurogame Escape Room in Physics",
+    "url": "https://arxiv.org/abs/2406.15454",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "thermodynamics"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "p = \\sum P_i + \\sum p_i = 166",
+     "symbols": [
+      "p",
+      "P"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\eta = \\frac{\\Delta W}{\\Delta Q} = 1 - \\frac{T_2}{T_1} < 1",
+     "symbols": [
+      "eta",
+      "W",
+      "Q",
+      "T"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "v = \\frac{2\\pi r}{t} \\approx 11.3",
+     "symbols": [
+      "v",
+      "r",
+      "t"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\chi = \\frac{C}{T - T_C}",
+     "symbols": [
+      "chi",
+      "C",
+      "T"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2406.00747.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Educational Perspectives on Quaternions: Insights and Applications",
+    "url": "https://arxiv.org/abs/2406.00747",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "z_1z_2 = (a + bi)(c + di) = (ac - bd) + (ad + bc)i",
+     "symbols": [
+      "z",
+      "a",
+      "b",
+      "i",
+      "c",
+      "d"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "z = a + ib = r(\\cos\\theta + i\\sin\\theta) = re^{i\\theta}",
+     "symbols": [
+      "z",
+      "a",
+      "b",
+      "i",
+      "r",
+      "cos",
+      "theta",
+      "sin",
+      "e"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "q_1 + q_2 = (a + p) + (b + m)i + (c + r)j + (d + s)k",
+     "symbols": [
+      "q",
+      "a",
+      "b",
+      "i",
+      "c",
+      "j",
+      "d",
+      "k",
+      "p",
+      "m",
+      "r",
+      "s"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "t\\cdot q_1 = ta + tbi + tcj + tdk",
+     "symbols": [
+      "t",
+      "q",
+      "a",
+      "b",
+      "i",
+      "c",
+      "j",
+      "d",
+      "k"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2405.19435.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Bringing Lecture-Tutorials Online: An Analysis of A New Strategy to Teach Planet Formation in the Undergraduate Classroom",
+    "url": "https://arxiv.org/abs/2405.19435",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "data_landscape"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\alpha = \\frac{K}{K - 1}\\left(1 - \\frac{\\sum\\sigma_i^2}{\\sigma^2}\\right)",
+     "symbols": [
+      "alpha",
+      "K",
+      "sigma"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2405.03822.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Regression formulas with garbled Greek: none labelled.",
+   "source": {
+    "title": "Real-World Problem-Solving Class is Correlated with Higher Student Persistence in Engineering",
+    "url": "https://arxiv.org/abs/2405.03822",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "data_landscape"
+   ]
+  },
+  {
+   "file": "arxiv-2404.18643.pdf",
+   "format": "pdf",
+   "expected_archetype": "quantum",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Computing Scattering Cross Sections For Spherically Symmetric Potentials",
+    "url": "https://arxiv.org/abs/2404.18643",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\left[-\\frac{\\hbar^2}{2\\mu}\\frac{d^2}{dr^2} + \\frac{\\hbar^2\\ell(\\ell+1)}{2\\mu r^2}\\right]u_\\ell(k,r) + k^2u = V(r)u_\\ell(k,r)",
+     "symbols": [
+      "u",
+      "r",
+      "V",
+      "k",
+      "ell"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "\\frac{d\\delta}{dr} = -\\frac{U(r)}{k}[\\cos\\delta\\,\\hat j(kr) - \\sin\\delta\\,\\hat\\eta(kr)]^2",
+     "symbols": [
+      "delta",
+      "r",
+      "U",
+      "k",
+      "cos",
+      "sin"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "[\\dots]u_\\ell(k,r) = V(r)u_\\ell(k,r)",
+     "symbols": [
+      "u",
+      "r",
+      "V",
+      "k",
+      "ell"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "\\delta_\\ell' = -\\frac{2\\mu U(r)}{\\hbar^2 k}[\\cos\\delta\\,\\hat j - \\sin\\delta\\,\\hat\\eta]^2",
+     "symbols": [
+      "delta",
+      "k",
+      "r",
+      "U",
+      "cos",
+      "sin",
+      "mu"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2405.10956.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(2) is garbled.",
+   "source": {
+    "title": "Building a Simplistic Automatic Extruder: Instrument Development Opportunities for the Laboratory",
+    "url": "https://arxiv.org/abs/2405.10956",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "\\eta Q = K\\frac{\\Delta P}{\\Delta L}",
+     "symbols": [
+      "eta",
+      "Q",
+      "K",
+      "P",
+      "L"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2403.17355.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Russian; equations garbled.",
+   "source": {
+    "title": "Emission atomic spectra. Individualized computer simulations of laboratory work",
+    "url": "https://arxiv.org/abs/2403.17355",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "quantum"
+   ]
+  },
+  {
+   "file": "arxiv-2403.07190.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Exploring gender differences in the Force Concept Inventory using a random effects meta-analysis of international studies",
+    "url": "https://arxiv.org/abs/2403.07190",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "data_landscape"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "d = \\frac{\\bar x_M - \\bar x_F}{\\dots}",
+     "symbols": [
+      "d",
+      "x"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "SE_d = \\sqrt{\\frac{n_M + n_F}{n_Mn_F} + \\frac{d^2}{2(n_M + n_F)}}",
+     "symbols": [
+      "S",
+      "E",
+      "d",
+      "n"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "J = 1 - \\frac{3}{4df - 1}",
+     "symbols": [
+      "J",
+      "d",
+      "f"
+     ]
+    },
+    {
+     "n": 4,
+     "latex": "g = J\\times d",
+     "symbols": [
+      "g",
+      "J",
+      "d"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2403.12081.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "Model formulas garbled: none labelled.",
+   "source": {
+    "title": "Comparing the efficacy of fixed effect and MAIHDA models in predicting outcomes for intersectional social strata",
+    "url": "https://arxiv.org/abs/2403.12081",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "data_landscape"
+   ]
+  },
+  {
+   "file": "arxiv-2402.09856.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "(2) lost its integrand.",
+   "source": {
+    "title": "Exploring the magnetic field of Helmholtz and Maxwell coils: a computer-based approach exploiting the superposition principle",
+    "url": "https://arxiv.org/abs/2402.09856",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "dB(r) = \\frac{\\mu_0 I\\, dl\\times\\hat e_r}{4\\pi r^2}",
+     "symbols": [
+      "B",
+      "r",
+      "mu",
+      "I",
+      "l"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2401.17453.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(4) is garbled.",
+   "source": {
+    "title": "Flat, Uniformly Expanding Space in five Exercises",
+    "url": "https://arxiv.org/abs/2401.17453",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "mechanics"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "x_1(t) = x_0\\exp(tH)",
+     "symbols": [
+      "x",
+      "t",
+      "exp",
+      "H"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "H = 71\\ \\mathrm{km/s\\ per\\ Mpc}",
+     "symbols": [
+      "H"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "\\frac{dx}{dt} = -c + xH\\exp[tH]",
+     "symbols": [
+      "x",
+      "t",
+      "c",
+      "H",
+      "exp"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2401.17103.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Bridging the gap between cutting-edge science and school: non-formal education in high-energy physics",
+    "url": "https://arxiv.org/abs/2401.17103",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "M = \\frac{1}{c^2}\\sqrt{(E_1 + E_2)^2 - (\\vec p_1 + \\vec p_2)^2c^2}",
+     "symbols": [
+      "M",
+      "c",
+      "E",
+      "p"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2401.15580.pdf",
+   "format": "pdf",
+   "expected_archetype": "electromagnetism",
+   "equations": [],
+   "note": "",
+   "source": {
+    "title": "Homemade kit for demonstrating Barkhausen Effect",
+    "url": "https://arxiv.org/abs/2401.15580",
+    "license": "CC BY 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "concept_map"
+   ],
+   "numbered_equations": [
+    {
+     "n": 1,
+     "latex": "V = N A\\frac{dB}{dT}",
+     "symbols": [
+      "V",
+      "N",
+      "A",
+      "B",
+      "T"
+     ]
+    },
+    {
+     "n": 2,
+     "latex": "P(s) \\sim s^{-\\tau}",
+     "symbols": [
+      "P",
+      "s",
+      "tau"
+     ]
+    },
+    {
+     "n": 3,
+     "latex": "P(T) \\sim s^{-\\alpha}",
+     "symbols": [
+      "P",
+      "T",
+      "s",
+      "alpha"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "arxiv-2401.09676.pdf",
+   "format": "pdf",
+   "expected_archetype": "concept_map",
+   "equations": [],
+   "note": "(1) is garbled.",
+   "source": {
+    "title": "Easy JavaScript Simulation (EJSS) Data Analytics for Singapore",
+    "url": "https://arxiv.org/abs/2401.09676",
+    "license": "CC BY-SA 4.0",
+    "attribution": "the paper's authors (see the PDF)",
+    "changes": "none (original PDF)"
+   },
+   "split": "dev",
+   "also_acceptable": [
+    "mechanics"
+   ]
   }
  ],
- "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result. 18 dev PDFs (physics.class-ph, 2023-24, CC) were added on 2026-12-28 with numbered_equations, for tuning PDF maths extraction."
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result. 18 dev PDFs (physics.class-ph, 2023-24, CC) were added on 2026-12-28 with numbered_equations, for tuning PDF maths extraction. 20 more dev PDFs (physics.ed-ph, 2024, CC; chosen for having numbered equations, so the development set resembles holdout-3) were added on 2026-12-28."
 }

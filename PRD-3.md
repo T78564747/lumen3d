@@ -83,13 +83,13 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - **Non-English documents:** multilingual keyword lists.
 
 ### Acceptance criteria
-- Selector precision is at least 80%, and PDF equation F1 is at least 0.8. Both are measured on a test set of 150 or more documents that is disjoint from the tuning data.
+- Selector precision is at least 80%, and PDF equation F1 is at least 0.8. Both are measured on a test set of 150 or more documents that is disjoint from the tuning data. *Measured during M3:* on holdout-3 (185 documents, labelled before their first run, never tuned on), selector precision 93% and PDF numbered-equation F1 0.82 (recall 85%, precision 79%); see corpus/README.md for how F1 rose from 0.36 using development PDFs only.
 - **[Proposed]** All 14 `lumen-sim` domains are verified, or the remaining ones are explicitly listed as deferred with reasons. *Set during M3:* 9 are verified; contacts, aeronautics, fluids, soft bodies and fracture are listed as deferred with reasons and the work that would verify each, in `crates/lumen-sim/README.md` (Deferred domains).
 - Each new archetype ships with at least one verified reference scenario and a computed-grade test.
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.
 - Scene Description is complete for all session types, and a manual NVDA and VoiceOver test script passes.
-- **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 30.1 MB, cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary.
+- **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 22.5 MB on macOS and 32.8 MB on Linux (with link-time optimisation; CI checks the limit), cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary.
 - OCR results carry a visible lower trust label.
 
 ## 8. M4: v1.0

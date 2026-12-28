@@ -2959,6 +2959,18 @@ mod idle_tests {
         h.step();
         std::fs::remove_dir_all(&dir).ok();
         assert!(!h.ctx.has_requested_repaint(), "a paused, untouched viewer keeps requesting frames");
+        // The pointer resting on the settings panel's resize edge: found by the resize cursor it shows.
+        let right = h.ctx.input(|i| i.content_rect().right());
+        let mut edge = None;
+        for x in (500..right as i32).rev() {
+            h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(x as f32, 300.0)));
+            h.step();
+            if matches!(h.output().platform_output.cursor_icon, egui::CursorIcon::ResizeHorizontal | egui::CursorIcon::ResizeEast | egui::CursorIcon::ResizeWest | egui::CursorIcon::ResizeColumn) { edge = Some(x); break; }
+        }
+        let edge = edge.expect("the settings panel has a resize edge");
+        for _ in 0..8 { h.step(); }
+        let causes = h.ctx.repaint_causes();
+        assert!(!h.ctx.has_requested_repaint(), "resting on the resize edge (x {edge}) keeps requesting frames: {causes:?}");
         h.state_mut().paused = false;
         h.step();
         assert!(h.ctx.has_requested_repaint(), "the check can see a running viewer's requests");

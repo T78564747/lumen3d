@@ -102,6 +102,7 @@ fn symbols_of(g: &ConceptGraph, lenient: bool) -> Vec<(String, BTreeSet<String>)
         let mut s = BTreeSet::new();
         symbols(&ast.lhs, &mut s);
         if let Some(r) = &ast.rhs { symbols(r, &mut s); }
+        for a in &ast.also { symbols(a, &mut s); }
         Some((info.latex.clone(), s))
     }).collect()
 }
