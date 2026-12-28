@@ -1769,7 +1769,11 @@ impl eframe::App for Viewer {
             }
         }
         egui::Panel::right("settings").resizable(true).default_size(300.0).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            // Always shown: a bar that comes and goes changes the panel's width, re-wraps the text and can flip every
+            // frame when the content is about as tall as the window (a repaint loop, 14% CPU while paused).
+            // Solid, not floating: floating bars fade in on hover, which keeps requesting frames while the pointer rests there.
+            ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+            egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible).show(ui, |ui| {
                 if self.keys_in_panel { ui.label(egui::RichText::new(tr!("keys-in-panel")).strong()); }
                 self.panel(ui);
                 ui.separator();
@@ -2926,5 +2930,37 @@ mod library_view_tests {
         v.battery = true;
         v.apply_spec(load_spec(None).unwrap());
         assert!(v.battery);
+    }
+}
+
+#[cfg(test)]
+mod idle_tests {
+    use super::*;
+    use egui_kittest::Harness;
+
+    /// PRD §7.4 / PRD-3 §7: a paused viewer renders on demand only; nothing asks for another frame.
+    #[test]
+    fn a_paused_viewer_does_not_ask_for_frames() {
+        let g = lumen_ingest::ingest_markdown("p.md", &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile-notes.md")).unwrap()).unwrap().graph;
+        let spec = lumen_gen::generate_auto(&g).unwrap().0;
+        let dir = std::env::temp_dir().join(format!("lumen-idle-{}", std::process::id()));
+        let (g2, d2) = (g.clone(), dir.clone());
+        // Opened the way the app opens a document (through show(), with a library), in the app's window size: the
+        // side panel's content is then about as tall as the window, where a scroll bar that comes and goes made a
+        // repaint loop (14% CPU while paused).
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).with_pixels_per_point(2.0).build_eframe(move |_| {
+            let mut v = Viewer::new(spec.clone(), false);
+            v.library = Some(library::Library::load(&d2.join("library.json")));
+            v.show(&d2.join("projectile-notes.md"), Loaded { archetype: spec.archetype.clone(), spec: spec.clone(), table: None, offer: Vec::new(), graph: Some(g2.clone()) });
+            v.paused = true;
+            v
+        });
+        for _ in 0..10 { h.step(); }
+        h.step();
+        std::fs::remove_dir_all(&dir).ok();
+        assert!(!h.ctx.has_requested_repaint(), "a paused, untouched viewer keeps requesting frames");
+        h.state_mut().paused = false;
+        h.step();
+        assert!(h.ctx.has_requested_repaint(), "the check can see a running viewer's requests");
     }
 }

@@ -70,5 +70,33 @@ Same machine and method as above, after adding PDF ingest, waves, data landscape
 | Cold start (launch to window, sandbox) | — | 0.77 s first launch, 0.24 s warm | < 1.5 s |
 | Session RAM, 8 corpus documents (md, pdf, csv), paused | — | 115–223 MB, median about 120 MB | < 500 MB typical |
 
+## Re-measured after M3 (28 Dec 2026)
+
+Same machine. PRD-3 §7 tightens two budgets: idle CPU at or below 0.1 % and the binary at or below 40 MB.
+
+| Measure | After M3 | M3 budget | |
+|---|---|---|---|
+| Binary size (release, symbols stripped) | 30.1 MB | ≤ 40 MB | pass |
+| Idle CPU, paused, 60 s, CPU-time delta (projectile notes / sandbox, two runs each) | 0.05 %, 0.067 % / 0.05 %, 0.067 % | ≤ 0.1 % | pass |
+| Idle RAM (RSS), projectile notes / sandbox | 125 MB / 122 MB | ≤ 200 MB | pass |
+| Cold start, launch to window (projectile notes) | 0.21 s first, 0.24 s warm | < 1.5 s | pass |
+| Frame time, 200 moving objects (mean / p99) | 1.16 / 9.90 ms | ≤ 16 ms | pass |
+| Frame time, 1000 moving objects (mean / p99) | 2.41 / 13.56 ms | 60 fps | pass |
+
+Method change: idle CPU is now the process's CPU time over 60 s divided by 60 s. `ps %cpu` on macOS is a decaying
+average that still carries the start-up burst, so it overstates idle use for minutes after launch.
+
+What the re-measurement found and fixed:
+- **A repaint loop while paused (14 % CPU).** With M3's longer side panel, its content was about as tall as the
+  window; the scroll bar appearing narrowed the panel, re-wrapped the text and made it taller, and hiding it did the
+  reverse, every frame. The panel's scroll bar is now always shown, and solid (floating bars fade in on hover, which
+  also kept requesting frames while the pointer rested on the panel). Found with egui's `Context::repaint_causes`.
+- **The binary had grown to 38.8 MB** (the MCP server, async runtime and Anthropic SDK linked in for `--serve-http`,
+  and no stripping). The Anthropic SDK now builds without its unused managed-agents API, and release builds strip
+  symbols: 30.1 MB.
+
+Known: with the pointer resting on the side panel's resize edge, egui's hover highlight there still redraws (one
+run measured 1.3 %). Making the panel non-resizable would remove it; not done, as resizing is useful.
+
 Frame times are uncapped (`LUMEN_BENCH`, no vsync); p99 includes macOS compositor spikes. The M1 frame times are lower than M0's on the same machine. The cause was not investigated, so treat it as run-to-run variation rather than a measured speed-up.
 

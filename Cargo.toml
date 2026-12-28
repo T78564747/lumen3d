@@ -2,3 +2,7 @@
 resolver = "3"
 members = ["crates/lumen-agent", "crates/lumen-app", "crates/lumen-core", "crates/lumen-gen", "crates/lumen-ingest", "crates/lumen-render", "crates/lumen-sdk", "crates/lumen-sim", "crates/lumen-ui"]
 exclude = ["spikes"]
+
+[profile.release]
+# Symbols are not needed in the shipped binary (PRD-3 §7 budget: <= 40 MB).
+strip = "symbols"

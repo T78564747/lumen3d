@@ -89,7 +89,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.
 - Scene Description is complete for all session types, and a manual NVDA and VoiceOver test script passes.
-- **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s.
+- **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 30.1 MB, cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary.
 - OCR results carry a visible lower trust label.
 
 ## 8. M4: v1.0
