@@ -2926,6 +2926,8 @@ dependencies = [
  "lumen-render",
  "lumen-sim",
  "png",
+ "serde",
+ "serde_json",
  "unic-langid",
 ]
 

@@ -16,6 +16,7 @@ mod i18n;
 mod landscape;
 mod map;
 mod editor;
+pub mod library;
 pub mod sweep;
 pub mod tools;
 use lumen_sim::report::Grade;
@@ -155,6 +156,11 @@ pub struct Viewer {
     graph: GraphState,
     /// The Scene Description panel is open (D toggles it).
     pub describe_open: bool,
+    /// Documents opened before, with progress (set by the app).
+    pub library: Option<library::Library>,
+    library_query: String,
+    /// Battery saver: at most 30 frames a second while running.
+    pub battery: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -174,7 +180,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -204,8 +210,14 @@ impl Viewer {
         }
         v.loader = self.loader.take();
         v.picker = self.picker.take();
-        (v.text_size, v.high_contrast, v.reduced_motion) = (self.text_size, self.high_contrast, self.reduced_motion);
+        (v.text_size, v.high_contrast, v.reduced_motion, v.battery) = (self.text_size, self.high_contrast, self.reduced_motion, self.battery);
         if v.reduced_motion { v.paused = true; }
+        v.library = self.library.take();
+        if let Some(lib) = v.library.as_mut() {
+            let terms = loaded.graph.as_ref().map(|g| g.nodes.iter().filter(|n| matches!(n.kind, lumen_core::graph::NodeKind::Concept | lumen_core::graph::NodeKind::Equation)).take(30).map(|n| n.label.clone()).collect()).unwrap_or_default();
+            lib.record_open(path, &v.spec.title, &v.spec.archetype, terms, v.spec.steps.len(), v.spec.quizzes.len());
+            if let Err(e) = lib.save() { eprintln!("lumen-app: library: {e}"); }
+        }
         let stem = path.file_stem().map(|s| s.to_string_lossy().trim_end_matches(".session").to_string()).unwrap_or_default();
         v.save_path = path.with_file_name(format!("{stem}.session.ron"));
         v.doc = Some(OpenDoc { path: path.to_path_buf(), offer: loaded.offer, archetype: loaded.archetype, graph: loaded.graph });
@@ -416,7 +428,8 @@ impl Viewer {
         let mut v = Viewer::new(spec, self.gpu);
         v.loader = self.loader.take();
         v.picker = self.picker.take();
-        (v.text_size, v.high_contrast, v.reduced_motion, v.camera) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera);
+        v.library = self.library.take();
+        (v.text_size, v.high_contrast, v.reduced_motion, v.camera, v.battery) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera, self.battery);
         if v.reduced_motion { v.paused = true; }
         if v.landscape.is_none() { v.landscape = self.landscape.take(); }
         v.save_path = std::mem::take(&mut self.save_path);
@@ -481,6 +494,35 @@ impl Viewer {
         out
     }
 
+    /// Save the learner's progress in the open document (furthest step, quizzes right) to the library.
+    fn record_progress(&mut self) {
+        let (Some(lib), Some(doc)) = (self.library.as_mut(), self.doc.as_ref()) else { return };
+        let right = self.quiz.iter().filter(|q| q.result == Some(true)).count();
+        let step = if self.spec.steps.is_empty() { 0 } else { self.step + 1 };
+        if lib.record_progress(&doc.path, step, right) && let Err(e) = lib.save() { eprintln!("lumen-app: library: {e}"); }
+    }
+
+    /// The library: search documents opened before and reopen one, with progress shown.
+    fn library_panel(&mut self, ui: &mut egui::Ui) {
+        let Some(lib) = self.library.as_ref() else { return };
+        let mut open = None;
+        egui::CollapsingHeader::new(tr!("library-heading", n = lib.entries.len())).show(ui, |ui| {
+            let l = ui.label(tr!("library-search"));
+            ui.add(egui::TextEdit::singleline(&mut self.library_query).hint_text(tr!("library-search-hint"))).labelled_by(l.id);
+            let hits = lib.search(&self.library_query);
+            if hits.is_empty() { ui.label(tr!("library-none")); }
+            for e in hits.iter().take(30) {
+                let progress = if e.steps > 0 || e.quizzes > 0 { tr!("library-progress", step = e.step, steps = e.steps, right = e.quiz_right, quizzes = e.quizzes) } else { String::new() };
+                let here = self.doc.as_ref().is_some_and(|d| d.path == e.path);
+                let r = ui.add_enabled(!here, egui::Button::new(format!("{} · {} {progress}", e.title, archetype_name(&e.archetype)))).on_hover_text(e.path.display().to_string());
+                if r.clicked() { open = Some(e.path.clone()); }
+            }
+        });
+        if let Some(p) = open {
+            if p.exists() { self.open(&p, None); } else { *self.status.lock().expect("status lock") = tr!("library-missing", path = p.display()); }
+        }
+    }
+
     /// "Check yourself": the Spec's quizzes, checked here; a predict-then-reveal practical restarts the run once the
     /// learner has written a prediction.
     fn quiz_panel(&mut self, ui: &mut egui::Ui) {
@@ -524,6 +566,7 @@ impl Viewer {
             });
         }
         if reveal { self.reset_keeping_selection(); self.paused = false; }
+        self.record_progress();
     }
 
     /// "Change X, watch Y" (PRD-3 §7): pick a slider and a quantity; Plot runs the session across the slider's range.
@@ -633,6 +676,7 @@ impl Viewer {
     /// Show a guided step: apply its param values, rebuild, and select what it highlights.
     fn go_to_step(&mut self, k: usize) {
         self.step = k;
+        self.record_progress();
         let st = self.spec.steps[k].clone();
         for (name, v) in st.set_params { self.params.insert(name, ParamValue::Number(v)); }
         if let Some(c) = st.camera {
@@ -1238,7 +1282,9 @@ impl Viewer {
         });
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
+        self.library_panel(ui);
         egui::CollapsingHeader::new(tr!("display")).show(ui, |ui| {
+            ui.checkbox(&mut self.battery, tr!("battery-mode")).on_hover_text(tr!("battery-mode-hint"));
             ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text(tr!("text-size")));
             ui.checkbox(&mut self.high_contrast, tr!("high-contrast"));
             ui.checkbox(&mut self.reduced_motion, tr!("reduced-motion"));
@@ -1702,7 +1748,8 @@ impl eframe::App for Viewer {
             self.sim_time += dt;
             if self.bench.is_none() { self.record(); }
             let physics = started.elapsed().as_secs_f64();
-            ui.ctx().request_repaint(); // render on demand: no repaint while paused (PRD §7.4)
+            // Render on demand: no repaint while paused (PRD §7.4); 30 frames a second in battery mode.
+            if self.battery { ui.ctx().request_repaint_after(std::time::Duration::from_millis(33)); } else { ui.ctx().request_repaint(); }
             if let Some(b) = self.bench.as_mut() {
                 let now = Instant::now();
                 if let Some(last) = b.last { b.frames.push((now - last).as_secs_f64()); b.physics.push(physics); }
@@ -2825,5 +2872,58 @@ mod scene_description_tests {
         assert!(h.state().describe_open);
         h.get_by_label_contains("Paused at t =");
         h.get_by_label_contains("m, height");
+    }
+}
+
+#[cfg(test)]
+mod library_view_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    /// Opening documents fills the library; progress (steps, quizzes) is saved; search finds and reopens.
+    #[test]
+    fn the_library_records_searches_and_reopens() {
+        let dir = std::env::temp_dir().join(format!("lumen-ui-library-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let docs = [("pendulum.md", "pendulum-notes.md"), ("projectile.md", "projectile-notes.md")];
+        for (to, from) in docs { std::fs::copy(format!("{}/../../examples/{from}", env!("CARGO_MANIFEST_DIR")), dir.join(to)).unwrap(); }
+        let lib_file = dir.join("library.json");
+        let loader = |p: &std::path::Path, a: Option<&str>| -> Result<Loaded, String> {
+            let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
+            let spec = match a { Some(a) => lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, None => lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?.0 };
+            Ok(Loaded { archetype: spec.archetype.clone(), spec, table: None, offer: Vec::new(), graph: Some(i.graph) })
+        };
+        let (d, lf) = (dir.clone(), lib_file.clone());
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(load_spec(None).unwrap(), false);
+            v.loader = Some(Box::new(loader));
+            v.library = Some(library::Library::load(&lf));
+            v.open(&d.join("pendulum.md"), None);
+            v.open(&d.join("projectile.md"), None);
+            v.paused = true;
+            v
+        });
+        h.step();
+        assert_eq!(h.state().library.as_ref().unwrap().entries.len(), 2);
+        h.key_press(egui::Key::N); h.step(); // guided step 2: progress
+        let saved = library::Library::load(&lib_file);
+        let e = saved.entries.iter().find(|e| e.path.ends_with("projectile.md")).unwrap();
+        assert!(e.step >= 2 && e.steps >= 2, "progress saved: {e:?}");
+
+        h.get_by_label_contains("Library (2)").click(); h.step(); h.step();
+        h.state_mut().library_query = "pendulum".into();
+        h.step(); h.step();
+        let pendulum_title = saved.entries.iter().find(|e| e.path.ends_with("pendulum.md")).unwrap().title.clone();
+        h.get_by_label_contains(&pendulum_title).click(); h.step(); h.step();
+        assert!(h.state().doc.as_ref().unwrap().path.ends_with("pendulum.md"), "reopened from the library");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn battery_mode_survives_opening_another_session() {
+        let mut v = Viewer::new(load_spec(None).unwrap(), false);
+        v.battery = true;
+        v.apply_spec(load_spec(None).unwrap());
+        assert!(v.battery);
     }
 }

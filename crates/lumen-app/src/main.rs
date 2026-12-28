@@ -109,6 +109,9 @@ fn main() -> eframe::Result {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
         let mut v = Viewer::new(lumen_core::spec::Session::from_ron(lumen_ui::DEFAULT_SPEC).expect("built-in sandbox"), gpu);
         v.loader = Some(Box::new(|p, a| load(Some(p), a)));
+        // The library lives in the user's home folder; nothing in it leaves the machine.
+        if let Ok(home) = std::env::var("HOME") { v.library = Some(lumen_ui::library::Library::load(&std::path::Path::new(&home).join(".lumen").join("library.json"))); }
+        v.battery = lumen_ui::library::on_battery();
         v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "md", "markdown", "csv", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
         match arg.as_deref() {
             Some(path) => v.show(path, loaded),
