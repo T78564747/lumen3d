@@ -1,5 +1,6 @@
 //! Equation-to-simulation runners (PRD-3 §7). An ODE system is evaluated only by the restricted evaluator and
-//! integrated by RK4 under limits: a step size, steps per frame, total steps, a wall-clock budget per frame,
+//! integrated by RK4 under limits: a step size, steps per frame, total steps, a wall-clock budget per frame (over it,
+//! the run lags rather than changing its results),
 //! a bounded history, and a stop as soon as the solution stops being finite. Diffusion runs on lumen-sim's
 //! verified solver.
 
@@ -13,8 +14,9 @@ pub const MAX_CONSTANTS: usize = 32;
 pub const DT: f64 = 1e-3;
 pub const MAX_STEPS_PER_FRAME: u64 = 200;
 pub const MAX_TOTAL_STEPS: u64 = 20_000_000;
-/// Wall-clock budget for one frame's integration.
-pub const FRAME_BUDGET: std::time::Duration = std::time::Duration::from_millis(4);
+/// Wall-clock budget for one frame's integration. When a frame runs over (a slow or busy machine), the rest of its
+/// steps are skipped: the run falls behind real time but its results do not change.
+pub const FRAME_BUDGET: std::time::Duration = std::time::Duration::from_millis(50);
 /// Samples kept for the plot.
 pub const HISTORY: usize = 1000;
 
@@ -72,6 +74,8 @@ pub struct OdeRun {
     pub steps: u64,
     /// Why integration stopped (a limit, or a blow-up); the last good state is kept.
     pub stopped: Option<String>,
+    /// A frame ran over its time budget, so the run is behind real time.
+    pub lagging: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -96,7 +100,7 @@ impl EquationRun {
                 let compiled = rhs.iter().map(|r| restricted::compile(r, &vars)).collect::<Result<Vec<_>, _>>()?;
                 let y0: Vec<f64> = state.iter().zip(initial).map(|(s, x)| overrides.get(&format!("{s}_0")).copied().unwrap_or(*x)).collect();
                 let values: Vec<f64> = y0.iter().copied().chain(constants.values().copied()).chain([0.0]).collect();
-                let mut run = OdeRun { names: state.clone(), sources: rhs.clone(), rhs: compiled, values, t: 0.0, history: VecDeque::new(), steps: 0, stopped: None };
+                let mut run = OdeRun { names: state.clone(), sources: rhs.clone(), rhs: compiled, values, t: 0.0, history: VecDeque::new(), steps: 0, stopped: None, lagging: false };
                 run.history.push_back((0.0, y0));
                 RunKind::Ode(run)
             }
@@ -157,7 +161,7 @@ impl OdeRun {
         y[..n].copy_from_slice(&self.values[..n]);
         for k in 0..steps {
             if self.steps >= MAX_TOTAL_STEPS { self.stopped = Some(format!("stopped at the limit of {MAX_TOTAL_STEPS} steps")); break; }
-            if k % 64 == 0 && start.elapsed() > FRAME_BUDGET { self.stopped = Some("stopped: one frame took longer than its time budget".into()); break; }
+            if k % 64 == 0 && k > 0 && start.elapsed() > FRAME_BUDGET { self.lagging = true; break; }
             let t = self.t;
             self.derivative(&mut scratch, &y[..n], t, &mut k1[..n]);
             for i in 0..n { tmp[i] = y[i] + 0.5 * DT * k1[i]; }

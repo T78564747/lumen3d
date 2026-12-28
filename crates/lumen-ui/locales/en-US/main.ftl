@@ -250,3 +250,4 @@ library-progress = (step { $step }/{ $steps }, quizzes { $right }/{ $quizzes })
 library-missing = { $path } is no longer there.
 battery-mode = Battery saver (30 frames a second)
 battery-mode-hint = Turned on at start when the computer is on battery.
+equation-lagging = Running slower than real time on this computer; the results are unchanged.

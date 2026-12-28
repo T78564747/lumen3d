@@ -1199,6 +1199,7 @@ impl Viewer {
                         let values: Vec<String> = r.names.iter().zip(e.state()).map(|(n, v)| format!("{n} = {v:.4}")).collect();
                         ui.label(format!("{}   ({})", values.join(", "), tr!("equation-time", t = format!("{:.2}", r.t))));
                         if let Some(why) = &r.stopped { ui.colored_label(ui.visuals().warn_fg_color, why); }
+                        if r.lagging { ui.label(egui::RichText::new(tr!("equation-lagging")).small()); }
                     }
                     RunKind::Diffusion(d) => {
                         ui.monospace(format!("∂u/∂t = {:.3e} ∂²u/∂x²", d.solver.diffusivity));
