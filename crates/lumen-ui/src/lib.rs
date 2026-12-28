@@ -153,6 +153,8 @@ pub struct Viewer {
     quiz: Vec<QuizState>,
     /// "Change X, watch Y": the chosen slider, the chosen quantity, and the last plot.
     graph: GraphState,
+    /// The Scene Description panel is open (D toggles it).
+    pub describe_open: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -172,7 +174,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(),
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -422,6 +424,61 @@ impl Viewer {
         v.status = self.status.clone();
         *v.status.lock().expect("status lock") = tr!("editor-applied");
         *self = v;
+    }
+
+    /// The scene in words, for screen readers (PRD-3 §7 Scene Description): what is shown, where things are and how
+    /// they move, every readout, and the tools' readings. Covers every session type.
+    pub fn scene_description(&self) -> Vec<String> {
+        let mut out = vec![tr!("describe-title", title = self.spec.title.as_str(), kind = archetype_name(&self.spec.archetype))];
+        if self.guided && let Some(st) = self.spec.steps.get(self.step) { out.push(tr!("describe-step", k = self.step + 1, n = self.spec.steps.len(), text = st.text.as_str())); }
+        out.push(if self.paused { tr!("describe-paused", t = format!("{:.2}", self.sim_time)) } else { tr!("describe-running", t = format!("{:.2}", self.sim_time)) });
+        let shown = self.objects.iter().enumerate().filter(|(_, o)| self.scene.world.body(o.handle).body_type == lumen_sim::BodyType::Dynamic);
+        let dynamic: Vec<(usize, &Object)> = shown.collect();
+        for (i, o) in dynamic.iter().take(12) {
+            let b = self.scene.world.body(o.handle);
+            let (p, v) = (b.transform.position, b.linear_velocity);
+            let motion = if v.length() < 0.01 { tr!("describe-at-rest") } else if v.y > 0.05 { tr!("describe-rising", v = format!("{:.2}", v.length())) } else if v.y < -0.05 { tr!("describe-falling", v = format!("{:.2}", v.length())) } else { tr!("describe-moving", v = format!("{:.2}", v.length())) };
+            let sel = if self.selected == Some(*i) { tr!("describe-selected") } else { String::new() };
+            out.push(tr!("describe-body", name = o.name.as_str(), x = format!("{:.2}", p.x), y = format!("{:.2}", p.y), z = format!("{:.2}", p.z), motion = motion, sel = sel));
+        }
+        if dynamic.len() > 12 { out.push(tr!("describe-more", n = dynamic.len() - 12)); }
+        for r in &self.spec.rules {
+            let Rule::Rod { a, b, .. } = r else { continue };
+            let pos = |id: &str| self.objects.iter().find(|o| o.name == id).map(|o| self.scene.world.body(o.handle).transform.position);
+            if let (Some(pa), Some(pb)) = (pos(a), pos(b)) { let d = pb - pa; out.push(tr!("describe-rod", b = b.as_str(), a = a.as_str(), deg = format!("{:.1}", d.x.atan2(-d.y).to_degrees()))); }
+        }
+        for p in &self.scene.particles {
+            let n = p.positions.len().max(1) as f64;
+            out.push(tr!("describe-particles", n = p.positions.len(), h = format!("{:.2}", p.positions.iter().map(|q| q.y).sum::<f64>() / n)));
+        }
+        for w in &self.scene.waves { out.push(wave_readout(&w.setup)); }
+        for e in &self.scene.equations {
+            match &e.kind {
+                RunKind::Ode(r) => {
+                    out.push(r.names.iter().zip(&r.sources).map(|(n, s)| format!("d{n}/dt = {s}")).collect::<Vec<_>>().join("; "));
+                    out.push(r.names.iter().zip(e.state()).map(|(n, v)| format!("{n} = {v:.4}")).collect::<Vec<_>>().join(", "));
+                    if let Some(why) = &r.stopped { out.push(why.clone()); }
+                }
+                RunKind::Diffusion(d) => out.push(tr!("describe-diffusion", peak = format!("{:.0}", 100.0 * d.solver.values().iter().copied().fold(0.0, f64::max) / d.peak0))),
+            }
+        }
+        for m in &self.scene.models { out.extend(model_readout(m)); }
+        if let Some(l) = &self.landscape { out.push(l.summary.clone()); out.push(tr!("describe-axes", x = l.axes[0].as_str(), y = l.axes[1].as_str(), z = l.axes[2].as_str())); }
+        if dynamic.is_empty() && !self.map.nodes.is_empty() && self.plotting.is_none() {
+            let eqs = self.map.nodes.iter().filter(|n| n.kind == "Equation").count();
+            out.push(tr!("describe-map", n = self.map.nodes.len(), links = self.map.edges.len(), eqs = eqs));
+            if let Some(i) = self.selected_node {
+                let n = &self.map.nodes[i];
+                let linked: Vec<&str> = self.map.edges.iter().filter_map(|&(a, b)| if a == i { Some(b) } else if b == i { Some(a) } else { None }).map(|k| self.map.nodes[k].label.as_str()).take(8).collect();
+                out.push(tr!("describe-map-selected", label = n.label.as_str(), kind = n.kind.as_str(), linked = linked.join(", ")));
+            } else { out.push(tr!("describe-map-hint")); }
+        }
+        if let Some(r) = self.tools.reading() {
+            out.push(match self.tools.measure { tools::Measure::Ruler => tr!("ruler-reading", d = format!("{r:.3}")), _ => tr!("protractor-reading", a = format!("{r:.1}")) });
+        }
+        if self.tools.stopwatch(self.sim_time) > 0.0 { out.push(tr!("stopwatch-reading", t = format!("{:.3}", self.tools.stopwatch(self.sim_time)))); }
+        out.push(tr!("describe-grade", grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") }));
+        out
     }
 
     /// "Check yourself": the Spec's quizzes, checked here; a predict-then-reveal practical restarts the run once the
@@ -850,6 +907,7 @@ impl Viewer {
         let (back, forward) = (pressed(Key::Comma), pressed(Key::Period));
         // W starts and stops the stopwatch; K places a measuring point at the selected object (or the view's centre).
         if pressed(Key::W) { self.tools.toggle_stopwatch(self.sim_time); }
+        if pressed(Key::D) { self.describe_open = !self.describe_open; }
         if pressed(Key::K) && self.tools.measure != tools::Measure::Off {
             let p = self.selected.map_or(self.camera.target, |i| self.scene.world.body(self.objects[i].handle).transform.position);
             self.tools.add_point(p);
@@ -1146,6 +1204,10 @@ impl Viewer {
             }
         }
         ui.separator();
+        let header = egui::CollapsingHeader::new(tr!("describe-heading")).open(Some(self.describe_open)).show(ui, |ui| {
+            for line in self.scene_description() { ui.label(line); }
+        });
+        if header.header_response.clicked() { self.describe_open = !self.describe_open; }
         self.quiz_panel(ui);
         self.graph_panel(ui);
         egui::CollapsingHeader::new(tr!("tools")).show(ui, |ui| {
@@ -2710,5 +2772,58 @@ mod learning_tools_tests {
         assert!(t > 0.0 && (t - ran).abs() < 1e-6, "counted simulated time: {t} vs {ran}");
         for _ in 0..5 { h.step(); }
         assert_eq!(h.state().tools.stopwatch(h.state().sim_time), t, "stopped");
+    }
+}
+
+#[cfg(test)]
+mod scene_description_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    fn from_md(md: &str, archetype: &str) -> Session { lumen_gen::generate(&lumen_ingest::ingest_markdown("doc.md", md).unwrap().graph, archetype).unwrap() }
+
+    /// PRD-3 §7: Scene Description is complete for every session type: it names what that type shows.
+    #[test]
+    fn every_session_type_is_described() {
+        let ex = |f: &str| load_spec(Some(&format!("{}/../../examples/{f}", env!("CARGO_MANIFEST_DIR")))).unwrap();
+        let csv = lumen_ingest::ingest_csv("planets.csv", &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/planets.csv")).unwrap()).unwrap();
+        let landscape = lumen_gen::generate(&csv.graph, "data_landscape").unwrap();
+        let pendulum = lumen_gen::generate(&lumen_ingest::ingest_markdown("p.md", &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/pendulum-notes.md")).unwrap()).unwrap().graph, "mechanics").unwrap();
+        let cases: Vec<(&str, Session, &str)> = vec![
+            ("sandbox", ex("sandbox.ron"), "height"),
+            ("projectile", ex("projectile.ron"), "ball"),
+            ("pendulum", pendulum, "from straight down"),
+            ("waves", from_md("# Waves\n\nA standing wave on a string.\n", "waves"), "Mode"),
+            ("concept map", from_md("# Philosophy\n\nIdeas about time and causation.\n", "concept_map"), "concept map"),
+            ("equation", crate::equation_view_tests::oscillator(), "d"),
+            ("electromagnetism", crate::archetype_view_tests::session("electromagnetism"), "ion"),
+            ("thermodynamics", crate::archetype_view_tests::session("thermodynamics"), "Pressure"),
+            ("circuits", crate::archetype_view_tests::session("circuits"), "capacitor"),
+            ("kinetics", crate::archetype_view_tests::session("kinetics"), "[B]"),
+            ("quantum", crate::archetype_view_tests::session("quantum"), "probability"),
+        ];
+        for (name, spec, marker) in cases {
+            let mut v = Viewer::new(spec, false);
+            v.scene.advance(0.5);
+            let d = v.scene_description();
+            assert!(d.len() >= 3 && d.iter().any(|l| l.contains(marker)), "{name}: {d:#?}");
+            assert!(d.last().unwrap().starts_with("Physics grade"), "{name}");
+        }
+        let mut v = Viewer::new(landscape, false);
+        let t = &csv.tables[0];
+        v.set_table("planets.csv", &t.columns, &t.rows, t.header_line).unwrap();
+        assert!(v.scene_description().iter().any(|l| l.starts_with("Axes:")), "data landscape");
+    }
+
+    /// D opens the description; its lines are labels a screen reader reaches through AccessKit.
+    #[test]
+    fn d_opens_the_description_for_screen_readers() {
+        let spec = load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| { let mut v = Viewer::new(spec.clone(), false); v.paused = true; v });
+        h.step();
+        h.key_press(egui::Key::D); h.step(); h.step();
+        assert!(h.state().describe_open);
+        h.get_by_label_contains("Paused at t =");
+        h.get_by_label_contains("m, height");
     }
 }

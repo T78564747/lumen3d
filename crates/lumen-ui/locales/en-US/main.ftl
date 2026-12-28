@@ -131,7 +131,7 @@ arch-concept-map = Concept Map
 ## Help
 help-mouse = Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom
     Click: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter
-help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · W stopwatch · K measuring point · Cmd+O open · Esc deselect
+help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · W stopwatch · K measuring point · D scene description · Cmd+O open · Esc deselect
 keys-in-panel = Keyboard: panel (Tab, arrows, Space, Enter). F6 or Esc: back to the 3D view
 edit-session = Edit session
 edit-session-hint = Fix parameters, step text, quizzes, trust labels and sources, or edit the raw Spec
@@ -222,3 +222,23 @@ graph-watch = Watch
 graph-plot = Plot
 graph-nothing = Nothing to plot: that quantity could not be measured across this range.
 graph-hint = The yellow line is the current value. Click the graph to set it.
+describe-heading = Scene description (for screen readers; D)
+describe-title = { $title }: { $kind }.
+describe-step = Step { $k } of { $n }: { $text }
+describe-paused = Paused at t = { $t } s.
+describe-running = Running, t = { $t } s.
+describe-at-rest = at rest
+describe-rising = rising at { $v } m/s
+describe-falling = falling at { $v } m/s
+describe-moving = moving at { $v } m/s
+describe-selected = (selected)
+describe-body = { $name } { $sel }: x { $x } m, height { $y } m, z { $z } m, { $motion }.
+describe-more = And { $n } more objects.
+describe-rod = { $b } hangs from { $a } at { $deg }° from straight down.
+describe-particles = { $n } particles, average height { $h } m.
+describe-diffusion = The pulse has spread: its peak is { $peak }% of where it started.
+describe-axes = Axes: { $x } left to right, { $y } up, { $z } front to back.
+describe-map = A concept map of { $n } ideas with { $links } links, { $eqs } of them equations.
+describe-map-selected = Selected: { $label } ({ $kind }), linked to { $linked }.
+describe-map-hint = Press Tab to move between ideas.
+describe-grade = Physics grade: { $grade }.
