@@ -48,5 +48,5 @@ the panel) and did not allow "moving at"; and the quiz row used the projectile l
 
 | Screen reader | Version | OS | Tester | Date | Rows passed | Notes |
 |---|---|---|---|---|---|---|
-| NVDA | | Windows | | | /12 | |
-| VoiceOver | | macOS | | | /12 | |
+| NVDA | | Windows | | | /12 | Moved to M4 (v1.0) by the project owner, 29 Dec 2026 |
+| VoiceOver | macOS 27.2.1 default | macOS 27.2.1 | Project owner | 29–30 Dec 2026 | 12/12 (reported) | Rows 1–5 and 7 run and heard by the tester. Rows 6 and 8–12 heard while Claude pressed the keys. Row 12 was heard before a225d64, when equations still read as raw LaTeX; the spoken-words version is checked by the automated run, and a re-listen of row 12 is worth doing before v1.0. |

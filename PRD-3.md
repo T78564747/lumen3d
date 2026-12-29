@@ -78,7 +78,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - **Session editor and correction UI:** fix labels and values; raw Spec view with live validation.
 - **Learning tools:** quizzes; predict-then-reveal practicals; in-scene stopwatch, ruler and protractor.
 - **Proportionality graphs:** "change X, watch Y" live plots, with links between parts of the same system.
-- **Accessibility:** a Scene Description panel for screen readers, tested with NVDA and VoiceOver.
+- **Accessibility:** a Scene Description panel for screen readers, tested with VoiceOver (NVDA in M4).
 - **Library, search and progress tracking; battery mode.**
 - **Non-English documents:** multilingual keyword lists.
 
@@ -88,7 +88,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - Each new archetype ships with at least one verified reference scenario and a computed-grade test.
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.
-- Scene Description is complete for all session types, and a manual VoiceOver test script passes (the NVDA run moved to M4 by the project owner's decision, 29 Dec 2026). *Checked during M3:* an automated run of the script's 12 rows through the AccessKit tree that both screen readers read passes (`the_screen_reader_script_reads_through_accesskit`); it found and fixed one bug (opening a document closed the description) and three script errors. The manual VoiceOver run is still to be done by a person.
+- Scene Description is complete for all session types, and a manual VoiceOver test script passes (the NVDA run moved to M4 by the project owner's decision, 29 Dec 2026). *Checked during M3:* an automated run of the script's 12 rows through the AccessKit tree that both screen readers read passes (`the_screen_reader_script_reads_through_accesskit`); it found and fixed one bug (opening a document closed the description) and three script errors. The project owner ran it with VoiceOver on 29–30 Dec 2026 and reported all 12 rows passing; the run found four script errors and one app bug (equations read as raw LaTeX, now spoken in words), all fixed (see the script's Results).
 - Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 22.5 MB on macOS and 32.8 MB on Linux (with link-time optimisation; CI checks the limit), cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary. *Approved by the project owner on 29 Dec 2026.*
 - OCR results carry a visible lower trust label.
 
@@ -168,5 +168,5 @@ Colour-blind-safe palettes, adjustable text size, high contrast, reduced motion,
 |---|---|---|
 | M0, M1 | Done | Baseline in section 5 |
 | M2 | Done | Section 6 criteria (CI green on Linux, 2026-12-27) |
-| M3 | In progress | Section 7 criteria |
+| M3 | Done | Section 7 criteria (VoiceOver run reported 12/12, 2026-12-30) |
 | M4 | Planned | Section 8 criteria |
