@@ -13,7 +13,8 @@ release notes. Do not use a mouse at any point.
 2. Start the screen reader:
    - **NVDA**: Ctrl+Alt+N. Use NVDA 2024.1 or later.
    - **VoiceOver**: Cmd+F5. Use the default voice and verbosity.
-3. Give the Lumen window focus (Alt+Tab or Cmd+Tab).
+3. Give the Lumen window focus (Alt+Tab or Cmd+Tab). On a Mac, if the app is on another desktop or the screen is a full-screen app, switch to its desktop first: VoiceOver reads nothing from a window on another Space.
+4. The app starts running, and its first guided step moves on after 3 s. Put it back at the start: press **Space** (pause), **R** (the ball returns to launch) and **B** (back to step 1).
 
 ## Steps
 

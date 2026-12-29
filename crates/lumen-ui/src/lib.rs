@@ -2895,8 +2895,7 @@ mod scene_description_tests {
         let pick = next.clone();
         let spec = load_spec(Some(&format!("{root}/examples/projectile.ron"))).unwrap();
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| {
-            let mut v = Viewer::new(spec.clone(), false);
-            v.paused = true;
+            let mut v = Viewer::new(spec.clone(), false); // running, as the app starts
             v.picker = Some(Box::new(move || pick.lock().unwrap().take()));
             v.loader = Some(Box::new(|p, a| {
                 let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
@@ -2913,11 +2912,17 @@ mod scene_description_tests {
             let all = heard(h);
             for w in want { assert!(all.iter().any(|l| l.contains(w)), "row {row}: nothing reads {w:?}; heard:\n{}", all.join("\n")); }
         };
-        h.step();
+        for _ in 0..600 { if h.state().step > 0 { break; } h.step(); } // as in the app: the first guided step moves on after 3 s
+        assert_eq!(h.state().step, 1, "the first step moved on by itself");
+        // Setup: Space pauses, R puts the ball back at launch, B returns to the first guided step.
+        key(&mut h, egui::Key::Space);
+        key(&mut h, egui::Key::R);
+        key(&mut h, egui::Key::B);
+        assert!(h.state().paused && h.state().sim_time == 0.0 && h.state().step == 0, "setup leaves the scene paused at launch, on step 1");
         // 1. D, then F6: the description, step, time, the ball, the grade.
         key(&mut h, egui::Key::D);
         key(&mut h, egui::Key::F6);
-        says(&h, 1, &["Scene description", "Projectile Motion with Drag", "Step 1 of 3", "Paused at t =", "ball", "Physics grade"]);
+        says(&h, 1, &["Scene description", "Projectile Motion with Drag", "Step 1 of 3", "Paused at t = 0", "ball", "Physics grade"]);
         // 2. F6 back, Space runs it, Space again pauses the ball in the air (it lands about 1.6 s after launch);
         // F6 into the panel: the time has advanced and the ball reads as rising or falling.
         key(&mut h, egui::Key::F6);
