@@ -88,7 +88,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - Each new archetype ships with at least one verified reference scenario and a computed-grade test.
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.
-- Scene Description is complete for all session types, and a manual NVDA and VoiceOver test script passes.
+- Scene Description is complete for all session types, and a manual NVDA and VoiceOver test script passes. *Checked during M3:* an automated run of the script's 12 rows through the AccessKit tree that both screen readers read passes (`the_screen_reader_script_reads_through_accesskit`); it found and fixed one bug (opening a document closed the description) and three script errors. The manual VoiceOver and NVDA runs are still to be done by a person.
 - **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 22.5 MB on macOS and 32.8 MB on Linux (with link-time optimisation; CI checks the limit), cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary.
 - OCR results carry a visible lower trust label.
 

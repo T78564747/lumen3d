@@ -1774,7 +1774,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "centripetal-force.md",
@@ -1789,7 +1794,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "friction.md",
@@ -1804,7 +1814,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "inclined-plane.md",
@@ -1819,7 +1834,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "work-physics.md",
@@ -1837,7 +1857,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "kinetic-energy.md",
@@ -1852,7 +1877,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "potential-energy.md",
@@ -1870,7 +1900,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "conservation-of-energy.md",
@@ -1888,7 +1923,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "torque.md",
@@ -1906,7 +1946,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "angular-momentum.md",
@@ -1924,7 +1969,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "inelastic-collision.md",
@@ -1939,7 +1989,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "atwood-machine.md",
@@ -1954,7 +2009,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "conical-pendulum.md",
@@ -1969,7 +2029,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "drag-physics.md",
@@ -1984,7 +2049,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "sound.md",
@@ -1999,7 +2069,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "doppler-effect.md",
@@ -2014,7 +2089,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "resonance.md",
@@ -2032,7 +2112,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "diffraction.md",
@@ -2047,7 +2132,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "thin-film-interference.md",
@@ -2062,7 +2152,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "beat-acoustics.md",
@@ -2077,7 +2172,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "lens.md",
@@ -2092,7 +2192,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "michelson-interferometer.md",
@@ -2107,7 +2212,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "huygens-fresnel-principle.md",
@@ -2122,7 +2232,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "lorentz-force.md",
@@ -2137,7 +2252,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "cyclotron.md",
@@ -2152,7 +2272,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "electric-field.md",
@@ -2167,7 +2292,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "magnetic-field.md",
@@ -2182,7 +2312,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "coulomb-s-law.md",
@@ -2197,7 +2332,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "cyclotron-motion.md",
@@ -2212,7 +2352,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "hall-effect.md",
@@ -2230,7 +2375,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "circuits"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "electric-charge.md",
@@ -2245,7 +2395,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "biot-savart-law.md",
@@ -2260,7 +2415,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "kinetic-theory-of-gases.md",
@@ -2275,7 +2435,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "boyle-s-law.md",
@@ -2290,7 +2455,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "charles-s-law.md",
@@ -2305,7 +2475,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "temperature.md",
@@ -2323,7 +2498,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "pressure.md",
@@ -2341,7 +2521,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "maxwell-boltzmann-distribution.md",
@@ -2356,7 +2541,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "heat-capacity.md",
@@ -2371,7 +2561,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "gas-laws.md",
@@ -2386,7 +2581,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "avogadro-s-law.md",
@@ -2401,7 +2601,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "rc-circuit.md",
@@ -2416,7 +2621,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "rlc-circuit.md",
@@ -2431,7 +2641,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "capacitor.md",
@@ -2449,7 +2664,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "electromagnetism"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "resistor.md",
@@ -2464,7 +2684,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "inductor.md",
@@ -2482,7 +2707,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "electromagnetism"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "kirchhoff-s-circuit-laws.md",
@@ -2497,7 +2727,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "series-and-parallel-circuits.md",
@@ -2512,7 +2747,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "lc-circuit.md",
@@ -2527,7 +2767,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "voltage-divider.md",
@@ -2542,7 +2787,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "reaction-rate.md",
@@ -2557,7 +2807,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arrhenius-equation.md",
@@ -2572,7 +2827,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "chemical-kinetics.md",
@@ -2587,7 +2847,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "rate-determining-step.md",
@@ -2602,7 +2867,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "half-life.md",
@@ -2620,7 +2890,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "equation"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "catalysis.md",
@@ -2638,7 +2913,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "reaction-rate-constant.md",
@@ -2653,7 +2933,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "collision-theory.md",
@@ -2668,7 +2953,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "particle-in-a-box.md",
@@ -2683,7 +2973,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "wave-function.md",
@@ -2698,7 +2993,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "schr-dinger-equation.md",
@@ -2713,7 +3013,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "uncertainty-principle.md",
@@ -2728,7 +3033,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "quantum-tunnelling.md",
@@ -2743,7 +3053,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "quantum-harmonic-oscillator.md",
@@ -2758,7 +3073,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "matter-wave.md",
@@ -2776,7 +3096,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "waves"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "bohr-model.md",
@@ -2794,7 +3119,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "exponential-decay.md",
@@ -2812,7 +3142,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "radioactive-decay.md",
@@ -2831,7 +3166,12 @@
    "also_acceptable": [
     "kinetics",
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "damping.md",
@@ -2849,7 +3189,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "newton-s-law-of-cooling.md",
@@ -2867,7 +3212,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "thermodynamics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "lotka-volterra-equations.md",
@@ -2885,7 +3235,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "malthusian-growth-model.md",
@@ -2903,7 +3258,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "van-der-pol-oscillator.md",
@@ -2921,7 +3281,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "albert-einstein.md",
@@ -2936,7 +3301,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "marie-curie.md",
@@ -2951,7 +3321,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "philosophy-of-space-and-time.md",
@@ -2966,7 +3341,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "physics-education.md",
@@ -2981,7 +3361,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "galileo-galilei.md",
@@ -2996,7 +3381,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "michael-faraday.md",
@@ -3011,7 +3401,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "scientific-revolution.md",
@@ -3026,7 +3421,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nobel-prize-in-physics.md",
@@ -3041,7 +3441,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "ernest-rutherford.md",
@@ -3056,7 +3461,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "speed-of-sound.md",
@@ -3071,7 +3481,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "gauss-s-law.md",
@@ -3086,7 +3501,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "equipartition-theorem.md",
@@ -3101,7 +3521,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "rate-equation.md",
@@ -3116,7 +3541,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "wave-packet.md",
@@ -3131,7 +3561,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "history-of-thermodynamics.md",
@@ -3146,7 +3581,12 @@
     "attribution": "Wikipedia contributors",
     "changes": "converted from wikitext to Markdown by corpus/tools/fetch_wikipedia.py (templates, references, tables and files dropped)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "usgs-earthquakes-m5-2023.csv",
@@ -3161,7 +3601,12 @@
     "attribution": "USGS",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "usgs-earthquakes-japan-m4.5-2024.csv",
@@ -3176,7 +3621,12 @@
     "attribution": "USGS",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "usgs-earthquakes-california-2025-05.csv",
@@ -3191,7 +3641,12 @@
     "attribution": "USGS",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "noaa-co2-mauna-loa-annual.csv",
@@ -3206,7 +3661,12 @@
     "attribution": "NOAA GML",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "noaa-co2-global-monthly.csv",
@@ -3221,7 +3681,12 @@
     "attribution": "NOAA GML",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "noaa-ch4-global-monthly.csv",
@@ -3236,7 +3701,12 @@
     "attribution": "NOAA GML",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "noaa-n2o-global-monthly.csv",
@@ -3251,7 +3721,12 @@
     "attribution": "NOAA GML",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-gistemp-northern-hemisphere.csv",
@@ -3266,7 +3741,12 @@
     "attribution": "NASA GISS",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-gistemp-zonal-annual.csv",
@@ -3281,7 +3761,12 @@
     "attribution": "NASA GISS",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-exoplanets-orbits.csv",
@@ -3296,7 +3781,12 @@
     "attribution": "NASA Exoplanet Archive",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "nasa-exoplanets-insolation.csv",
@@ -3311,7 +3801,12 @@
     "attribution": "NASA Exoplanet Archive",
     "changes": "none (as served)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "jpl-close-approaches-2024.csv",
@@ -3326,7 +3821,12 @@
     "attribution": "NASA JPL",
     "changes": "JSON converted to CSV"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.39289.pdf",
@@ -3341,7 +3841,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.39272.pdf",
@@ -3356,7 +3861,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.38430.pdf",
@@ -3371,7 +3881,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.37048.pdf",
@@ -3386,7 +3901,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.35954.pdf",
@@ -3401,7 +3921,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.23411.pdf",
@@ -3416,7 +3941,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.09119.pdf",
@@ -3431,7 +3961,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.08254.pdf",
@@ -3446,7 +3981,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.41709.pdf",
@@ -3461,7 +4001,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.28951.pdf",
@@ -3476,7 +4021,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.26894.pdf",
@@ -3491,7 +4041,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.21228.pdf",
@@ -3506,7 +4061,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.18903.pdf",
@@ -3521,7 +4081,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.13404.pdf",
@@ -3536,7 +4101,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.36935.pdf",
@@ -3583,7 +4153,12 @@
       "d"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.23381.pdf",
@@ -3601,7 +4176,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "quantum"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.35894.pdf",
@@ -3627,7 +4207,12 @@
       "q"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.22726.pdf",
@@ -3654,7 +4239,12 @@
       "r"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.21965.pdf",
@@ -3682,7 +4272,12 @@
       "x"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.14565.pdf",
@@ -3700,7 +4295,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "circuits"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.22949.pdf",
@@ -3715,7 +4315,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.22154.pdf",
@@ -3730,7 +4335,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.14311.pdf",
@@ -3745,7 +4355,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.04458.pdf",
@@ -3760,7 +4375,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.34912.pdf",
@@ -3775,7 +4395,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.35843.pdf",
@@ -3790,7 +4415,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.35830.pdf",
@@ -3805,7 +4435,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.24715.pdf",
@@ -3820,7 +4455,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.23887.pdf",
@@ -3835,7 +4475,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.22578.pdf",
@@ -3850,7 +4495,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.21809.pdf",
@@ -3865,7 +4515,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.21037.pdf",
@@ -3880,7 +4535,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.40376.pdf",
@@ -3904,7 +4564,12 @@
       "alpha"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.08721.pdf",
@@ -3924,7 +4589,12 @@
     "circuits",
     "mechanics",
     "equation"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.06314.pdf",
@@ -3972,7 +4642,12 @@
       "sin"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.00764.pdf",
@@ -3987,7 +4662,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.36401.pdf",
@@ -4065,7 +4745,12 @@
       "r"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.28221.pdf",
@@ -4095,7 +4780,12 @@
       "t"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.28100.pdf",
@@ -4121,7 +4811,12 @@
       "alpha"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.24067.pdf",
@@ -4149,7 +4844,12 @@
       "v"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.18817.pdf",
@@ -4164,7 +4864,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.00175.pdf",
@@ -4179,7 +4884,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.10717.pdf",
@@ -4194,7 +4904,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.09584.pdf",
@@ -4209,7 +4924,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.21618.pdf",
@@ -4224,7 +4944,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.14459.pdf",
@@ -4239,7 +4964,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.12533.pdf",
@@ -4254,7 +4984,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.12523.pdf",
@@ -4269,7 +5004,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.12437.pdf",
@@ -4284,7 +5024,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.06200.pdf",
@@ -4299,7 +5044,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.00798.pdf",
@@ -4314,7 +5064,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.16243.pdf",
@@ -4332,7 +5087,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "data_landscape"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.12869.pdf",
@@ -4367,7 +5127,12 @@
       "g"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.28764.pdf",
@@ -4385,7 +5150,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.27975.pdf",
@@ -4400,7 +5170,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.13977.pdf",
@@ -4418,7 +5193,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.11157.pdf",
@@ -4436,7 +5216,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.09430.pdf",
@@ -4475,7 +5260,12 @@
       "R"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2608.01491.pdf",
@@ -4493,7 +5283,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2607.29385.pdf",
@@ -4508,7 +5303,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.38149.pdf",
@@ -4523,7 +5323,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.22695.pdf",
@@ -4551,7 +5356,12 @@
       "E"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.29181.pdf",
@@ -4590,7 +5400,12 @@
       "omega"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.08951.pdf",
@@ -4608,7 +5423,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "circuits"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.01441.pdf",
@@ -4626,7 +5446,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2612.01111.pdf",
@@ -4644,7 +5469,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.40005.pdf",
@@ -4662,7 +5492,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.38225.pdf",
@@ -4714,7 +5549,12 @@
       "v"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.35027.pdf",
@@ -4742,7 +5582,12 @@
       "p"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.21282.pdf",
@@ -4760,7 +5605,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.13149.pdf",
@@ -4778,7 +5628,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.12401.pdf",
@@ -4824,7 +5679,12 @@
       "g"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.08545.pdf",
@@ -4885,7 +5745,12 @@
       "cos"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.06243.pdf",
@@ -4937,7 +5802,12 @@
       "ell"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.41635.pdf",
@@ -4955,7 +5825,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.37907.pdf",
@@ -4974,7 +5849,12 @@
    "also_acceptable": [
     "waves",
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.36398.pdf",
@@ -5002,7 +5882,12 @@
       "x"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.25187.pdf",
@@ -5020,7 +5905,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.21826.pdf",
@@ -5038,7 +5928,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.14845.pdf",
@@ -5075,7 +5970,12 @@
       "A"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.11020.pdf",
@@ -5093,7 +5993,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2611.31244.pdf",
@@ -5108,7 +6013,12 @@
     "attribution": "the paper's authors (see the PDF)",
     "changes": "none (original PDF)"
    },
-   "split": "holdout-3"
+   "split": "holdout-3",
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2610.03776.pdf",
@@ -5126,7 +6036,12 @@
    "split": "holdout-3",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.36320.pdf",
@@ -5175,7 +6090,12 @@
       "v"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2609.35145.pdf",
@@ -5205,7 +6125,12 @@
       "R"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.17671.pdf",
@@ -5258,7 +6183,12 @@
       "theta"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.17268.pdf",
@@ -5318,7 +6248,12 @@
       "s"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.15800.pdf",
@@ -5347,7 +6282,12 @@
       "R"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.14554.pdf",
@@ -5401,7 +6341,12 @@
       "r"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.10367.pdf",
@@ -5461,7 +6406,12 @@
       "k"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2312.01132.pdf",
@@ -5518,7 +6468,12 @@
       "r"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.17652.pdf",
@@ -5588,7 +6543,12 @@
       "Phi"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.15877.pdf",
@@ -5606,7 +6566,12 @@
    "split": "dev",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.14854.pdf",
@@ -5671,7 +6636,12 @@
       "h"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.10264.pdf",
@@ -5703,7 +6673,12 @@
       "P"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.06935.pdf",
@@ -5721,7 +6696,12 @@
    "split": "dev",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.06313.pdf",
@@ -5740,7 +6720,12 @@
    "also_acceptable": [
     "waves",
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.01970.pdf",
@@ -5799,7 +6784,12 @@
       "F"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.01765.pdf",
@@ -5818,7 +6808,12 @@
    "also_acceptable": [
     "waves",
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2311.02080.pdf",
@@ -5836,7 +6831,12 @@
    "split": "dev",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2310.12191.pdf",
@@ -5854,7 +6854,12 @@
    "split": "dev",
    "also_acceptable": [
     "concept_map"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2310.08734.pdf",
@@ -5911,7 +6916,12 @@
       "H"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2310.01223.pdf",
@@ -5941,7 +6951,12 @@
       "beta"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2408.05853.pdf",
@@ -5959,7 +6974,12 @@
    "split": "dev",
    "also_acceptable": [
     "data_landscape"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2408.04070.pdf",
@@ -6007,7 +7027,12 @@
       "rho"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2408.07077.pdf",
@@ -6036,7 +7061,12 @@
       "a"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2407.18464.pdf",
@@ -6092,7 +7122,12 @@
       "u"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2408.01451.pdf",
@@ -6144,7 +7179,12 @@
       "V"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2408.01442.pdf",
@@ -6162,7 +7202,12 @@
    "split": "dev",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2406.15454.pdf",
@@ -6218,7 +7263,12 @@
       "T"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2406.00747.pdf",
@@ -6295,7 +7345,12 @@
       "k"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2405.19435.pdf",
@@ -6324,7 +7379,12 @@
       "sigma"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2405.03822.pdf",
@@ -6342,7 +7402,12 @@
    "split": "dev",
    "also_acceptable": [
     "data_landscape"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2404.18643.pdf",
@@ -6409,7 +7474,12 @@
       "mu"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2405.10956.pdf",
@@ -6437,7 +7507,12 @@
       "L"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2403.17355.pdf",
@@ -6455,7 +7530,12 @@
    "split": "dev",
    "also_acceptable": [
     "quantum"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2403.07190.pdf",
@@ -6511,7 +7591,12 @@
       "d"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2403.12081.pdf",
@@ -6529,7 +7614,12 @@
    "split": "dev",
    "also_acceptable": [
     "data_landscape"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2402.09856.pdf",
@@ -6560,7 +7650,12 @@
       "l"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2401.17453.pdf",
@@ -6608,7 +7703,12 @@
       "exp"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2401.17103.pdf",
@@ -6635,7 +7735,12 @@
       "p"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2401.15580.pdf",
@@ -6685,7 +7790,12 @@
       "alpha"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   },
   {
    "file": "arxiv-2401.09676.pdf",
@@ -6703,8 +7813,13 @@
    "split": "dev",
    "also_acceptable": [
     "mechanics"
-   ]
+   ],
+   "review": {
+    "by": "Claude (second pass at the project owner's request, not a human review)",
+    "date": "2026-12-29",
+    "verdict": "agree"
+   }
   }
  ],
- "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K stops before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result. 18 dev PDFs (physics.class-ph, 2023-24, CC) were added on 2026-12-28 with numbered_equations, for tuning PDF maths extraction. 20 more dev PDFs (physics.ed-ph, 2024, CC; chosen for having numbered equations, so the development set resembles holdout-3) were added on 2026-12-28."
+ "conventions": "An equation label is found when one extracted equation's symbols (subscripts dropped, Greek letters and functions by name, pi a constant) include all the label's symbols. values are SI. also_acceptable lists other archetypes a reasonable reviewer could accept. split: 'dev' documents were used while improving extraction and tuning the selector; 'holdout-2' documents were labelled before their first evaluation and must not be used for tuning. review: the human check of each label (PRD 10.3 asks for human-labelled documents); 'agree' means the reviewer accepted the expected archetype as labelled. split 'holdout-3': 185 documents (88 Wikipedia articles, 85 arXiv PDFs, 12 public-domain datasets) collected and labelled by Claude on 2026-12-28 before Lumen ever ran on them (labels written from the topic, and for PDFs from poppler's pdftotext, not from Lumen's extractor); never use them for tuning. numbered_equations (PDFs): the paper's display equations (1)..(K), each with the symbols that must appear in an extracted equation; K is at most 4 for dev papers and at most 6 for holdout-3, and stops at or before the first equation the text layer garbles. The PDF numbered-equation F1 uses them: recall = labelled equations found; precision = extracted equations numbered 1..K that match the label with their number. expected 'equation': running the document's differential equation is the right result. 18 dev PDFs (physics.class-ph, 2023-24, CC) were added on 2026-12-28 with numbered_equations, for tuning PDF maths extraction. 20 more dev PDFs (physics.ed-ph, 2024, CC; chosen for having numbered equations, so the development set resembles holdout-3) were added on 2026-12-28. Second-pass check (2026-12-29, Claude, at the project owner's request): every unreviewed label (38 dev, 185 holdout-3) was rechecked: archetypes against each document's title and topic, and every numbered equation against the paper's text layer (pdftotext). None needed changing; review.by says this was not a human review."
 }

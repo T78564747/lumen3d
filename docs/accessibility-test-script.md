@@ -20,17 +20,17 @@ release notes. Do not use a mouse at any point.
 | # | Do | Expect to hear |
 |---|---|---|
 | 1 | Press **D**, then **F6** | The panel takes focus. Moving through it (Tab, or VO+arrows) reaches "Scene description", then its lines: the session title and kind, "Step 1 of 3: …", "Paused at t = …" or "Running …", one line per object with its position and motion, and "Physics grade: …" last. |
-| 2 | Press **F6** to return to the 3D view, then **Space** | The simulation starts. Press D and F6 again: the ball's line now says "rising" or "falling" with a speed, and the time has advanced. |
+| 2 | Press **F6** to return to the 3D view, then **Space** | The simulation starts. Press F6 again (not D, which closes the panel): the ball's line now says "rising", "falling" or "moving at" with a speed, and the time has advanced. Press F6, then Space to pause. |
 | 3 | Press **Tab** in the 3D view | The next object is selected; its line in the description ends "(selected)". |
 | 4 | Press **N** | The next guided step; the description's step line changes to "Step 2 of 3: …". |
 | 5 | Press **]** twice | The focused parameter changes; the parameter's slider value is announced when the panel is focused. |
 | 6 | F6 into the panel, open "Tools", choose **Ruler**; F6 back; Tab to the ball, press **K**, Esc, press **K** | The description gains "Distance: … m". |
 | 7 | Press **W**, wait a few seconds, press **W** | The description gains "… s (simulated time)". |
-| 8 | F6 into the panel and answer "Check yourself" with Space on a choice, then "Check" | "Right." or "Not quite: …" is read out. |
-| 9 | Open `examples/pendulum-notes.md` (Cmd/Ctrl+O, type the path, Enter) | The description reads the pendulum's angle: "… hangs from … at …° from straight down". |
+| 8 | Open `examples/pendulum-notes.md` (Cmd/Ctrl+O, type the path, Enter) | The description stays open and reads the pendulum's angle: "… hangs from … at …° from straight down". |
+| 9 | Open `corpus/docs/ideal-gas-law.md`, F6 into the panel and answer "Check yourself" with Space on a choice, then "Check" | The question ("At a fixed volume, doubling the temperature…"), then "Right." or "Not quite: …" is read out. (The projectile lesson has no quiz.) |
 | 10 | Open `examples/planets.csv` | The description reads the data summary and "Axes: … left to right, … up, … front to back". |
-| 11 | Open a document with no physics (for example a corpus essay) | "A concept map of N ideas …"; Tab moves between ideas and the description reads "Selected: …, linked to …". |
-| 12 | Open a document with a differential equation (for example `d^2x/dt^2 = -k/m x`) | The equations ("dx/dt = …") and their current values are read. |
+| 11 | Open a document with no physics (`corpus/docs/history-of-physics.md`) | "A concept map of N ideas …"; Tab moves between ideas and the description reads "Selected: …, linked to …". |
+| 12 | Open a document with a differential equation (`corpus/docs/lotka-volterra-equations.md`) | The equations ("dx/dt = …") and their current values are read. |
 
 ## Pass criteria
 
@@ -39,6 +39,11 @@ release notes. Do not use a mouse at any point.
 - Values update when the description is read again after the scene changes.
 
 ## Results
+
+The automated run, `the_screen_reader_script_reads_through_accesskit` in `crates/lumen-ui`, presses the same keys and
+reads the AccessKit tree that VoiceOver and NVDA read. It passes all 12 rows (29 Dec 2026). Writing it found one app bug and
+three script errors, all fixed: opening a document closed the description panel; row 2 said to press D again (which closes
+the panel) and did not allow "moving at"; and the quiz row used the projectile lesson, which has no quiz. It does not hear speech, so the manual runs below are still required.
 
 | Screen reader | Version | OS | Tester | Date | Rows passed | Notes |
 |---|---|---|---|---|---|---|

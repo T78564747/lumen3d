@@ -210,7 +210,7 @@ impl Viewer {
         }
         v.loader = self.loader.take();
         v.picker = self.picker.take();
-        (v.text_size, v.high_contrast, v.reduced_motion, v.battery) = (self.text_size, self.high_contrast, self.reduced_motion, self.battery);
+        (v.text_size, v.high_contrast, v.reduced_motion, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
         v.library = self.library.take();
         if let Some(lib) = v.library.as_mut() {
@@ -429,7 +429,7 @@ impl Viewer {
         v.loader = self.loader.take();
         v.picker = self.picker.take();
         v.library = self.library.take();
-        (v.text_size, v.high_contrast, v.reduced_motion, v.camera, v.battery) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera, self.battery);
+        (v.text_size, v.high_contrast, v.reduced_motion, v.camera, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
         if v.landscape.is_none() { v.landscape = self.landscape.take(); }
         v.save_path = std::mem::take(&mut self.save_path);
@@ -2877,6 +2877,102 @@ mod scene_description_tests {
         assert!(h.state().describe_open);
         h.get_by_label_contains("Paused at t =");
         h.get_by_label_contains("m, height");
+    }
+
+    /// Everything the AccessKit tree offers a screen reader: each node's role, label and value.
+    fn heard(h: &Harness<'_, Viewer>) -> Vec<String> {
+        h.query_all(egui_kittest::kittest::By::new().predicate(|_| true))
+            .map(|n| { let a = egui_kittest::kittest::NodeT::accesskit_node(&n); format!("{:?}: {}{}{}", a.role(), a.label().unwrap_or_default(), a.value().map(|v| format!(" = {v}")).unwrap_or_default(), a.numeric_value().map(|v| format!(" = {v}")).unwrap_or_default()) })
+            .collect()
+    }
+
+    /// docs/accessibility-test-script.md, keyboard only, read back through AccessKit (what VoiceOver and NVDA
+    /// read). It cannot judge speech, so the manual run is still needed; it catches script rows that cannot pass.
+    #[test]
+    fn the_screen_reader_script_reads_through_accesskit() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let next: Arc<Mutex<Option<std::path::PathBuf>>> = Arc::default();
+        let pick = next.clone();
+        let spec = load_spec(Some(&format!("{root}/examples/projectile.ron"))).unwrap();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(spec.clone(), false);
+            v.paused = true;
+            v.picker = Some(Box::new(move || pick.lock().unwrap().take()));
+            v.loader = Some(Box::new(|p, a| {
+                let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
+                let (spec, archetype) = match a { Some(a) => (lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, a.to_string()), None => { let (s, _) = lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?; let a = s.archetype.clone(); (s, a) } };
+                let source = p.file_name().unwrap().to_string_lossy().into_owned();
+                let table = i.tables.into_iter().next().filter(|_| archetype == "data_landscape").map(|t| LoadedTable { source, columns: t.columns, rows: t.rows, header_line: t.header_line });
+                Ok(Loaded { spec, table, offer: Vec::new(), archetype, graph: Some(i.graph) })
+            }));
+            v
+        });
+        let key = |h: &mut Harness<'_, Viewer>, k: egui::Key| { h.key_press(k); h.step(); h.step(); };
+        let open = |h: &mut Harness<'_, Viewer>, f: &str| { *next.lock().unwrap() = Some(format!("{root}/{f}").into()); h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::O); h.step(); h.step(); h.step(); };
+        let says = |h: &Harness<'_, Viewer>, row: u32, want: &[&str]| {
+            let all = heard(h);
+            for w in want { assert!(all.iter().any(|l| l.contains(w)), "row {row}: nothing reads {w:?}; heard:\n{}", all.join("\n")); }
+        };
+        h.step();
+        // 1. D, then F6: the description, step, time, the ball, the grade.
+        key(&mut h, egui::Key::D);
+        key(&mut h, egui::Key::F6);
+        says(&h, 1, &["Scene description", "Projectile Motion with Drag", "Step 1 of 3", "Paused at t =", "ball", "Physics grade"]);
+        // 2. F6 back, Space runs it; the ball's motion and the time update.
+        key(&mut h, egui::Key::F6);
+        key(&mut h, egui::Key::Space);
+        for _ in 0..20 { h.step(); }
+        says(&h, 2, &["Running"]);
+        assert!(heard(&h).iter().any(|l| ["rising", "falling", "moving at"].iter().any(|m| l.contains(m))), "row 2: {:#?}", heard(&h));
+        key(&mut h, egui::Key::Space);
+        // 3. Tab selects the ball.
+        key(&mut h, egui::Key::Tab);
+        says(&h, 3, &["(selected)"]);
+        // 4. N: the next step.
+        key(&mut h, egui::Key::N);
+        says(&h, 4, &["Step 2 of 3"]);
+        // 5. ] twice: the focused slider's value changes and is read.
+        let before = h.state().params["angle"];
+        key(&mut h, egui::Key::CloseBracket);
+        key(&mut h, egui::Key::CloseBracket);
+        assert_ne!(h.state().params["angle"], before, "row 5");
+        let angle = match h.state().params["angle"] { ParamValue::Number(a) => format!("{a}"), _ => unreachable!() };
+        says(&h, 5, &[&angle]);
+        // 6. Tools > Ruler, Tab to the ball, K, Esc, K: a distance.
+        h.get_by_label("Tools: ruler, protractor, stopwatch").click(); h.step(); h.step();
+        h.get_by_label("Ruler").click(); h.step(); h.step();
+        key(&mut h, egui::Key::Tab);
+        key(&mut h, egui::Key::K);
+        key(&mut h, egui::Key::Escape);
+        key(&mut h, egui::Key::K);
+        says(&h, 6, &["Distance:"]);
+        // 7. W, run, W: simulated time on the stopwatch.
+        key(&mut h, egui::Key::W);
+        key(&mut h, egui::Key::Space);
+        for _ in 0..20 { h.step(); }
+        key(&mut h, egui::Key::W);
+        key(&mut h, egui::Key::Space);
+        says(&h, 7, &["(simulated time)"]);
+        // 8. Open the pendulum notes with Cmd+O: its angle.
+        open(&mut h, "examples/pendulum-notes.md");
+        says(&h, 8, &["from straight down"]);
+        // 9. A multiple-choice quiz (the ideal gas law notes): a choice, then Check, as a screen reader presses them.
+        open(&mut h, "corpus/docs/ideal-gas-law.md");
+        says(&h, 9, &["Check yourself", "doubling the temperature"]);
+        h.get_by_label("double").click_accesskit(); h.step(); h.step();
+        h.get_by_label("Check").click_accesskit(); h.step(); h.step();
+        says(&h, 9, &["Right."]);
+        open(&mut h, "examples/planets.csv");
+        says(&h, 10, &["Axes:"]);
+        open(&mut h, "corpus/docs/history-of-physics.md");
+        says(&h, 11, &["A concept map of"]);
+        key(&mut h, egui::Key::Tab);
+        says(&h, 11, &["Selected:", "linked to"]);
+        open(&mut h, "corpus/docs/lotka-volterra-equations.md");
+        says(&h, 12, &["/dt ="]);
+        // Nothing a screen reader reaches is an unlabelled button or picture.
+        let unlabelled: Vec<String> = heard(&h).into_iter().filter(|l| (l.starts_with("Button:") || l.starts_with("Image:")) && l.trim_end().ends_with(':')).collect();
+        assert!(unlabelled.is_empty(), "{unlabelled:?}");
     }
 }
 
