@@ -2918,13 +2918,17 @@ mod scene_description_tests {
         key(&mut h, egui::Key::D);
         key(&mut h, egui::Key::F6);
         says(&h, 1, &["Scene description", "Projectile Motion with Drag", "Step 1 of 3", "Paused at t =", "ball", "Physics grade"]);
-        // 2. F6 back, Space runs it; the ball's motion and the time update.
+        // 2. F6 back, Space runs it, Space again pauses the ball in the air (it lands about 1.6 s after launch);
+        // F6 into the panel: the time has advanced and the ball reads as rising or falling.
         key(&mut h, egui::Key::F6);
         key(&mut h, egui::Key::Space);
-        for _ in 0..20 { h.step(); }
         says(&h, 2, &["Running"]);
-        assert!(heard(&h).iter().any(|l| ["rising", "falling", "moving at"].iter().any(|m| l.contains(m))), "row 2: {:#?}", heard(&h));
         key(&mut h, egui::Key::Space);
+        key(&mut h, egui::Key::F6);
+        says(&h, 2, &["Paused at t ="]);
+        assert!(!heard(&h).iter().any(|l| l.contains("Paused at t = 0.00")), "row 2: the time advanced: {:#?}", heard(&h));
+        assert!(heard(&h).iter().any(|l| l.contains("ball") && (l.contains("rising") || l.contains("falling"))), "row 2: {:#?}", heard(&h));
+        key(&mut h, egui::Key::F6);
         // 3. Tab selects the ball.
         key(&mut h, egui::Key::Tab);
         says(&h, 3, &["(selected)"]);
