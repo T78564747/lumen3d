@@ -31,7 +31,7 @@ release notes. Do not use a mouse at any point.
 | 9 | Open `corpus/docs/ideal-gas-law.md`, F6 into the panel and answer "Check yourself" with Space on a choice, then "Check" | The question ("At a fixed volume, doubling the temperature…"), then "Right." or "Not quite: …" is read out. (The projectile lesson has no quiz.) |
 | 10 | Open `examples/planets.csv` | The description reads the data summary and "Axes: … left to right, … up, … front to back". |
 | 11 | Open a document with no physics (`corpus/docs/history-of-physics.md`) | "A concept map of N ideas …"; Tab moves between ideas and the description reads "Selected: …, linked to …". |
-| 12 | Open a document with a differential equation (`corpus/docs/lotka-volterra-equations.md`) | The equations ("dx/dt = …") and their current values are read. |
+| 12 | Open a document with a differential equation (`corpus/docs/lotka-volterra-equations.md`) | The equations are read in words ("dx/dt = alpha x minus beta x y"), never as LaTeX symbols such as "backslash alpha", with their current values. |
 
 ## Pass criteria
 
@@ -44,7 +44,7 @@ release notes. Do not use a mouse at any point.
 The automated run, `the_screen_reader_script_reads_through_accesskit` in `crates/lumen-ui`, presses the same keys and
 reads the AccessKit tree that VoiceOver and NVDA read. It passes all 12 rows (29 Dec 2026). Writing it found one app bug and
 three script errors, all fixed: opening a document closed the description panel; row 2 said to press D again (which closes
-the panel) and did not allow "moving at"; and the quiz row used the projectile lesson, which has no quiz. The first manual VoiceOver run (29 Dec 2026) found a fourth: the ball lands about 1.6 s after launch, before "rising" or "falling" can be read, so row 2 now pauses it in the air first. The automated run does not hear speech, so the manual runs below are still required.
+the panel) and did not allow "moving at"; and the quiz row used the projectile lesson, which has no quiz. The first manual VoiceOver run (29 Dec 2026) found a fourth: the ball lands about 1.6 s after launch, before "rising" or "falling" can be read, so row 2 now pauses it in the air first. The same day, setup gained Space, R and B (the app starts running and its first guided step moves on after 3 s), and a keyboard run of rows 8 to 12 by Claude found that equations were read as raw LaTeX ("\\alpha x-\\beta xy"); they are now spoken in words, and the automated runs reject a backslash or `$` in any description line. The automated run does not hear speech, so the manual runs below are still required.
 
 | Screen reader | Version | OS | Tester | Date | Rows passed | Notes |
 |---|---|---|---|---|---|---|

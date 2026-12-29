@@ -468,7 +468,7 @@ impl Viewer {
         for e in &self.scene.equations {
             match &e.kind {
                 RunKind::Ode(r) => {
-                    out.push(r.names.iter().zip(&r.sources).map(|(n, s)| format!("d{n}/dt = {s}")).collect::<Vec<_>>().join("; "));
+                    out.push(r.names.iter().zip(&r.sources).map(|(n, s)| format!("d{n}/dt = {}", lumen_core::expr::speak(s))).collect::<Vec<_>>().join("; "));
                     out.push(r.names.iter().zip(e.state()).map(|(n, v)| format!("{n} = {v:.4}")).collect::<Vec<_>>().join(", "));
                     if let Some(why) = &r.stopped { out.push(why.clone()); }
                 }
@@ -482,8 +482,10 @@ impl Viewer {
             out.push(tr!("describe-map", n = self.map.nodes.len(), links = self.map.edges.len(), eqs = eqs));
             if let Some(i) = self.selected_node {
                 let n = &self.map.nodes[i];
-                let linked: Vec<&str> = self.map.edges.iter().filter_map(|&(a, b)| if a == i { Some(b) } else if b == i { Some(a) } else { None }).map(|k| self.map.nodes[k].label.as_str()).take(8).collect();
-                out.push(tr!("describe-map-selected", label = n.label.as_str(), kind = n.kind.as_str(), linked = linked.join(", ")));
+                // Equation labels are LaTeX: read them as words.
+                let said = |l: &str| if l.contains('\\') { lumen_core::expr::speak(l) } else { l.to_string() };
+                let linked: Vec<String> = self.map.edges.iter().filter_map(|&(a, b)| if a == i { Some(b) } else if b == i { Some(a) } else { None }).map(|k| said(&self.map.nodes[k].label)).take(8).collect();
+                out.push(tr!("describe-map-selected", label = said(&n.label), kind = n.kind.as_str(), linked = linked.join(", ")));
             } else { out.push(tr!("describe-map-hint")); }
         }
         if let Some(r) = self.tools.reading() {
@@ -491,7 +493,7 @@ impl Viewer {
         }
         if self.tools.stopwatch(self.sim_time) > 0.0 { out.push(tr!("stopwatch-reading", t = format!("{:.3}", self.tools.stopwatch(self.sim_time)))); }
         out.push(tr!("describe-grade", grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") }));
-        out
+        out.into_iter().map(|l| lumen_core::expr::speak_text(&l)).collect() // `$...$` maths from documents (step text) in words
     }
 
     /// Save the learner's progress in the open document (furthest step, quizzes right) to the library.
@@ -2860,6 +2862,7 @@ mod scene_description_tests {
             let d = v.scene_description();
             assert!(d.len() >= 3 && d.iter().any(|l| l.contains(marker)), "{name}: {d:#?}");
             assert!(d.last().unwrap().starts_with("Physics grade"), "{name}");
+            assert!(!d.iter().any(|l| l.contains(['\\', '$'])), "{name}: raw LaTeX is read symbol by symbol: {d:#?}");
         }
         let mut v = Viewer::new(landscape, false);
         let t = &csv.tables[0];
@@ -2978,7 +2981,10 @@ mod scene_description_tests {
         key(&mut h, egui::Key::Tab);
         says(&h, 11, &["Selected:", "linked to"]);
         open(&mut h, "corpus/docs/lotka-volterra-equations.md");
-        says(&h, 12, &["/dt ="]);
+        says(&h, 12, &["dx/dt = alpha x minus beta x y", "dy/dt = minus gamma y plus delta x y", "x = "]);
+        // The equations are read in words, never as LaTeX symbols ("backslash alpha"), here and in the step text.
+        let latex: Vec<String> = h.state().scene_description().into_iter().filter(|l| l.contains(['\\', '$'])).collect();
+        assert!(latex.is_empty(), "row 12: raw LaTeX in the description: {latex:?}");
         // Nothing a screen reader reaches is an unlabelled button or picture.
         let unlabelled: Vec<String> = heard(&h).into_iter().filter(|l| (l.starts_with("Button:") || l.starts_with("Image:")) && l.trim_end().ends_with(':')).collect();
         assert!(unlabelled.is_empty(), "{unlabelled:?}");

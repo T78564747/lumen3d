@@ -443,6 +443,56 @@ impl Parser {
 
 fn fmt_num(n: f64) -> String { if n.fract() == 0.0 { format!("{}", n as i64) } else { n.to_string() } }
 
+/// An equation read aloud (screen readers say "backslash alpha" for raw LaTeX): `\frac{dx}{dt} = \alpha x - \beta x y`
+/// -> "dx/dt = alpha x minus beta x y". Unparsable sources lose their backslashes and braces instead.
+pub fn speak(src: &str) -> String {
+    let Ok(eq) = parse(src) else {
+        let plain: String = src.chars().filter(|c| !matches!(c, '\\' | '{' | '}' | '$')).collect();
+        return plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    };
+    std::iter::once(&eq.lhs).chain(&eq.rhs).chain(&eq.also).map(say).collect::<Vec<_>>().join(" = ")
+}
+
+/// Text with `$...$` / `$$...$$` maths in it, each formula spoken as by [`speak`].
+pub fn speak_text(text: &str) -> String {
+    let (mut out, mut rest) = (String::new(), text);
+    while let Some(start) = rest.find('$') {
+        out.push_str(&rest[..start]);
+        let delim = if rest[start..].starts_with("$$") { "$$" } else { "$" };
+        let body = &rest[start + delim.len()..];
+        let Some(end) = body.find(delim) else { return out + &rest[start..]; }; // an unclosed `$` (a price): keep the text
+        out.push_str(&speak(body[..end].trim()));
+        rest = &body[end + delim.len()..];
+    }
+    out + rest
+}
+
+fn say(e: &Expr) -> String {
+    let group = |x: &Expr| match x { Expr::Add(..) | Expr::Sub(..) => format!("({})", say(x)), _ => say(x) };
+    match e {
+        Expr::Num(n) if (n - std::f64::consts::PI).abs() < 1e-12 => "pi".into(),
+        Expr::Num(n) if (n - std::f64::consts::E).abs() < 1e-12 => "e".into(),
+        Expr::Num(n) => fmt_num(*n),
+        Expr::Var(v) => match v.split_once('_') { Some((base, sub)) => format!("{base} sub {sub}"), None => v.clone() },
+        Expr::Neg(x) => format!("minus {}", group(x)),
+        Expr::Add(a, b) => format!("{} plus {}", say(a), say(b)),
+        Expr::Sub(a, b) => format!("{} minus {}", say(a), group(b)),
+        Expr::Mul(a, b) => format!("{} {}", group(a), group(b)),
+        Expr::Div(a, b) => {
+            // A derivative `dx/dt` keeps its usual spoken form; anything else is "a over b".
+            let d = |x: &Expr| match x { Expr::Mul(p, q) if **p == Expr::Var("d".into()) => match &**q { Expr::Var(v) => Some(v.clone()), _ => None }, _ => None };
+            match (d(a), d(b)) { (Some(x), Some(t)) => format!("d{x}/d{t}"), _ => format!("{} over {}", group(a), group(b)) }
+        }
+        Expr::Pow(b, p) => match &**p {
+            Expr::Num(n) if *n == 2.0 => format!("{} squared", group(b)),
+            Expr::Num(n) if *n == 3.0 => format!("{} cubed", group(b)),
+            _ => format!("{} to the power {}", group(b), group(p)),
+        },
+        Expr::Func(f, x) if f == "sqrt" => format!("square root of {}", group(x)),
+        Expr::Func(f, x) => format!("{f} of {}", group(x)),
+    }
+}
+
 pub fn parse(src: &str) -> Result<Equation, ParseError> {
     if src.len() > MAX_SOURCE_BYTES { return Err(ParseError { at: 0, message: format!("longer than {MAX_SOURCE_BYTES} bytes") }); }
     let toks = tokenize(&normalize(src))?;
@@ -537,6 +587,19 @@ mod tests {
     fn vars(pairs: &[(&str, f64)]) -> BTreeMap<String, f64> { pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect() }
     fn rhs(src: &str) -> Expr { parse(src).unwrap().rhs.unwrap() }
 
+    /// Screen readers read raw LaTeX symbol by symbol, so the scene description speaks formulas in words.
+    #[test]
+    fn formulas_are_spoken_in_words() {
+        assert_eq!(speak(r"\frac{dx}{dt} = \alpha x - \beta x y,"), "dx/dt = alpha x minus beta x y");
+        assert_eq!(speak(r"-\gamma y + \delta x y"), "minus gamma y plus delta x y");
+        assert_eq!(speak(r"T = 2\pi\sqrt{L/g}"), "T = 2 pi square root of L over g");
+        assert_eq!(speak(r"x = x_0 + v_{0} t + \frac{1}{2} a t^2"), "x = x sub 0 plus v sub 0 t plus 1 over 2 a t squared");
+        assert_eq!(speak(r"F = -k (x - x_0)"), "F = minus k (x minus x sub 0)");
+        assert_eq!(speak(r"\oops{"), "oops", "unparsable: backslashes and braces dropped");
+        assert_eq!(speak_text(r"This runs $\frac{dx}{dt} = \alpha x$ and $$E = m c^2$$ here; costs $5"), "This runs dx/dt = alpha x and E = m c squared here; costs $5");
+        for s in [speak_text(r"$\frac{dx}{dt} = \alpha x - \beta x y,$"), speak(r"\sin(\omega t)^3")] { assert!(!s.contains(['\\', '{', '}', '$']), "{s}"); }
+    }
+
     #[test]
     fn scripts_in_either_order_empty_scripts_and_lost_bases() {
         assert_eq!(parse("K q_{i} = Ω^{2}_{i} q_{i}").unwrap().variables(), ["K", "Omega_i", "q_i"].iter().map(|s| s.to_string()).collect());
@@ -619,3 +682,4 @@ mod tests {
         assert_eq!(syms(r"S = - k_\mathsf{B} \left\langle \ln{p} \right\rangle"), ["S", "k_B", "p"]);
     }
 }
+
