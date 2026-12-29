@@ -84,12 +84,12 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 
 ### Acceptance criteria
 - Selector precision is at least 80%, and PDF equation F1 is at least 0.8. Both are measured on a test set of 150 or more documents that is disjoint from the tuning data. *Measured during M3:* on holdout-3 (185 documents, labelled before their first run, never tuned on), selector precision 93% and PDF numbered-equation F1 0.82 (recall 85%, precision 79%); see corpus/README.md for how F1 rose from 0.36 using development PDFs only.
-- **[Proposed]** All 14 `lumen-sim` domains are verified, or the remaining ones are explicitly listed as deferred with reasons. *Set during M3:* 9 are verified; contacts, aeronautics, fluids, soft bodies and fracture are listed as deferred with reasons and the work that would verify each, in `crates/lumen-sim/README.md` (Deferred domains).
+- All 14 `lumen-sim` domains are verified, or the remaining ones are explicitly listed as deferred with reasons. *Set during M3:* 9 are verified; contacts, aeronautics, fluids, soft bodies and fracture are listed as deferred with reasons and the work that would verify each, in `crates/lumen-sim/README.md` (Deferred domains). *Approved by the project owner on 29 Dec 2026.*
 - Each new archetype ships with at least one verified reference scenario and a computed-grade test.
 - Equation-to-simulation runs only through a restricted expression evaluator (no arbitrary code). It has resource limits (time, memory, step count) and fuzz tests.
 - The editor cannot save a Spec that fails validation.
-- Scene Description is complete for all session types, and a manual NVDA and VoiceOver test script passes. *Checked during M3:* an automated run of the script's 12 rows through the AccessKit tree that both screen readers read passes (`the_screen_reader_script_reads_through_accesskit`); it found and fixed one bug (opening a document closed the description) and three script errors. The manual VoiceOver and NVDA runs are still to be done by a person.
-- **[Proposed]** Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 22.5 MB on macOS and 32.8 MB on Linux (with link-time optimisation; CI checks the limit), cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary.
+- Scene Description is complete for all session types, and a manual VoiceOver test script passes (the NVDA run moved to M4 by the project owner's decision, 29 Dec 2026). *Checked during M3:* an automated run of the script's 12 rows through the AccessKit tree that both screen readers read passes (`the_screen_reader_script_reads_through_accesskit`); it found and fixed one bug (opening a document closed the description) and three script errors. The manual VoiceOver run is still to be done by a person.
+- Performance budgets still hold: idle CPU at or below 0.1%, RAM at or below 200 MB for a standard session, binary at or below 40 MB (OCR models may be an optional download), cold start under 1.5 s. *Measured during M3:* idle CPU 0.05–0.067%, RAM 122–125 MB, binary 22.5 MB on macOS and 32.8 MB on Linux (with link-time optimisation; CI checks the limit), cold start 0.21–0.24 s (docs/m0-engine-spike.md); OCR uses the system's tesseract, so no models ship in the binary. *Approved by the project owner on 29 Dec 2026.*
 - OCR results carry a visible lower trust label.
 
 ## 8. M4: v1.0
@@ -108,6 +108,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - Installers pass signature checks on all three platforms.
 - Touch covers every gesture that has a trackpad equivalent, and the keyboard parity rule still holds.
 - Benchmarks are published with method and reference hardware.
+- The screen-reader test script (`docs/accessibility-test-script.md`) passes with NVDA on Windows (moved from M3).
 - Pilot report published. **[Proposed]** It includes a minimum cohort size and a learning-outcome measure agreed with the course lead.
 
 ## 9. Accessibility (cross-cutting)
@@ -126,10 +127,10 @@ Colour-blind-safe palettes, adjustable text size, high contrast, reduced motion,
 
 | Metric | Measured (M1) | Target through v1.0 |
 |---|---|---|
-| Idle CPU | 0.03% | at or below 0.1% **[Proposed]** |
-| RAM | about 120 MB | at or below 200 MB typical session **[Proposed]** |
-| Binary size | 21 MB | at or below 40 MB core **[Proposed]** |
-| Cold start | under 1 s | under 1.5 s **[Proposed]** |
+| Idle CPU | 0.03% | at or below 0.1% |
+| RAM | about 120 MB | at or below 200 MB typical session |
+| Binary size | 21 MB | at or below 40 MB core |
+| Cold start | under 1 s | under 1.5 s |
 | CSV size | 1M rows | 1M rows or more, no regression |
 
 ## 12. After v1 (roadmap, not committed)

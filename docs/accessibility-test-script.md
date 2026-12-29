@@ -1,6 +1,6 @@
 # Screen reader test script (NVDA and VoiceOver)
 
-PRD-3 §7 requires this script to pass with NVDA (Windows) and VoiceOver (macOS) before M3 is accepted.
+PRD-3 requires this script to pass with VoiceOver (macOS) before M3 is accepted, and with NVDA (Windows) before v1.0 (M4). The project owner moved NVDA to M4 on 29 Dec 2026.
 Automated tests check that every session type has a complete Scene Description and that it is reachable by
 keyboard; this script checks that a person using a screen reader can actually follow a session.
 

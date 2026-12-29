@@ -19,7 +19,7 @@ history, biography, electronics, thermodynamics, quantum).
 (physics.ed-ph and physics.class-ph, CC BY / CC BY-SA / CC0) and 12 public-domain datasets (USGS, NOAA, NASA). Labelled by
 Claude before Lumen ran on any of them (the labels were committed first, in `bfc10b8`), from the topic and, for PDFs, from
 poppler's `pdftotext` rather than Lumen's extractor. PDFs also carry `numbered_equations`: their display equations
-(1)..(K), 46 in 23 papers. **Rechecked by Claude on 29 Dec 2026 at the project owner's request, with no changes needed; not yet reviewed by a person. Never use them for tuning.**
+(1)..(K), 46 in 23 papers. **Rechecked by Claude on 29 Dec 2026 at the project owner's request, with no changes needed; the project owner accepted that check the same day (it was not a row-by-row review by a person). Never use them for tuning.**
 
 First run (28 Dec 2026), the honest measurement:
 
