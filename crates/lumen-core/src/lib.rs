@@ -2,6 +2,7 @@
 //! into a running `lumen-sim` scene.
 
 pub mod build;
+pub mod bundle;
 pub mod correct;
 pub mod equation;
 pub mod expr;

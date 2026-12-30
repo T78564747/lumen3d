@@ -1,5 +1,6 @@
 //! Lumen3D desktop app. `lumen-app [file]` opens:
-//! - a Session Spec (`.ron`, `.json`), or
+//! - a Session Spec (`.ron`, `.json`), or a `.lumen` bundle (a session and its data, signed by its author;
+//!   restricted unless the author is trusted), or
 //! - a document or dataset (`.md`, `.markdown`, `.csv`, `.pdf`): ingested into a Concept Graph, an archetype is
 //!   selected and a Spec generated (PRD §6.1-§6.2), with no LLM;
 //!
@@ -22,6 +23,12 @@ use std::path::Path;
 
 mod hosted;
 
+/// The user's author key and trusted authors, beside the library in their home folder.
+fn bundle_keys() -> Option<lumen_ui::bundles::BundleKeys> {
+    let dir = std::path::Path::new(&std::env::var("HOME").ok()?).join(".lumen");
+    Some(lumen_ui::bundles::BundleKeys { author_file: dir.join("author.json"), trusted_file: dir.join("trusted.json") })
+}
+
 /// Load a file for the viewer. Spec files load directly; documents go through ingest and generation
 /// (as `archetype` when given, else the selector's choice), reporting what was chosen and why. When the
 /// selector is unsure, its top archetypes come back as an offer. A `Surface(source: Dataset(..))` gets its
@@ -36,6 +43,21 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
         _ => None,
     });
     let to_table = |t: lumen_ingest::Table, source: String| LoadedTable { source, columns: t.columns, rows: t.rows, header_line: t.header_line };
+    if ext == "lumen" {
+        // A bundle's data comes only from inside it, never from beside it on disk.
+        let path = path.expect("an extension implies a path");
+        let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let b = lumen_core::bundle::read(&bytes, &bundle_keys().map(|k| k.trusted()).unwrap_or_default()).map_err(|e| e.to_string())?;
+        let table = match wants_table(&b.session) {
+            Some(d) => {
+                let csv = b.files.get(&d).ok_or_else(|| format!("dataset {d:?} is not in the bundle"))?;
+                let text = std::str::from_utf8(csv).map_err(|_| format!("dataset {d:?} is not UTF-8 text"))?;
+                lumen_ingest::ingest_csv(&d, text).map_err(|e| format!("dataset {d:?}: {e}"))?.tables.into_iter().next().map(|t| to_table(t, d))
+            }
+            None => None,
+        };
+        return Ok(Loaded { spec: b.session, table, offer: Vec::new(), archetype: String::new(), graph: None, bundle: Some(b.trust) });
+    }
     if !is_document {
         let spec = load_spec(path.map(|p| p.to_string_lossy()).as_deref())?;
         let table = match wants_table(&spec) {
@@ -45,7 +67,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
             }
             None => None,
         };
-        return Ok(Loaded { spec, table, offer: Vec::new(), archetype: String::new(), graph: None });
+        return Ok(Loaded { spec, table, offer: Vec::new(), archetype: String::new(), graph: None, bundle: None });
     }
     let path = path.expect("checked");
     let ingested = lumen_ingest::ingest_path(path).map_err(|e| e.to_string())?;
@@ -69,7 +91,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
     };
     let source = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let table = wants_table(&spec).and(ingested.tables.into_iter().next()).map(|t| to_table(t, source));
-    Ok(Loaded { spec, table, offer, archetype, graph: Some(ingested.graph) })
+    Ok(Loaded { spec, table, offer, archetype, graph: Some(ingested.graph), bundle: None })
 }
 
 const DEPTH_BITS: u8 = 32;
@@ -111,8 +133,9 @@ fn main() -> eframe::Result {
         v.loader = Some(Box::new(|p, a| load(Some(p), a)));
         // The library lives in the user's home folder; nothing in it leaves the machine.
         if let Ok(home) = std::env::var("HOME") { v.library = Some(lumen_ui::library::Library::load(&std::path::Path::new(&home).join(".lumen").join("library.json"))); }
+        v.bundle_keys = bundle_keys();
         v.battery = lumen_ui::library::on_battery();
-        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "docx", "pptx", "md", "markdown", "csv", "parquet", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
+        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["lumen", "pdf", "docx", "pptx", "md", "markdown", "csv", "parquet", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
         match arg.as_deref() {
             Some(path) => v.show(path, loaded),
             None => v.save_path = "lumen-session.ron".into(), // the sandbox, already shown

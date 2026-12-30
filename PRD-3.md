@@ -104,7 +104,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 
 ### Acceptance criteria
 - Exported MP4 plays in common players. Captions match the on-screen steps, and the export is reproducible from the same session.
-- Unsigned bundles open only in restricted mode (no external solvers, no network, no scripts). A tampered signed bundle is rejected.
+- Unsigned bundles open only in restricted mode (no external solvers, no network, no scripts). A tampered signed bundle is rejected. *Done during M4:* a `.lumen` bundle is a zip of the Spec and its data with a manifest of SHA-256 hashes, signed with Ed25519 by its author (`lumen_core::bundle`). A bundle opens fully only when its author's key is trusted (the user's own key, or one added with "Trust …"); unsigned or unknown-author bundles open restricted: external solvers are removed, data comes only from inside the bundle, and Specs hold no scripts or network calls. A changed, added or removed file, or a bad signature, rejects the bundle; unsafe file names and oversized parts are refused. Each author makes their key on their own machine (`~/.lumen/author.json`, readable by them only).
 - Installers pass signature checks on all three platforms.
 - Touch covers every gesture that has a trackpad equivalent, and the keyboard parity rule still holds.
 - Benchmarks are published with method and reference hardware.

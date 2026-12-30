@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 
 #[macro_use]
 mod i18n;
+pub mod bundles;
 mod landscape;
 mod map;
 mod editor;
@@ -50,6 +51,8 @@ pub struct Loaded {
     pub archetype: String,
     /// What was extracted from a document (with the user's corrections applied); None for a Spec file.
     pub graph: Option<lumen_core::graph::ConceptGraph>,
+    /// For a `.lumen` bundle: who signed it. Untrusted bundles arrive restricted (external solvers removed).
+    pub bundle: Option<lumen_core::bundle::Trust>,
 }
 
 pub struct LoadedTable { pub source: String, pub columns: Vec<String>, pub rows: Vec<Vec<String>>, pub header_line: u64 }
@@ -161,6 +164,14 @@ pub struct Viewer {
     library_query: String,
     /// Battery saver: at most 30 frames a second while running.
     pub battery: bool,
+    /// The user's author key and trusted authors (set by the app); None disables signing.
+    pub bundle_keys: Option<bundles::BundleKeys>,
+    /// The open bundle's signer, shown as restricted mode unless trusted; None when not a bundle.
+    trust: Option<lumen_core::bundle::Trust>,
+    /// The author name typed for export; read from the author key on first use.
+    author_name: Option<String>,
+    /// The table behind a data landscape (columns, rows), exported with the session.
+    table: Option<(Vec<String>, Vec<Vec<String>>)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -180,7 +191,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -213,6 +224,7 @@ impl Viewer {
         (v.text_size, v.high_contrast, v.reduced_motion, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
         v.library = self.library.take();
+        (v.bundle_keys, v.author_name, v.trust) = (self.bundle_keys.take(), self.author_name.take(), loaded.bundle.clone());
         if let Some(lib) = v.library.as_mut() {
             let terms = loaded.graph.as_ref().map(|g| g.nodes.iter().filter(|n| matches!(n.kind, lumen_core::graph::NodeKind::Concept | lumen_core::graph::NodeKind::Equation)).take(30).map(|n| n.label.clone()).collect()).unwrap_or_default();
             lib.record_open(path, &v.spec.title, &v.spec.archetype, terms, v.spec.steps.len(), v.spec.quizzes.len());
@@ -227,6 +239,7 @@ impl Viewer {
     /// Give a `Surface(source: Dataset(..))` its table (the Spec references the file; the app reads it).
     pub fn set_table(&mut self, source: &str, columns: &[String], rows: &[Vec<String>], header_line: u64) -> Result<(), String> {
         self.landscape = Some(landscape::from_table(source, columns, rows, header_line)?);
+        self.table = Some((columns.to_vec(), rows.to_vec()));
         Ok(())
     }
 
@@ -422,6 +435,46 @@ impl Viewer {
         *self.status.lock().expect("status lock") = msg;
     }
 
+    /// Write this session and its data as a `.lumen` bundle next to the save path, signed with the user's author key.
+    fn export_bundle(&mut self) {
+        let stem = self.save_path.file_name().map(|n| n.to_string_lossy().trim_end_matches(".ron").trim_end_matches(".session").to_string()).unwrap_or_default();
+        let path = self.save_path.with_file_name(format!("{stem}.lumen"));
+        let result = (|| -> Result<Option<String>, String> {
+            let author = match &self.bundle_keys { Some(k) => Some(k.author_named(self.author_name.as_deref().unwrap_or_default())?), None => None };
+            let spec = self.current_spec();
+            let mut files = std::collections::BTreeMap::new();
+            if let (Some(d), Some((cols, rows))) = (bundles::dataset_name(&spec), &self.table) { files.insert(d, bundles::csv(cols, rows)); }
+            std::fs::write(&path, lumen_core::bundle::write(&spec, &files, author.as_ref())?).map_err(|e| e.to_string())?;
+            Ok(author.map(|a| a.name))
+        })();
+        *self.status.lock().expect("status lock") = match result {
+            Ok(Some(author)) => { self.author_name = Some(author.clone()); tr!("bundle-exported-signed", path = path.display(), author = author) }
+            Ok(None) => tr!("bundle-exported", path = path.display()),
+            Err(e) => tr!("bundle-export-failed", path = path.display(), error = e),
+        };
+    }
+
+    /// Restricted-mode notice for an open bundle, with a way to trust its author (the bundle then reopens fully).
+    fn bundle_notice(&mut self, ui: &mut egui::Ui) {
+        use lumen_core::bundle::Trust;
+        let Some(trust) = self.trust.clone() else { return };
+        let warn = |ui: &mut egui::Ui, text: String| { ui.label(egui::RichText::new(text).strong().color(ui.visuals().warn_fg_color)); };
+        match trust {
+            Trust::Trusted { author } => { ui.label(egui::RichText::new(tr!("bundle-trusted", author = author.as_str())).small()); }
+            Trust::Unsigned => warn(ui, tr!("bundle-unsigned")),
+            Trust::UnknownAuthor { author, key } => {
+                warn(ui, tr!("bundle-unknown-author", author = author.as_str()));
+                if let Some(keys) = &self.bundle_keys && ui.button(tr!("trust-author", author = author.as_str())).on_hover_text(tr!("trust-author-hint", key = &key[..16.min(key.len())])).clicked() {
+                    match keys.trust(&author, &key) {
+                        Ok(()) => if let Some(doc) = self.doc.as_ref().map(|d| d.path.clone()) { self.open(&doc, None); *self.status.lock().expect("status lock") = tr!("author-trusted", author = author.as_str()); },
+                        Err(e) => *self.status.lock().expect("status lock") = tr!("trust-failed", error = e),
+                    }
+                }
+            }
+        }
+        ui.separator();
+    }
+
     /// Replace the Spec with an edited one (it must validate and build), keeping the file, display settings,
     /// camera and a table-backed landscape.
     fn apply_spec(&mut self, spec: Session) {
@@ -429,9 +482,10 @@ impl Viewer {
         v.loader = self.loader.take();
         v.picker = self.picker.take();
         v.library = self.library.take();
+        (v.bundle_keys, v.author_name, v.trust) = (self.bundle_keys.take(), self.author_name.take(), self.trust.take());
         (v.text_size, v.high_contrast, v.reduced_motion, v.camera, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
-        if v.landscape.is_none() { v.landscape = self.landscape.take(); }
+        if v.landscape.is_none() { (v.landscape, v.table) = (self.landscape.take(), self.table.take()); }
         v.save_path = std::mem::take(&mut self.save_path);
         v.doc = self.doc.take();
         v.status = self.status.clone();
@@ -1110,6 +1164,7 @@ impl Viewer {
             ui.separator();
         }
         ui.heading(&self.spec.title);
+        self.bundle_notice(ui);
         if !self.spec.steps.is_empty() { ui.checkbox(&mut self.guided, tr!("guided-steps")); }
         if self.guided && !self.spec.steps.is_empty() {
             let n = self.spec.steps.len();
@@ -1282,6 +1337,13 @@ impl Viewer {
             if ui.button(tr!("screenshot")).on_hover_text("F12").clicked() { self.screenshot(ui.ctx()); }
             if ui.button(tr!("save-session")).on_hover_text(tr!("save-session-hint", path = self.save_path.display())).clicked() { self.save_session(); }
             if ui.button(tr!("edit-session")).on_hover_text(tr!("edit-session-hint")).clicked() { self.open_editor(); }
+        });
+        ui.horizontal(|ui| {
+            if self.author_name.is_none() { self.author_name = Some(self.bundle_keys.as_ref().and_then(|k| k.author()).map(|a| a.name).unwrap_or_default()); }
+            let l = ui.label(tr!("bundle-author"));
+            if let Some(name) = self.author_name.as_mut() { ui.add(egui::TextEdit::singleline(name).desired_width(110.0).hint_text(tr!("bundle-author-hint"))).labelled_by(l.id); }
+            let stem = self.save_path.file_name().map(|n| n.to_string_lossy().trim_end_matches(".ron").trim_end_matches(".session").to_string()).unwrap_or_default();
+            if ui.button(tr!("export-bundle")).on_hover_text(tr!("export-bundle-hint", path = self.save_path.with_file_name(format!("{stem}.lumen")).display())).clicked() { self.export_bundle(); }
         });
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
@@ -2420,7 +2482,7 @@ mod open_tests {
                 if p.ends_with("bad.md") { return Err("unreadable".into()); }
                 let spec = Session::from_ron(&format!(r#"Session(version: 1, seed: 0, title: "Opened {}", archetype: "waves", level: Intro,
                     entities: [Wave(id: "s", setup: String(length: 2.0, mode: 2, speed: 4.0))])"#, a.unwrap_or("auto"))).unwrap();
-                Ok(Loaded { spec, table: None, offer: vec![("waves".into(), 0.3), ("mechanics".into(), 0.25)], archetype: a.unwrap_or("waves").into(), graph: None })
+                Ok(Loaded { spec, table: None, offer: vec![("waves".into(), 0.3), ("mechanics".into(), 0.25)], archetype: a.unwrap_or("waves").into(), graph: None, bundle: None })
             }));
             v.picker = Some(Box::new(|| Some("picked.md".into())));
             v
@@ -2673,7 +2735,7 @@ mod correction_ui_tests {
         let loader: Loader = Box::new(|p, a| {
             let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
             let spec = match a { Some(a) => lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, None => lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?.0 };
-            Ok(Loaded { spec, table: None, offer: Vec::new(), archetype: a.unwrap_or("mechanics").into(), graph: Some(i.graph) })
+            Ok(Loaded { spec, table: None, offer: Vec::new(), archetype: a.unwrap_or("mechanics").into(), graph: Some(i.graph), bundle: None })
         });
         let first = loader(&doc, None).unwrap();
         let eq = first.graph.as_ref().unwrap().nodes.iter().find(|n| n.equation.is_some()).unwrap().clone();
@@ -2905,7 +2967,7 @@ mod scene_description_tests {
                 let (spec, archetype) = match a { Some(a) => (lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, a.to_string()), None => { let (s, _) = lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?; let a = s.archetype.clone(); (s, a) } };
                 let source = p.file_name().unwrap().to_string_lossy().into_owned();
                 let table = i.tables.into_iter().next().filter(|_| archetype == "data_landscape").map(|t| LoadedTable { source, columns: t.columns, rows: t.rows, header_line: t.header_line });
-                Ok(Loaded { spec, table, offer: Vec::new(), archetype, graph: Some(i.graph) })
+                Ok(Loaded { spec, table, offer: Vec::new(), archetype, graph: Some(i.graph), bundle: None })
             }));
             v
         });
@@ -3007,7 +3069,7 @@ mod library_view_tests {
         let loader = |p: &std::path::Path, a: Option<&str>| -> Result<Loaded, String> {
             let i = lumen_ingest::ingest_path(p).map_err(|e| e.to_string())?;
             let spec = match a { Some(a) => lumen_gen::generate(&i.graph, a).map_err(|e| e.to_string())?, None => lumen_gen::generate_auto(&i.graph).map_err(|e| e.to_string())?.0 };
-            Ok(Loaded { archetype: spec.archetype.clone(), spec, table: None, offer: Vec::new(), graph: Some(i.graph) })
+            Ok(Loaded { archetype: spec.archetype.clone(), spec, table: None, offer: Vec::new(), graph: Some(i.graph), bundle: None })
         };
         let (d, lf) = (dir.clone(), lib_file.clone());
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| {
@@ -3062,7 +3124,7 @@ mod idle_tests {
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).with_pixels_per_point(2.0).build_eframe(move |_| {
             let mut v = Viewer::new(spec.clone(), false);
             v.library = Some(library::Library::load(&d2.join("library.json")));
-            v.show(&d2.join("projectile-notes.md"), Loaded { archetype: spec.archetype.clone(), spec: spec.clone(), table: None, offer: Vec::new(), graph: Some(g2.clone()) });
+            v.show(&d2.join("projectile-notes.md"), Loaded { bundle: None, archetype: spec.archetype.clone(), spec: spec.clone(), table: None, offer: Vec::new(), graph: Some(g2.clone()) });
             v.paused = true;
             v
         });
@@ -3085,5 +3147,83 @@ mod idle_tests {
         h.state_mut().paused = false;
         h.step();
         assert!(h.ctx.has_requested_repaint(), "the check can see a running viewer's requests");
+    }
+}
+
+#[cfg(test)]
+mod bundle_view_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+    use lumen_core::bundle::Trust;
+
+    /// A loader like the app's for `.lumen` files: trusted keys from `keys`, data only from the bundle.
+    fn bundle_loader(keys: bundles::BundleKeys) -> Loader {
+        Box::new(move |p, _| {
+            let b = lumen_core::bundle::read(&std::fs::read(p).map_err(|e| e.to_string())?, &keys.trusted()).map_err(|e| e.to_string())?;
+            let table = bundles::dataset_name(&b.session).and_then(|d| b.files.get(&d).map(|c| (d, c.clone()))).map(|(d, c)| {
+                let t = lumen_ingest::ingest_csv(&d, std::str::from_utf8(&c).unwrap()).unwrap().tables.remove(0);
+                LoadedTable { source: d, columns: t.columns, rows: t.rows, header_line: t.header_line }
+            });
+            Ok(Loaded { spec: b.session, table, offer: Vec::new(), archetype: String::new(), graph: None, bundle: Some(b.trust) })
+        })
+    }
+
+    /// PRD-3 §8: Ada exports a signed bundle; Bo opens it in restricted mode, trusts Ada with one button, and it
+    /// reopens fully. Ada's own bundles open fully for her. The author key file is private to its owner.
+    #[test]
+    fn export_open_restricted_then_trust() {
+        let dir = std::env::temp_dir().join(format!("lumen-ui-bundle-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let keys = |who: &str| bundles::BundleKeys { author_file: dir.join(who).join("author.json"), trusted_file: dir.join(who).join("trusted.json") };
+        // Ada exports.
+        let mut v = Viewer::new(load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap(), false);
+        v.bundle_keys = Some(keys("ada"));
+        v.author_name = Some("Ada".into());
+        v.save_path = dir.join("throw.session.ron");
+        v.export_bundle();
+        let file = dir.join("throw.lumen");
+        assert!(file.exists(), "{}", v.status.lock().unwrap());
+        assert!(v.status.lock().unwrap().contains("signed by Ada"), "{}", v.status.lock().unwrap());
+        #[cfg(unix)] { use std::os::unix::fs::PermissionsExt; assert_eq!(std::fs::metadata(dir.join("ada/author.json")).unwrap().permissions().mode() & 0o777, 0o600); }
+        assert_eq!(lumen_core::bundle::read(&std::fs::read(&file).unwrap(), &keys("ada").trusted()).unwrap().trust, Trust::Trusted { author: "Ada".into() }, "Ada trusts herself");
+
+        // Bo opens it: restricted, with a button to trust Ada.
+        let f = file.clone();
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(load_spec(None).unwrap(), false);
+            v.loader = Some(bundle_loader(bundles::BundleKeys { author_file: f.with_file_name("bo/author.json"), trusted_file: f.with_file_name("bo/trusted.json") }));
+            v.bundle_keys = Some(bundles::BundleKeys { author_file: f.with_file_name("bo/author.json"), trusted_file: f.with_file_name("bo/trusted.json") });
+            v.open(&f, None);
+            v.paused = true;
+            v
+        });
+        h.step();
+        assert!(matches!(h.state().trust, Some(Trust::UnknownAuthor { .. })));
+        h.get_by_label_contains("Restricted mode: signed by Ada");
+        h.get_by_label("Trust Ada").click(); h.step(); h.step();
+        assert_eq!(h.state().trust, Some(Trust::Trusted { author: "Ada".into() }), "reopened fully: {}", h.state().status.lock().unwrap());
+        h.get_by_label_contains("Signed by Ada (trusted)");
+        assert!(keys("bo").trusted().contains(&keys("ada").author().unwrap().public_hex()));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Without keys the export is unsigned and opens restricted; a data landscape's table travels in the bundle.
+    #[test]
+    fn unsigned_export_carries_its_data() {
+        let dir = std::env::temp_dir().join(format!("lumen-ui-bundle-data-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let csv = lumen_ingest::ingest_csv("planets.csv", &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/planets.csv")).unwrap()).unwrap();
+        let mut v = Viewer::new(lumen_gen::generate(&csv.graph, "data_landscape").unwrap(), false);
+        let t = &csv.tables[0];
+        v.set_table("planets.csv", &t.columns, &t.rows, t.header_line).unwrap();
+        v.save_path = dir.join("planets.session.ron");
+        v.export_bundle();
+        assert!(v.status.lock().unwrap().contains("(unsigned)"), "{}", v.status.lock().unwrap());
+        let b = lumen_core::bundle::read(&std::fs::read(dir.join("planets.lumen")).unwrap(), &[]).unwrap();
+        assert_eq!(b.trust, Trust::Unsigned);
+        let d = bundles::dataset_name(&b.session).expect("the landscape names its dataset");
+        let back = lumen_ingest::ingest_csv(&d, std::str::from_utf8(&b.files[&d]).unwrap()).unwrap();
+        assert_eq!((&back.tables[0].columns, &back.tables[0].rows), (&t.columns, &t.rows), "the table round-trips");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
