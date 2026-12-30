@@ -141,7 +141,7 @@ impl LumenServer {
         f(&mut guard)
     }
 
-    #[tool(description = "Read a document into a Concept Graph: a Markdown, CSV, PDF (scans by OCR), LaTeX, HTML, JSON or Jupyter file inside a folder this agent may read (`path`), or inline text (`text`, with `media_type` markdown, csv, latex, html, json or jupyter). Returns graph_id.")]
+    #[tool(description = "Read a document into a Concept Graph: a Markdown, CSV, PDF (scans by OCR), LaTeX, HTML, JSON, Jupyter, Word (.docx) or PowerPoint (.pptx) file inside a folder this agent may read (`path`), or inline text (`text`, with `media_type` markdown, csv, latex, html, json or jupyter). Returns graph_id.")]
     async fn ingest(&self, Parameters(input): Parameters<IngestInput>, ctx: RequestContext<RoleServer>) -> Result<CallToolResult, ErrorData> {
         reply(self.with_engine(&ctx, |e| e.ingest(input)))
     }

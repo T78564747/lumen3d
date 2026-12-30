@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read a document. Give `path` (inside a granted folder; .md, .csv, .pdf (scans by OCR), .tex, .html, .json, .ipynb) or inline `text`.",
+  "description": "Read a document. Give `path` (inside a granted folder; .md, .csv, .pdf (scans by OCR), .tex, .html, .json, .ipynb, .docx, .pptx) or inline `text`.",
   "properties": {
     "media_type": {
       "description": "For `text`: \"markdown\" (default) or \"csv\".",

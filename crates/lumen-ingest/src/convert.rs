@@ -141,7 +141,7 @@ pub fn ingest_latex(name: &str, text: &str) -> Result<Ingested, IngestError> { i
 pub fn ingest_html(name: &str, text: &str) -> Result<Ingested, IngestError> { ingest_markdown(name, &html_to_markdown(text)) }
 
 /// Point Markdown line locators at (cell, line) or (page) of the original, from a line -> place map.
-fn remap(ing: &mut Ingested, place: impl Fn(u32) -> Option<Locator>) {
+pub(crate) fn remap(ing: &mut Ingested, place: impl Fn(u32) -> Option<Locator>) {
     let fix = |l: &mut Locator| if let Locator::Heading { line, .. } = l && let Some(p) = place(*line) { *l = p; };
     for n in &mut ing.graph.nodes { for p in &mut n.provenance { fix(&mut p.locator); } }
     for e in &mut ing.graph.edges { if let Some(p) = &mut e.provenance { fix(&mut p.locator); } }

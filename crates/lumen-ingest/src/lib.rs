@@ -1,15 +1,18 @@
 //! lumen-ingest (PRD §6.1): documents and data in, a provenance-linked Concept Graph out.
-//! Markdown, CSV and PDF with a text layer (P0, M1); LaTeX, HTML, JSON, Jupyter, and OCR for scanned PDFs (M3).
+//! Markdown, CSV and PDF with a text layer (P0, M1); LaTeX, HTML, JSON, Jupyter, and OCR for scanned PDFs (M3);
+//! Word (.docx) and PowerPoint (.pptx) (M4).
 
 mod convert;
 mod csvdoc;
 mod markdown;
+mod office;
 mod pdf;
 
 pub use convert::{html_to_markdown, ingest_html, ingest_json, ingest_jupyter, ingest_latex, ingest_scanned_pdf, latex_to_markdown};
 pub use csvdoc::ingest_csv;
 pub use lumen_core::graph::ConceptGraph;
 pub use markdown::ingest_markdown;
+pub use office::{ingest_docx, ingest_pptx};
 pub use pdf::ingest_pdf;
 
 /// PRD §6.1 default limits.
@@ -62,10 +65,11 @@ pub fn ingest_path(path: &std::path::Path) -> Result<Ingested, IngestError> {
     let meta = std::fs::metadata(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())))?;
     if meta.len() as usize > MAX_DOCUMENT_BYTES { return Err(IngestError::LimitExceeded(format!("{name} is {} bytes (limit {MAX_DOCUMENT_BYTES})", meta.len()))); }
     let text = || std::fs::read_to_string(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())));
+    let bytes = || std::fs::read(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())));
     let mut ingested = match ext.as_str() {
         "md" | "markdown" => ingest_markdown(&name, &text()?),
         "csv" => ingest_csv(&name, &text()?),
-        "pdf" => match ingest_pdf(&name, &std::fs::read(path).map_err(|e| IngestError::Unreadable(format!("{}: {e}", path.display())))?) {
+        "pdf" => match ingest_pdf(&name, &bytes()?) {
             Err(IngestError::NoTextLayer(_)) => ingest_scanned_pdf(&name, path),
             other => other,
         },
@@ -73,6 +77,8 @@ pub fn ingest_path(path: &std::path::Path) -> Result<Ingested, IngestError> {
         "html" | "htm" => ingest_html(&name, &text()?),
         "json" => ingest_json(&name, &text()?),
         "ipynb" => ingest_jupyter(&name, &text()?),
+        "docx" => ingest_docx(&name, &bytes()?),
+        "pptx" => ingest_pptx(&name, &bytes()?),
         other => Err(IngestError::UnsupportedFormat(format!("{name}: .{other} files are not supported yet"))),
     }?;
     // The user's corrections to this document, re-applied on every ingest (PRD-2 §6.1).

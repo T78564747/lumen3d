@@ -9,7 +9,9 @@ csv = "1.4.0"
 lumen-core = { version = "0.1.0", path = "../lumen-core" }
 pdf-extract = "0.12"
 pulldown-cmark = { version = "0.13.6", default-features = false }
+quick-xml = "0.41"
 serde_json = { version = "1.0.157", features = ["preserve_order"] } # JSON tables keep the source column order
+zip = { version = "9.5", default-features = false, features = ["deflate-flate2-zlib-rs"] } # DOCX/PPTX are zip archives; deflate only
 
 [dev-dependencies]
 lopdf = "0.42"
