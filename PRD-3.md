@@ -97,7 +97,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 ### Features
 - **Narrated walkthrough video export** (steps, captions, text-to-speech; MP4). This is goal 7.
 - **Signed `.lumen` bundles,** with restricted mode for unsigned ones.
-- **Ingest** PPTX, DOCX and Parquet.
+- **Ingest** PPTX, DOCX and Parquet. *Done during M4:* Word and PowerPoint files read with their headings, bold terms, values, tables and Office Math equations (provenance by paragraph or slide); Parquet tables (snappy, gzip or zstd) read as CSV would be.
 - **Touch support** and a second UI language.
 - **Signed releases** for Windows, macOS and Linux, tested on the PRD's reference hardware.
 - **Published benchmarks** and pilot results from the intro mechanics course.

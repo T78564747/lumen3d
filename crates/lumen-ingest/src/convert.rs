@@ -197,6 +197,38 @@ pub fn ingest_json(name: &str, text: &str) -> Result<Ingested, IngestError> {
     ingest_markdown(name, &md)
 }
 
+/// Parquet (M4): its rows become a table, as CSV would. Numbers keep their plain form (not `9.8E0`); dates and
+/// times read as text, nested columns as their printed form. Snappy, gzip and zstd compression are read.
+pub fn ingest_parquet(name: &str, path: &std::path::Path) -> Result<Ingested, IngestError> {
+    use parquet::file::reader::{FileReader, SerializedFileReader};
+    use parquet::record::Field;
+    let bad = |e: parquet::errors::ParquetError| {
+        let m = e.to_string();
+        IngestError::Unreadable(if m.contains("Disabled feature") { format!("{name}: {m}; save it with snappy, gzip or zstd compression") } else { format!("{name}: not a readable Parquet file ({m})") })
+    };
+    let file = std::fs::File::open(path).map_err(|e| IngestError::Unreadable(format!("{name}: {e}")))?;
+    let reader = SerializedFileReader::new(file).map_err(bad)?;
+    let meta = reader.metadata().file_metadata();
+    if meta.num_rows().max(0) as usize > crate::MAX_DATASET_ROWS { return Err(IngestError::LimitExceeded(format!("{name} has {} rows (limit {})", meta.num_rows(), crate::MAX_DATASET_ROWS))); }
+    let columns: Vec<String> = meta.schema_descr().root_schema().get_fields().iter().map(|f| f.name().to_string()).collect();
+    let mut w = csv::Writer::from_writer(Vec::new());
+    let csv_err = |e: csv::Error| IngestError::Unreadable(e.to_string());
+    w.write_record(&columns).map_err(csv_err)?;
+    for row in reader.get_row_iter(None).map_err(bad)? {
+        let row = row.map_err(bad)?;
+        w.write_record(row.get_column_iter().map(|(_, f)| match f {
+            Field::Null => String::new(),
+            Field::Str(s) => s.clone(),
+            Field::Float(v) => v.to_string(),
+            Field::Double(v) => v.to_string(),
+            Field::Float16(v) => v.to_string(),
+            other => other.to_string(),
+        })).map_err(csv_err)?;
+    }
+    let csv_text = String::from_utf8(w.into_inner().map_err(|e| IngestError::Unreadable(e.to_string()))?).map_err(|e| IngestError::Unreadable(e.to_string()))?;
+    ingest_csv(name, &csv_text)
+}
+
 /// OCR gives plain text: mark short title-like lines as headings and wrap `a = b c` formulas in `$...$`, so the
 /// Markdown reader finds concepts and equations. One output line per input line.
 pub fn ocr_to_markdown(text: &str) -> String {
@@ -324,6 +356,46 @@ mod tests {
         let ing = ingest_json("notes.json", r#"{"topic": "Projectile motion", "facts": {"g": 9.81, "launch": "45 degrees gives the longest range"}}"#).unwrap();
         assert!(!ing.graph.nodes.is_empty());
         assert!(ingest_json("bad.json", "{oops").is_err());
+    }
+
+    /// Parquet: a typed table (doubles, an optional string column with a gap) in snappy and zstd row groups reads
+    /// as a table with plain numbers and units from the headers, as CSV does.
+    #[test]
+    fn parquet_rows_become_a_table() {
+        use parquet::basic::{Compression, ZstdLevel};
+        use parquet::data_type::{ByteArray, ByteArrayType, DoubleType};
+        use parquet::file::{properties::WriterProperties, writer::SerializedFileWriter};
+        let dir = std::env::temp_dir().join(format!("lumen-parquet-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("fall.parquet");
+        let schema = std::sync::Arc::new(parquet::schema::parser::parse_message_type("message fall { REQUIRED DOUBLE t_s; REQUIRED DOUBLE height_m; OPTIONAL BYTE_ARRAY note (UTF8); }").unwrap());
+        for (k, codec) in [Compression::SNAPPY, Compression::ZSTD(ZstdLevel::default())].into_iter().enumerate() {
+            let props = std::sync::Arc::new(WriterProperties::builder().set_compression(codec).build());
+            let file = std::fs::File::create(if k == 0 { path.clone() } else { dir.join("z.parquet") }).unwrap();
+            let mut w = SerializedFileWriter::new(file, schema.clone(), props).unwrap();
+            let mut rg = w.next_row_group().unwrap();
+            let mut col = 0;
+            while let Some(mut c) = rg.next_column().unwrap() {
+                match col {
+                    0 => { c.typed::<DoubleType>().write_batch(&[0.0, 0.5, 1.0], None, None).unwrap(); }
+                    1 => { c.typed::<DoubleType>().write_batch(&[20.0, 18.775, 15.1], None, None).unwrap(); }
+                    _ => { c.typed::<ByteArrayType>().write_batch(&[ByteArray::from("dropped"), ByteArray::from("landed")], Some(&[1, 0, 1]), None).unwrap(); }
+                }
+                c.close().unwrap();
+                col += 1;
+            }
+            rg.close().unwrap();
+            w.close().unwrap();
+        }
+        for p in [path.clone(), dir.join("z.parquet")] {
+            let ing = crate::ingest_path(&p).unwrap();
+            let t = &ing.tables[0];
+            assert_eq!(t.columns, ["t_s", "height_m", "note"]);
+            assert_eq!(t.rows, [["0", "20", "dropped"], ["0.5", "18.775", ""], ["1", "15.1", "landed"]], "plain numbers, an empty cell for a null");
+        }
+        std::fs::write(dir.join("bad.parquet"), b"not parquet").unwrap();
+        assert!(matches!(crate::ingest_path(&dir.join("bad.parquet")), Err(IngestError::Unreadable(m)) if m.contains("not a readable Parquet file")));
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     /// OCR, end to end when poppler and tesseract are installed (skipped otherwise): a PDF rendered from an image

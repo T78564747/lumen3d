@@ -30,7 +30,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
     let ext = path.and_then(|p| p.extension()).map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     // A .json file may be a Spec (tried first) or a document.
     let json_spec = ext == "json" && path.and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|t| lumen_core::spec::Session::from_json(&t).is_ok());
-    let is_document = !json_spec && ["md", "markdown", "csv", "pdf", "tex", "latex", "html", "htm", "json", "ipynb", "docx", "pptx"].contains(&ext.as_str());
+    let is_document = !json_spec && ["md", "markdown", "csv", "pdf", "tex", "latex", "html", "htm", "json", "ipynb", "docx", "pptx", "parquet"].contains(&ext.as_str());
     let wants_table = |spec: &lumen_core::spec::Session| spec.entities.iter().find_map(|e| match e {
         Entity::Surface { source: SurfaceSource::Dataset(d), .. } => Some(d.clone()),
         _ => None,
@@ -112,7 +112,7 @@ fn main() -> eframe::Result {
         // The library lives in the user's home folder; nothing in it leaves the machine.
         if let Ok(home) = std::env::var("HOME") { v.library = Some(lumen_ui::library::Library::load(&std::path::Path::new(&home).join(".lumen").join("library.json"))); }
         v.battery = lumen_ui::library::on_battery();
-        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "docx", "pptx", "md", "markdown", "csv", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
+        v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["pdf", "docx", "pptx", "md", "markdown", "csv", "parquet", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));
         match arg.as_deref() {
             Some(path) => v.show(path, loaded),
             None => v.save_path = "lumen-session.ron".into(), // the sandbox, already shown

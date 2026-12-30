@@ -160,7 +160,7 @@ impl Engine {
                     "html" | "text/html" => lumen_ingest::ingest_html(&name, text).map_err(ingest_error)?,
                     "json" | "application/json" => lumen_ingest::ingest_json(&name, text).map_err(ingest_error)?,
                     "jupyter" | "application/x-ipynb+json" => lumen_ingest::ingest_jupyter(&name, text).map_err(ingest_error)?,
-                    other => return Err(err(ErrorCode::UnsupportedFormat, format!("inline media_type {other:?}: use markdown, csv, latex, html, json or jupyter (PDF, Word and PowerPoint files by path)"))),
+                    other => return Err(err(ErrorCode::UnsupportedFormat, format!("inline media_type {other:?}: use markdown, csv, latex, html, json or jupyter (PDF, Word, PowerPoint and Parquet files by path)"))),
                 }
             }
             _ => return Err(err(ErrorCode::InvalidInput, "give exactly one of path or text")),

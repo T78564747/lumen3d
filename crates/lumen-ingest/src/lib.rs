@@ -1,6 +1,6 @@
 //! lumen-ingest (PRD §6.1): documents and data in, a provenance-linked Concept Graph out.
 //! Markdown, CSV and PDF with a text layer (P0, M1); LaTeX, HTML, JSON, Jupyter, and OCR for scanned PDFs (M3);
-//! Word (.docx) and PowerPoint (.pptx) (M4).
+//! Word (.docx), PowerPoint (.pptx) and Parquet (M4).
 
 mod convert;
 mod csvdoc;
@@ -8,7 +8,7 @@ mod markdown;
 mod office;
 mod pdf;
 
-pub use convert::{html_to_markdown, ingest_html, ingest_json, ingest_jupyter, ingest_latex, ingest_scanned_pdf, latex_to_markdown};
+pub use convert::{html_to_markdown, ingest_html, ingest_json, ingest_jupyter, ingest_latex, ingest_parquet, ingest_scanned_pdf, latex_to_markdown};
 pub use csvdoc::ingest_csv;
 pub use lumen_core::graph::ConceptGraph;
 pub use markdown::ingest_markdown;
@@ -79,6 +79,7 @@ pub fn ingest_path(path: &std::path::Path) -> Result<Ingested, IngestError> {
         "ipynb" => ingest_jupyter(&name, &text()?),
         "docx" => ingest_docx(&name, &bytes()?),
         "pptx" => ingest_pptx(&name, &bytes()?),
+        "parquet" => ingest_parquet(&name, path),
         other => Err(IngestError::UnsupportedFormat(format!("{name}: .{other} files are not supported yet"))),
     }?;
     // The user's corrections to this document, re-applied on every ingest (PRD-2 §6.1).
