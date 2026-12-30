@@ -1,4 +1,4 @@
-# Lumen3D viewer UI strings (PRD §6.6: Fluent from M1; English only in v1).
+# Lumen3D viewer UI strings (PRD §6.6: Fluent from M1). Spanish is in ../es/main.ftl (M4); keep the two in step.
 # Numbers arrive already formatted, so translations keep the same precision.
 
 ## Panel: lesson
@@ -66,6 +66,7 @@ high-contrast = High contrast
 reduced-motion = Reduced motion (start paused)
 latency = Input to frame: { $p50 } ms median, { $p99 } ms p99 over { $n } input frames (target 16 ms)
 latency-none = Input to frame: no input measured yet
+language = Language (idioma)
 
 ## Panel: physics switches
 world-switches = World switches
@@ -133,7 +134,7 @@ no-finite-values = { $latex } has no finite values on [-2, 2]²
 
 ## Opening documents
 open-button = Open…
-open-hint = Open a PDF, Markdown, CSV or Spec file (Cmd+O). You can also drop a file on the window.
+open-hint = Open a PDF, Word, PowerPoint, Markdown, CSV, .lumen bundle or Spec file (Cmd+O). You can also drop a file on the window.
 open-failed = Could not open { $path }: { $error }
 drop-to-open = Drop to open
 offer-heading = Not sure which simulation fits this document. Pick one:
@@ -265,3 +266,15 @@ library-missing = { $path } is no longer there.
 battery-mode = Battery saver (30 frames a second)
 battery-mode-hint = Turned on at start when the computer is on battery.
 equation-lagging = Running slower than real time on this computer; the results are unchanged.
+
+## Formulas read aloud (scene description)
+math-plus = plus
+math-minus = minus
+math-over = over
+math-squared = squared
+math-cubed = cubed
+math-power = to the power
+math-sqrt = square root of
+math-of = of
+math-sub = sub
+math-pi = pi

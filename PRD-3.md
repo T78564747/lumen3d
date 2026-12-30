@@ -98,7 +98,7 @@ Known gap: unseen-paper selector accuracy (75%) is well below tuning accuracy (9
 - **Narrated walkthrough video export** (steps, captions, text-to-speech; MP4). This is goal 7.
 - **Signed `.lumen` bundles,** with restricted mode for unsigned ones.
 - **Ingest** PPTX, DOCX and Parquet. *Done during M4:* Word and PowerPoint files read with their headings, bold terms, values, tables and Office Math equations (provenance by paragraph or slide); Parquet tables (snappy, gzip or zstd) read as CSV would be.
-- **Touch support** and a second UI language.
+- **Touch support** and a second UI language. *Done during M4:* Spanish (`es`) next to English: every interface string, the Scene Description and spoken formulas ("menos", "al cuadrado"); chosen by `LUMEN_LANG` or the system language, switchable in Display; a test keeps the two files message-for-message with the same variables. Lesson text from documents and templates stays in its own language.
 - **Signed releases** for Windows, macOS and Linux, tested on the PRD's reference hardware.
 - **Published benchmarks** and pilot results from the intro mechanics course.
 

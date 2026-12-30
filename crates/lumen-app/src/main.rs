@@ -11,6 +11,8 @@
 //! agent's sessions can be shown in the window (`show_session`) and the user's changes reach the agent as
 //! notifications. GRANTS are the `lumen` CLI's: --allow-read DIR, --allow-write DIR, --tools a,b,c.
 //!
+//! The interface is in English or Spanish: `LUMEN_LANG=es` (or the system language) chooses; Display switches it.
+//!
 //! Measurement modes for the M0 comparison (PRD §8.2):
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
 //! - `LUMEN_PAUSED=1`: start paused (for idle CPU / RAM measurement).
@@ -129,6 +131,8 @@ fn main() -> eframe::Result {
     };
     eframe::run_native("Lumen3D", options, Box::new(move |cc| {
         let gpu = cc.wgpu_render_state.as_ref().map(|rs| lumen_render::gpu::init(rs, DEPTH_BITS)).is_some();
+        // Interface language: LUMEN_LANG (e.g. es, en), else the system's; English when neither is offered.
+        lumen_ui::set_language(&std::env::var("LUMEN_LANG").ok().or_else(sys_locale::get_locale).unwrap_or_default());
         let mut v = Viewer::new(lumen_core::spec::Session::from_ron(lumen_ui::DEFAULT_SPEC).expect("built-in sandbox"), gpu);
         v.loader = Some(Box::new(|p, a| load(Some(p), a)));
         // The library lives in the user's home folder; nothing in it leaves the machine.

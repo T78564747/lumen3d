@@ -2955,6 +2955,7 @@ dependencies = [
  "lumen-ui",
  "rfd",
  "serde_json",
+ "sys-locale",
  "tokio",
 ]
 

@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 #[macro_use]
 mod i18n;
 pub mod bundles;
+pub use i18n::{language, set_language, LANGUAGES};
 mod landscape;
 mod map;
 mod editor;
@@ -522,7 +523,7 @@ impl Viewer {
         for e in &self.scene.equations {
             match &e.kind {
                 RunKind::Ode(r) => {
-                    out.push(r.names.iter().zip(&r.sources).map(|(n, s)| format!("d{n}/dt = {}", lumen_core::expr::speak(s))).collect::<Vec<_>>().join("; "));
+                    out.push(r.names.iter().zip(&r.sources).map(|(n, s)| format!("d{n}/dt = {}", lumen_core::expr::speak_in(s, &i18n::math_words()))).collect::<Vec<_>>().join("; "));
                     out.push(r.names.iter().zip(e.state()).map(|(n, v)| format!("{n} = {v:.4}")).collect::<Vec<_>>().join(", "));
                     if let Some(why) = &r.stopped { out.push(why.clone()); }
                 }
@@ -537,7 +538,7 @@ impl Viewer {
             if let Some(i) = self.selected_node {
                 let n = &self.map.nodes[i];
                 // Equation labels are LaTeX: read them as words.
-                let said = |l: &str| if l.contains('\\') { lumen_core::expr::speak(l) } else { l.to_string() };
+                let said = |l: &str| if l.contains('\\') { lumen_core::expr::speak_in(l, &i18n::math_words()) } else { l.to_string() };
                 let linked: Vec<String> = self.map.edges.iter().filter_map(|&(a, b)| if a == i { Some(b) } else if b == i { Some(a) } else { None }).map(|k| said(&self.map.nodes[k].label)).take(8).collect();
                 out.push(tr!("describe-map-selected", label = said(&n.label), kind = n.kind.as_str(), linked = linked.join(", ")));
             } else { out.push(tr!("describe-map-hint")); }
@@ -547,7 +548,8 @@ impl Viewer {
         }
         if self.tools.stopwatch(self.sim_time) > 0.0 { out.push(tr!("stopwatch-reading", t = format!("{:.3}", self.tools.stopwatch(self.sim_time)))); }
         out.push(tr!("describe-grade", grade = match self.scene.grade { Grade::VerifiedEngineering => tr!("grade-verified"), Grade::SimplifiedPreview => tr!("grade-preview") }));
-        out.into_iter().map(|l| lumen_core::expr::speak_text(&l)).collect() // `$...$` maths from documents (step text) in words
+        let words = i18n::math_words();
+        out.into_iter().map(|l| lumen_core::expr::speak_text_in(&l, &words)).collect() // `$...$` maths from documents (step text) in words
     }
 
     /// Save the learner's progress in the open document (furthest step, quizzes right) to the library.
@@ -1349,6 +1351,14 @@ impl Viewer {
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
         self.library_panel(ui);
         egui::CollapsingHeader::new(tr!("display")).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let l = ui.label(tr!("language"));
+                let mut lang = language();
+                egui::ComboBox::from_id_salt("language").selected_text(LANGUAGES.iter().find(|(c, _)| *c == lang).map_or("English", |(_, n)| n)).show_ui(ui, |ui| {
+                    for (code, name) in LANGUAGES { ui.selectable_value(&mut lang, code, name); }
+                }).response.labelled_by(l.id);
+                if lang != language() { set_language(lang); }
+            });
             ui.checkbox(&mut self.battery, tr!("battery-mode")).on_hover_text(tr!("battery-mode-hint"));
             ui.add(egui::Slider::new(&mut self.text_size, 0.8..=2.0).text(tr!("text-size")));
             ui.checkbox(&mut self.high_contrast, tr!("high-contrast"));
@@ -3225,5 +3235,33 @@ mod bundle_view_tests {
         let back = lumen_ingest::ingest_csv(&d, std::str::from_utf8(&b.files[&d]).unwrap()).unwrap();
         assert_eq!((&back.tables[0].columns, &back.tables[0].rows), (&t.columns, &t.rows), "the table round-trips");
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod spanish_view_tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    /// PRD-3 §8: the second interface language. In Spanish the panel, the Scene Description and spoken formulas
+    /// are Spanish; the lesson's own text (from the document or template) stays as written.
+    #[test]
+    fn the_viewer_in_spanish() {
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1400.0)).build_eframe(|_| {
+            set_language("es");
+            let mut v = Viewer::new(load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap(), false);
+            v.paused = true;
+            v.describe_open = true;
+            v
+        });
+        h.step(); h.step();
+        for label in ["Pasos guiados (desactivado = exploración libre)", "Parámetros", "Guardar sesión", "Exportar paquete (.lumen)", "Herramientas: regla, transportador, cronómetro"] { h.get_by_label(label); }
+        let d = h.state().scene_description();
+        assert!(d[1].starts_with("Paso 1 de 3: A ball is launched"), "Spanish frame, the lesson's own words: {d:?}");
+        assert!(d.iter().any(|l| l.starts_with("En pausa en t =")) && d.iter().any(|l| l.contains("subiendo a")), "{d:?}");
+        assert!(d.last().unwrap().starts_with("Calidad de la física:"));
+        let ode = Viewer::new(crate::equation_view_tests::oscillator(), false).scene_description();
+        assert!(ode.iter().any(|l| l.contains("/dt = ") && (l.contains("menos") || l.contains("más"))) && !ode.iter().any(|l| l.contains("minus") || l.contains("plus")), "spoken maths in Spanish: {ode:?}");
+        set_language("en");
     }
 }

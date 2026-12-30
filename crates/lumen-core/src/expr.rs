@@ -443,53 +443,69 @@ impl Parser {
 
 fn fmt_num(n: f64) -> String { if n.fract() == 0.0 { format!("{}", n as i64) } else { n.to_string() } }
 
+/// The words a formula is spoken with, in the interface language.
+#[derive(Clone, Debug)]
+pub struct MathWords { pub plus: String, pub minus: String, pub over: String, pub squared: String, pub cubed: String, pub power: String, pub sqrt: String, pub of: String, pub sub: String, pub pi: String }
+
+impl MathWords {
+    pub fn english() -> Self {
+        let w = |s: &str| s.to_string();
+        Self { plus: w("plus"), minus: w("minus"), over: w("over"), squared: w("squared"), cubed: w("cubed"), power: w("to the power"), sqrt: w("square root of"), of: w("of"), sub: w("sub"), pi: w("pi") }
+    }
+}
+
 /// An equation read aloud (screen readers say "backslash alpha" for raw LaTeX): `\frac{dx}{dt} = \alpha x - \beta x y`
 /// -> "dx/dt = alpha x minus beta x y". Unparsable sources lose their backslashes and braces instead.
-pub fn speak(src: &str) -> String {
+pub fn speak(src: &str) -> String { speak_in(src, &MathWords::english()) }
+
+/// [`speak`] with the words of another language.
+pub fn speak_in(src: &str, w: &MathWords) -> String {
     let Ok(eq) = parse(src) else {
         let plain: String = src.chars().filter(|c| !matches!(c, '\\' | '{' | '}' | '$')).collect();
         return plain.split_whitespace().collect::<Vec<_>>().join(" ");
     };
-    std::iter::once(&eq.lhs).chain(&eq.rhs).chain(&eq.also).map(say).collect::<Vec<_>>().join(" = ")
+    std::iter::once(&eq.lhs).chain(&eq.rhs).chain(&eq.also).map(|e| say(e, w)).collect::<Vec<_>>().join(" = ")
 }
 
 /// Text with `$...$` / `$$...$$` maths in it, each formula spoken as by [`speak`].
-pub fn speak_text(text: &str) -> String {
+pub fn speak_text(text: &str) -> String { speak_text_in(text, &MathWords::english()) }
+
+pub fn speak_text_in(text: &str, w: &MathWords) -> String {
     let (mut out, mut rest) = (String::new(), text);
     while let Some(start) = rest.find('$') {
         out.push_str(&rest[..start]);
         let delim = if rest[start..].starts_with("$$") { "$$" } else { "$" };
         let body = &rest[start + delim.len()..];
         let Some(end) = body.find(delim) else { return out + &rest[start..]; }; // an unclosed `$` (a price): keep the text
-        out.push_str(&speak(body[..end].trim()));
+        out.push_str(&speak_in(body[..end].trim(), w));
         rest = &body[end + delim.len()..];
     }
     out + rest
 }
 
-fn say(e: &Expr) -> String {
-    let group = |x: &Expr| match x { Expr::Add(..) | Expr::Sub(..) => format!("({})", say(x)), _ => say(x) };
+fn say(e: &Expr, w: &MathWords) -> String {
+    let group = |x: &Expr| match x { Expr::Add(..) | Expr::Sub(..) => format!("({})", say(x, w)), _ => say(x, w) };
     match e {
-        Expr::Num(n) if (n - std::f64::consts::PI).abs() < 1e-12 => "pi".into(),
+        Expr::Num(n) if (n - std::f64::consts::PI).abs() < 1e-12 => w.pi.clone(),
         Expr::Num(n) if (n - std::f64::consts::E).abs() < 1e-12 => "e".into(),
         Expr::Num(n) => fmt_num(*n),
-        Expr::Var(v) => match v.split_once('_') { Some((base, sub)) => format!("{base} sub {sub}"), None => v.clone() },
-        Expr::Neg(x) => format!("minus {}", group(x)),
-        Expr::Add(a, b) => format!("{} plus {}", say(a), say(b)),
-        Expr::Sub(a, b) => format!("{} minus {}", say(a), group(b)),
+        Expr::Var(v) => match v.split_once('_') { Some((base, sub)) => format!("{base} {} {sub}", w.sub), None => v.clone() },
+        Expr::Neg(x) => format!("{} {}", w.minus, group(x)),
+        Expr::Add(a, b) => format!("{} {} {}", say(a, w), w.plus, say(b, w)),
+        Expr::Sub(a, b) => format!("{} {} {}", say(a, w), w.minus, group(b)),
         Expr::Mul(a, b) => format!("{} {}", group(a), group(b)),
         Expr::Div(a, b) => {
             // A derivative `dx/dt` keeps its usual spoken form; anything else is "a over b".
             let d = |x: &Expr| match x { Expr::Mul(p, q) if **p == Expr::Var("d".into()) => match &**q { Expr::Var(v) => Some(v.clone()), _ => None }, _ => None };
-            match (d(a), d(b)) { (Some(x), Some(t)) => format!("d{x}/d{t}"), _ => format!("{} over {}", group(a), group(b)) }
+            match (d(a), d(b)) { (Some(x), Some(t)) => format!("d{x}/d{t}"), _ => format!("{} {} {}", group(a), w.over, group(b)) }
         }
         Expr::Pow(b, p) => match &**p {
-            Expr::Num(n) if *n == 2.0 => format!("{} squared", group(b)),
-            Expr::Num(n) if *n == 3.0 => format!("{} cubed", group(b)),
-            _ => format!("{} to the power {}", group(b), group(p)),
+            Expr::Num(n) if *n == 2.0 => format!("{} {}", group(b), w.squared),
+            Expr::Num(n) if *n == 3.0 => format!("{} {}", group(b), w.cubed),
+            _ => format!("{} {} {}", group(b), w.power, group(p)),
         },
-        Expr::Func(f, x) if f == "sqrt" => format!("square root of {}", group(x)),
-        Expr::Func(f, x) => format!("{f} of {}", group(x)),
+        Expr::Func(f, x) if f == "sqrt" => format!("{} {}", w.sqrt, group(x)),
+        Expr::Func(f, x) => format!("{f} {} {}", w.of, group(x)),
     }
 }
 

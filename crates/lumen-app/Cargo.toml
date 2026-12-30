@@ -16,4 +16,5 @@ lumen-sdk = { version = "0.1.0", path = "../lumen-sdk" }
 lumen-ui = { version = "0.1.0", path = "../lumen-ui" }
 rfd = "0.18.0"
 serde_json = "1.0.157"
+sys-locale = "0.3"
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "net"] }
