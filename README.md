@@ -13,21 +13,29 @@ offline as one native Rust app; no AI service is needed.
 
 ## Status
 
-Early development. Milestone 1 of 4 (the offline MVP) is complete:
+Milestones 0 to 3 are complete, and milestone 4 (v1.0) is nearly done. The plan and its acceptance criteria are in
+[PRD-3.md](PRD-3.md).
 
-- **Documents in:** Markdown, PDF with a text layer (maths rebuilt from the page layout) and CSV.
-- **Four kinds of session:** mechanics (projectiles, springs, pendulums, collisions), waves and optics
-  (standing waves, interference, refraction), data landscapes and equation surfaces, and a Concept Map for
+- **Documents in:** Markdown, PDF (maths rebuilt from the page layout; scans read by OCR when tesseract is
+  installed), CSV, LaTeX, HTML, JSON, Jupyter notebooks, Word (.docx, equations included), PowerPoint (.pptx) and
+  Parquet.
+- **Ten kinds of session:** mechanics, waves and optics, electromagnetism, gases and heat, circuits, reaction
+  kinetics, quantum, data landscapes, equations from the document running as a simulation, and a Concept Map for
   anything else. When the choice is unclear, you pick.
-- **Interaction:** orbit, pan, zoom, drag, throw, a timeline you can scrub, guided steps, "Why?" on any
-  element with its source passage, screenshots, and a keyboard equivalent for every action.
+- **Learning:** guided steps, quizzes and predict-then-reveal practicals, a ruler, protractor and stopwatch,
+  "change X, watch Y" graphs, "Why?" on any element with its source passage, a library with progress, and a
+  session editor where you correct what was extracted.
+- **Sharing:** narrated, captioned MP4 export of a guided lesson (with ffmpeg), and signed `.lumen` bundles that
+  open in a restricted mode unless you trust their author.
+- **Accessibility:** a keyboard path for every action, touch, a Scene Description for screen readers (tested with
+  VoiceOver), adjustable text, high contrast, reduced motion, and an English or Spanish interface.
 - **Physics** from `lumen-sim`, checked against closed-form answers ([status by domain](crates/lumen-sim/README.md)).
-- **Measured** on 70 openly licensed documents ([corpus](corpus/README.md)): the right kind of session for 98% of
-  the development set and 75% of 20 held-out papers; cited passages correct for 99% (Markdown), 95% (PDF) and
-  100% (CSV) of sampled citations. See the [latest report](corpus/eval-report.md).
+- **Measured** on 293 openly licensed documents ([corpus](corpus/README.md)): every one becomes a working session;
+  on 185 held-out documents labelled before their first run, the right kind of session for 94% and selector
+  precision 93%, with numbered PDF equations found at F1 0.82. See the [latest report](corpus/eval-report.md).
+  Performance is in [docs/benchmarks.md](docs/benchmarks.md).
 
-In progress (milestone 2): the agent interface (MCP server, CLI and Rust SDK; see below). Then more session types, and narrated video export of a guided lesson. The full
-plan is in [PRD-2.md](PRD-2.md).
+Still open for v1.0: code-signed installers, a screen-reader run with NVDA on Windows, and the classroom pilot.
 
 ## Try it
 
@@ -40,6 +48,9 @@ cargo run --release -p lumen-app -- examples/planets.csv        # a table become
 ```
 
 Inside the app, Open… (Cmd/Ctrl+O) or dropping a file on the window opens another document.
+
+Installers for Windows, macOS and Linux are built by the release workflow ([packaging/README.md](packaging/README.md));
+they are not code-signed yet.
 
 ```sh
 cargo test --workspace                                         # tests

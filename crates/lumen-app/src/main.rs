@@ -142,7 +142,7 @@ fn main() -> eframe::Result {
     }
     let bench: Option<usize> = std::env::var("LUMEN_BENCH").ok().and_then(|v| v.parse().ok());
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D — physics viewer (M0)"),
+        viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D"),
         depth_buffer: DEPTH_BITS,
         wgpu_options: eframe::WgpuConfiguration {
             surface: eframe::SurfaceConfig {
