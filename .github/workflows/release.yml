@@ -1,0 +1,53 @@
+# Installers for Windows, macOS and Linux (PRD-3 §8), with SHA-256 checksums.
+# Run by hand (Actions > release > Run workflow): builds the files as workflow artifacts only.
+# Push a tag v<version>: also creates a DRAFT GitHub release with them, for a maintainer to review and publish.
+# Not code-signed yet: signing switches on when certificates are added as secrets (see packaging/README.md).
+name: release
+on:
+  push: { tags: ["v*"] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux }
+          - { os: macos-15, platform: macos }
+          - { os: windows-2022, platform: windows }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System libraries
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libwayland-dev
+      - name: cargo-deb
+        if: matrix.platform == 'linux'
+        uses: taiki-e/install-action@v2
+        with: { tool: cargo-deb }
+      - name: Inno Setup
+        if: matrix.platform == 'windows'
+        run: choco install innosetup --no-progress -y
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p lumen-app
+      - name: Package
+        shell: bash
+        run: packaging/package.sh ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v7
+        with: { name: "lumen3d-${{ matrix.platform }}", path: dist/* }
+  checksums:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { path: dist, merge-multiple: true }
+      - name: SHA256SUMS
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with: { name: lumen3d-all, path: dist/* }
+      - name: Draft release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "Lumen3D $GITHUB_REF_NAME"

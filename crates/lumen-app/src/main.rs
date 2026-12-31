@@ -20,6 +20,10 @@
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
 //! - `LUMEN_PAUSED=1`: start paused (for idle CPU / RAM measurement).
 
+// A Windows release build is a window app: no console opens next to it (messages from --export-video and the
+// agent server are then not shown; run a debug build from a terminal to see them).
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use eframe::egui;
 use lumen_core::build::{build, defaults};
 use lumen_core::spec::{Entity, SurfaceSource};
@@ -28,9 +32,15 @@ use std::path::Path;
 
 mod hosted;
 
+/// `~/.lumen`: the library, author key, trusted authors and agent token. HOME on macOS and Linux, USERPROFILE on
+/// Windows (where HOME is usually unset).
+fn lumen_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).filter(|h| !h.is_empty()).map(|h| std::path::PathBuf::from(h).join(".lumen"))
+}
+
 /// The user's author key and trusted authors, beside the library in their home folder.
 fn bundle_keys() -> Option<lumen_ui::bundles::BundleKeys> {
-    let dir = std::path::Path::new(&std::env::var("HOME").ok()?).join(".lumen");
+    let dir = lumen_dir()?;
     Some(lumen_ui::bundles::BundleKeys { author_file: dir.join("author.json"), trusted_file: dir.join("trusted.json") })
 }
 
@@ -111,7 +121,7 @@ fn main() -> eframe::Result {
     };
     let serve_port: Option<u16> = flag_value(&mut rest, "--serve-http").map(|p| p.parse().unwrap_or_else(|_| { eprintln!("lumen-app: --serve-http needs a port"); std::process::exit(2) }));
     let token_file = flag_value(&mut rest, "--token-file").map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".lumen").join("agent-token"));
+        .unwrap_or_else(|| lumen_dir().unwrap_or_else(|| ".lumen".into()).join("agent-token"));
     let export_video = flag_value(&mut rest, "--export-video").map(std::path::PathBuf::from);
     let arg = rest.first().map(std::path::PathBuf::from);
     let loaded = match load(arg.as_deref(), None) {
@@ -148,7 +158,7 @@ fn main() -> eframe::Result {
         let mut v = Viewer::new(lumen_core::spec::Session::from_ron(lumen_ui::DEFAULT_SPEC).expect("built-in sandbox"), gpu);
         v.loader = Some(Box::new(|p, a| load(Some(p), a)));
         // The library lives in the user's home folder; nothing in it leaves the machine.
-        if let Ok(home) = std::env::var("HOME") { v.library = Some(lumen_ui::library::Library::load(&std::path::Path::new(&home).join(".lumen").join("library.json"))); }
+        if let Some(dir) = lumen_dir() { v.library = Some(lumen_ui::library::Library::load(&dir.join("library.json"))); }
         v.bundle_keys = bundle_keys();
         v.battery = lumen_ui::library::on_battery();
         v.picker = Some(Box::new(|| rfd::FileDialog::new().add_filter("Documents and Specs", &["lumen", "pdf", "docx", "pptx", "md", "markdown", "csv", "parquet", "tex", "html", "htm", "ipynb", "json", "ron"]).pick_file()));

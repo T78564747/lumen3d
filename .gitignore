@@ -5,3 +5,4 @@ target/
 .DS_Store
 # Outreach working files (drafts, demo media)
 /pilot/
+/dist/

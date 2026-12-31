@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lumen3D
+Comment=Physics notes, papers and data as interactive 3D simulations
+Exec=lumen3d %f
+Terminal=false
+Categories=Education;Science;Physics;
+MimeType=text/markdown;text/csv;application/pdf;

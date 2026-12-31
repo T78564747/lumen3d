@@ -66,7 +66,7 @@ async fn main() {
             } else {
                 let port: u16 = take_value(&mut rest, "--port").map(|p| p.parse().unwrap_or_else(|_| usage())).unwrap_or(7357);
                 let token_file = take_value(&mut rest, "--token-file").map(std::path::PathBuf::from).unwrap_or_else(|| {
-                    std::path::PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".lumen").join("agent-token")
+                    std::path::PathBuf::from(std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).unwrap_or_else(|| ".".into())).join(".lumen").join("agent-token")
                 });
                 let token = new_token();
                 if let Err(e) = write_token_file(&token_file, &token) { eprintln!("lumen: cannot write the token file {}: {e}", token_file.display()); std::process::exit(1) }

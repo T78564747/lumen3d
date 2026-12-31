@@ -3,6 +3,8 @@ name = "lumen-app"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+description = "Lumen3D: physics notes, papers and data as interactive 3D simulations"
+repository = "https://github.com/T78564747/lumen3d"
 
 [dependencies]
 axum = "0.8.9"
@@ -18,3 +20,18 @@ rfd = "0.18.0"
 serde_json = "1.0.157"
 sys-locale = "0.3"
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "net"] }
+
+# The Linux installer (packaging/package.sh linux, with cargo-deb).
+[package.metadata.deb]
+name = "lumen3d"
+maintainer = "Lumen3D contributors <221320720+T78564747@users.noreply.github.com>"
+copyright = "Lumen3D contributors"
+extended-description = "Turns physics notes, papers and datasets into interactive 3D simulations with guided steps, quizzes and narrated video export."
+section = "science"
+priority = "optional"
+assets = [
+  ["target/release/lumen-app", "usr/bin/lumen3d", "755"],
+  ["packaging/linux/lumen3d.desktop", "usr/share/applications/", "644"],
+  ["README.md", "usr/share/doc/lumen3d/README.md", "644"],
+  ["examples/*", "usr/share/lumen3d/examples/", "644"],
+]
