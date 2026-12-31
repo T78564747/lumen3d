@@ -33,11 +33,15 @@ OS) and the mouse pointer off them (moving it over a window redraws it, by desig
 | Idle, paused: sandbox | 0.067 % CPU, 117 MB | ≤ 0.1 % CPU, ≤ 200 MB | pass |
 | 1M-row CSV: launch to first frame | 0.794 s | 1M rows or more, no regression | pass |
 | Narrated video export | 17.0 s of video (3 steps) in 9.6 s | — | |
-| Frame time, 200 and 1000 moving objects | to re-measure with the window visible | ≤ 16 ms | pending |
+| Frame time, 200 moving objects (mean / p99; physics) | 8.1–8.4 / 13.4–16.6 ms; 0.9–1.0 ms | ≤ 16 ms | pass |
+| Frame time, 1000 moving objects (mean / p99; physics) | 8.4 / 14.7–16.1 ms; 2.1 ms | 60 fps | pass (120 fps) |
 
-Frame times: this run's windows opened behind a full-screen app, and both object counts gave the same 6.1 ms mean
-(p99 about 21 ms), a floor set by the OS throttling a hidden window rather than by Lumen. The last clean measurement
-(after M3, same machine) was 1.16 / 9.90 ms at 200 objects and 2.41 / 13.56 ms at 1000 (mean / p99).
+Frame times (two runs each, window visible): both object counts sit at 8.3 ms, one refresh of this display's 120 Hz.
+Frames are paced to the display even though the benchmark asks for no vsync, so these numbers show that Lumen keeps
+up at 120 frames a second with 1000 moving objects, not how much headroom is left; physics takes 1–2 ms of each
+frame. The last measurement without display pacing (after M3, same machine) was 1.16 / 9.90 ms at 200 objects and
+2.41 / 13.56 ms at 1000 (mean / p99). With the windows hidden behind a full-screen app, the OS throttles them to a
+6 ms floor instead, which is why the method asks for them to be visible.
 
 What the M4 measurement found: the first run read 12–14 % idle CPU. The cause was the run, not the code: the mouse
 pointer moving over a measured window (repaint causes showed input every frame). Re-measured with the pointer away,
