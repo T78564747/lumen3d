@@ -19,6 +19,8 @@
 //! Measurement modes for the M0 comparison (PRD §8.2):
 //! - `LUMEN_BENCH=N`: add N objects, run without vsync, print frame and physics times, then quit.
 //! - `LUMEN_PAUSED=1`: start paused (for idle CPU / RAM measurement).
+//! - `LUMEN_STARTUP_TIME=1`: print the time from launch (including loading the file) to the first drawn frame, then
+//!   quit (cold start). `bench/run.sh` runs all of them.
 
 // A Windows release build is a window app: no console opens next to it (messages from --export-video and the
 // agent server are then not shown; run a debug build from a terminal to see them).
@@ -112,6 +114,7 @@ fn load(path: Option<&Path>, archetype: Option<&str>) -> Result<Loaded, String> 
 const DEPTH_BITS: u8 = 32;
 
 fn main() -> eframe::Result {
+    let started = std::time::Instant::now();
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let (grants, mut rest) = lumen_agent::cli::parse_grants(&raw).unwrap_or_else(|e| { eprintln!("lumen-app: {e}"); std::process::exit(2) });
     let flag_value = |rest: &mut Vec<String>, flag: &str| -> Option<String> {
@@ -168,6 +171,7 @@ fn main() -> eframe::Result {
         }
         v.paused = std::env::var("LUMEN_PAUSED").is_ok_and(|x| x == "1");
         if let Some(n) = bench { v.start_bench(n); }
+        if std::env::var("LUMEN_STARTUP_TIME").is_ok_and(|x| x == "1") { v.startup_from = Some(started); }
         match serve_port {
             Some(port) => Ok(Box::new(hosted::Hosted::start(v, grants, port, &token_file, cc.egui_ctx.clone(), gpu).unwrap_or_else(|e| { eprintln!("lumen-app: {e}"); std::process::exit(1) }))),
             None => Ok(Box::new(v)),

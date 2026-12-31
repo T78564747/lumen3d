@@ -182,6 +182,9 @@ pub struct Viewer {
     touch_target: Option<(f64, Option<usize>)>,
     /// A video export running in the background.
     video_job: Option<std::thread::JoinHandle<()>>,
+    /// `LUMEN_STARTUP_TIME=1` (benchmarks): when the process started; the first drawn frame prints the time since
+    /// and closes the window.
+    pub startup_from: Option<Instant>,
     /// The landscape point tapped or clicked last, whose values stay shown (touch has no hover).
     pinned_point: Option<(Vec3, String)>,
 }
@@ -203,7 +206,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None, touch_mode: false, touch_seen: false, touch_target: None, video_job: None, pinned_point: None,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None, touch_mode: false, touch_seen: false, touch_target: None, video_job: None, startup_from: None, pinned_point: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -1931,6 +1934,10 @@ impl eframe::App for Viewer {
             });
         });
         egui::CentralPanel::default().show(ui, |ui| self.view(ui));
+        if let Some(t0) = self.startup_from.take() {
+            println!("STARTUP first_frame_s={:.3}", t0.elapsed().as_secs_f64());
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         self.editor_ui(&ctx);
         self.check_wait();
         if hovering_file {
