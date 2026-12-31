@@ -36,7 +36,7 @@ timeline = timeline: t = { $t } s (last { $span } s kept)
 ## Panel: data
 surface = Surface
 data-landscape = Data landscape
-hover-point = Hover a point to see its values.
+hover-point = Hover over or tap a point to see its values.
 
 ## Panel: output and display
 screenshot = Screenshot (PNG)
@@ -146,6 +146,7 @@ arch-concept-map = Concept Map
 ## Help
 help-mouse = Drag empty space: orbit · Shift/right-drag or two fingers: pan · Pinch or wheel: zoom
     Click: select · Drag an object: move or throw it · Scroll over the selected object: change its parameter
+help-touch = Touch: one finger orbits, moves or throws an object, and taps to select · two fingers pan, or over the selected object change its parameter · pinch to zoom · press and hold for a tip
 help-keys = Keys: Tab select · arrows/PgUp/PgDn move (or orbit) · Shift+arrows pan · T aim, Enter throw · P, [ ] parameter · Space pause · R reset · , . timeline · N/B step · +/- zoom · F12 screenshot · F6 panel · W stopwatch · K measuring point · D scene description · Cmd+O open · Esc deselect
 keys-in-panel = Keyboard: panel (Tab, arrows, Space, Enter). F6 or Esc: back to the 3D view
 edit-session = Edit session

@@ -37,7 +37,7 @@ timeline = línea de tiempo: t = { $t } s (se guardan los últimos { $span } s)
 ## Panel: datos
 surface = Superficie
 data-landscape = Paisaje de datos
-hover-point = Pasa el cursor sobre un punto para ver sus valores.
+hover-point = Pasa el cursor sobre un punto o tócalo para ver sus valores.
 
 ## Panel: salida y pantalla
 screenshot = Captura (PNG)
@@ -147,6 +147,7 @@ arch-concept-map = Mapa conceptual
 ## Ayuda
 help-mouse = Arrastra en un espacio vacío: girar · Mayús/arrastre derecho o dos dedos: desplazar · Pellizco o rueda: zoom
     Clic: seleccionar · Arrastra un objeto: moverlo o lanzarlo · Rueda sobre el objeto seleccionado: cambiar su parámetro
+help-touch = Táctil: un dedo gira la vista, mueve o lanza un objeto y toca para seleccionar · dos dedos desplazan, o sobre el objeto seleccionado cambian su parámetro · pellizca para hacer zoom · mantén pulsado para ver una ayuda
 help-keys = Teclas: Tab seleccionar · flechas/RePág/AvPág mover (o girar) · Mayús+flechas desplazar · T apuntar, Intro lanzar · P, [ ] parámetro · Espacio pausa · R reiniciar · , . línea de tiempo · N/B paso · +/- zoom · F12 captura · F6 panel · W cronómetro · K punto de medida · D descripción de la escena · Cmd+O abrir · Esc deseleccionar
 keys-in-panel = Teclado: panel (Tab, flechas, Espacio, Intro). F6 o Esc: volver a la vista 3D
 edit-session = Editar sesión

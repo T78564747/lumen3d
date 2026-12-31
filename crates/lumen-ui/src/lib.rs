@@ -173,6 +173,13 @@ pub struct Viewer {
     author_name: Option<String>,
     /// The table behind a data landscape (columns, rows), exported with the session.
     table: Option<(Vec<String>, Vec<Vec<String>>)>,
+    /// A touch screen was used: larger hit targets and the touch help line (PRD-3 §8).
+    touch_mode: bool,
+    touch_seen: bool,
+    /// The current two-finger gesture (by start time): the parameter it changes, or None to pan.
+    touch_target: Option<(f64, Option<usize>)>,
+    /// The landscape point tapped or clicked last, whose values stay shown (touch has no hover).
+    pinned_point: Option<(Vec3, String)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -192,7 +199,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None, touch_mode: false, touch_seen: false, touch_target: None, pinned_point: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -225,7 +232,7 @@ impl Viewer {
         (v.text_size, v.high_contrast, v.reduced_motion, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
         v.library = self.library.take();
-        (v.bundle_keys, v.author_name, v.trust) = (self.bundle_keys.take(), self.author_name.take(), loaded.bundle.clone());
+        (v.bundle_keys, v.author_name, v.trust, v.touch_mode) = (self.bundle_keys.take(), self.author_name.take(), loaded.bundle.clone(), self.touch_mode);
         if let Some(lib) = v.library.as_mut() {
             let terms = loaded.graph.as_ref().map(|g| g.nodes.iter().filter(|n| matches!(n.kind, lumen_core::graph::NodeKind::Concept | lumen_core::graph::NodeKind::Equation)).take(30).map(|n| n.label.clone()).collect()).unwrap_or_default();
             lib.record_open(path, &v.spec.title, &v.spec.archetype, terms, v.spec.steps.len(), v.spec.quizzes.len());
@@ -483,7 +490,7 @@ impl Viewer {
         v.loader = self.loader.take();
         v.picker = self.picker.take();
         v.library = self.library.take();
-        (v.bundle_keys, v.author_name, v.trust) = (self.bundle_keys.take(), self.author_name.take(), self.trust.take());
+        (v.bundle_keys, v.author_name, v.trust, v.touch_mode) = (self.bundle_keys.take(), self.author_name.take(), self.trust.take(), self.touch_mode);
         (v.text_size, v.high_contrast, v.reduced_motion, v.camera, v.battery, v.describe_open) = (self.text_size, self.high_contrast, self.reduced_motion, self.camera, self.battery, self.describe_open);
         if v.reduced_motion { v.paused = true; }
         if v.landscape.is_none() { (v.landscape, v.table) = (self.landscape.take(), self.table.take()); }
@@ -798,8 +805,13 @@ impl Viewer {
         // Camera: drag on empty space (or right-drag anywhere) orbits; scroll zooms.
         // A drag is only recognised after the pointer has moved a little, so pick where the press began.
         let (pressed_at, shift) = ui.ctx().input(|i| (i.pointer.press_origin(), i.modifiers.shift));
+        // Touch screens (PRD-3 §8): one finger is the pointer (orbit, drag, throw, tap); two or more fingers pan, or
+        // over the selected object change its parameter, as two-finger scrolling does on a trackpad; a pinch zooms
+        // (zoom_delta, below). A second finger cancels a throw in progress.
+        let multi = ui.ctx().input(|i| i.multi_touch()).filter(|_| response.contains_pointer() || response.dragged());
+        if multi.is_some() { self.throw_drag = None; }
         let on_object = pressed_at.and_then(|p| self.pick(p, rect)).filter(|_| !shift);
-        if response.drag_started_by(egui::PointerButton::Primary) {
+        if response.drag_started_by(egui::PointerButton::Primary) && multi.is_none() {
             if on_object.is_some() { self.selected = on_object; }
             match on_object {
                 // Spec `Drag(id)` objects follow the pointer; others are thrown (`DragToThrow`, sandbox).
@@ -835,6 +847,22 @@ impl Viewer {
                 b.angular_velocity = Vec3::ZERO;
             }
         } else if let Some(acc) = self.throw_drag.as_mut() { *acc += response.drag_delta(); }
+        else if let Some(t) = multi {
+            // Decided once, where the gesture began: the fingers travel, and the view may move under them.
+            let target = match self.touch_target { Some((start, k)) if start == t.start_time => k, _ => {
+                let k = self.selected.filter(|&i| self.pick(t.start_pos, rect) == Some(i)).and_then(|i| self.param_for(i));
+                self.touch_target = Some((t.start_time, k));
+                k
+            } };
+            match target {
+                Some(k) => {
+                    self.scroll_acc += t.translation_delta.y;
+                    let steps = (self.scroll_acc / 40.0).trunc();
+                    if steps != 0.0 { self.scroll_acc -= steps * 40.0; self.nudge_param(k, steps as f64); }
+                }
+                None => pan(&mut self.camera, t.translation_delta),
+            }
+        }
         else if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) || (response.dragged() && shift) {
             pan(&mut self.camera, response.drag_delta());
         } else if response.dragged() {
@@ -861,6 +889,7 @@ impl Viewer {
             }
         } else if response.clicked() {
             let at = response.interact_pointer_pos();
+            self.pinned_point = at.and_then(|p| self.pick_point(p, rect)).map(|pt| (pt.pos, pt.info.clone()));
             self.selected = at.and_then(|p| self.pick(p, rect));
             self.selected_node = if self.selected.is_some() { None } else { at.and_then(|p| self.pick_node(p, rect)) };
             self.clicked = self.selection_id();
@@ -960,6 +989,9 @@ impl Viewer {
             }
             if let Some(p) = response.hover_pos() && let Some(pt) = self.pick_point(p, rect) {
                 painter.text(p + egui::vec2(14.0, -14.0), egui::Align2::LEFT_BOTTOM, &pt.info, font, Color32::YELLOW);
+            } else if let Some((pos, info)) = &self.pinned_point && let Some((at, _)) = self.camera.project(*pos, rect) {
+                painter.circle_stroke(at, 7.0, Stroke::new(2.0, Color32::YELLOW));
+                painter.text(at + egui::vec2(14.0, -14.0), egui::Align2::LEFT_BOTTOM, info, font, Color32::YELLOW);
             }
         }
         if let Some(drag) = self.throw_drag && let Some(start) = response.interact_pointer_pos() {
@@ -1810,6 +1842,10 @@ impl eframe::App for Viewer {
         self.keyboard(ui.ctx());
         let ctx = ui.ctx().clone();
         if ctx.zoom_factor() != self.text_size { ctx.set_zoom_factor(self.text_size); }
+        // Larger controls once the first touch gesture ends: changing them mid-gesture would move the 3D view
+        // (the panel widens) out from under the finger.
+        if !self.touch_mode && ctx.input(|i| i.any_touches()) { self.touch_seen = true; }
+        if !self.touch_mode && self.touch_seen && !ctx.input(|i| i.any_touches()) { self.touch_mode = true; touch_style(&ctx); }
         ctx.set_visuals(if self.high_contrast { high_contrast() } else { egui::Visuals::dark() });
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F12)) { self.screenshot(&ctx); }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::O)) { self.pick_and_open(); }
@@ -1852,6 +1888,7 @@ impl eframe::App for Viewer {
                 self.panel(ui);
                 ui.separator();
                 ui.label(tr!("help-mouse"));
+                if self.touch_mode { ui.label(tr!("help-touch")); }
                 ui.label(egui::RichText::new(tr!("help-keys")).small().weak());
             });
         });
@@ -1868,6 +1905,19 @@ impl eframe::App for Viewer {
 }
 
 /// Dark theme with pure white text and brighter outlines (PRD §6.6 contrast option).
+/// Finger-sized controls once a touch screen is used: at least 36-point-high buttons and fields (with the text
+/// size factor on top), more room between rows, wider sliders.
+fn touch_style(ctx: &egui::Context) {
+    ctx.all_styles_mut(|s| {
+        let sp = &mut s.spacing;
+        sp.interact_size.y = sp.interact_size.y.max(36.0);
+        sp.button_padding = sp.button_padding.max(egui::vec2(10.0, 8.0));
+        sp.item_spacing = sp.item_spacing.max(egui::vec2(10.0, 8.0));
+        sp.slider_width = sp.slider_width.max(160.0);
+        sp.icon_width = sp.icon_width.max(22.0);
+    });
+}
+
 fn high_contrast() -> egui::Visuals {
     let mut v = egui::Visuals::dark();
     v.override_text_color = Some(Color32::WHITE);
@@ -3265,3 +3315,166 @@ mod spanish_view_tests {
         set_language("en");
     }
 }
+
+#[cfg(test)]
+mod touch_tests {
+    //! Touch screens (PRD-3 §8): every gesture with a trackpad equivalent also works by touch.
+    use super::*;
+    use egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    fn harness(spec: Session) -> Harness<'static, Viewer> {
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| { let mut v = Viewer::new(spec, false); v.paused = true; v });
+        h.step();
+        h
+    }
+    fn projectile() -> Session { load_spec(Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/projectile.ron"))).unwrap() }
+    fn screen(h: &Harness<'_, Viewer>, name: &str) -> (usize, Pos2) {
+        let v = h.state();
+        let i = v.objects.iter().position(|o| o.name == name).unwrap();
+        (i, v.camera.project(v.scene.world.body(v.objects[i].handle).transform.position, v.view_rect).unwrap().0)
+    }
+
+    /// Fingers as egui-winit reports them: a Touch event per finger, and for the first finger down also the
+    /// pointer events that emulate a mouse (press, moves, release, then the pointer is gone).
+    #[derive(Default)]
+    struct Fingers { pointer: Option<u64>, at: std::collections::BTreeMap<u64, Pos2> }
+    impl Fingers {
+        fn send(&mut self, h: &mut Harness<'_, Viewer>, id: u64, phase: TouchPhase, pos: Pos2) {
+            h.event(Event::Touch { device_id: TouchDeviceId(1), id: TouchId(id), phase, pos, force: None });
+            if self.pointer.is_none() || self.pointer == Some(id) {
+                match phase {
+                    TouchPhase::Start => { self.pointer = Some(id); h.event(Event::PointerMoved(pos)); h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE }); }
+                    TouchPhase::Move => h.event(Event::PointerMoved(pos)),
+                    TouchPhase::End | TouchPhase::Cancel => { self.pointer = None; h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE }); h.event(Event::PointerGone); }
+                }
+            }
+            if matches!(phase, TouchPhase::End | TouchPhase::Cancel) { self.at.remove(&id); } else { self.at.insert(id, pos); }
+        }
+        fn down(&mut self, h: &mut Harness<'_, Viewer>, id: u64, pos: Pos2) { self.send(h, id, TouchPhase::Start, pos); h.step(); }
+        fn up(&mut self, h: &mut Harness<'_, Viewer>, id: u64) { let p = self.at[&id]; self.send(h, id, TouchPhase::End, p); h.step(); }
+        /// Move each listed finger by its own offset, in `n` frames.
+        fn moves(&mut self, h: &mut Harness<'_, Viewer>, by: &[(u64, egui::Vec2)], n: usize) {
+            for _ in 0..n {
+                for (id, d) in by { let p = self.at[id] + *d / n as f32; self.send(h, *id, TouchPhase::Move, p); }
+                h.step();
+            }
+        }
+    }
+
+    #[test]
+    fn one_finger_orbits_and_two_fingers_pan() {
+        let mut h = harness(projectile());
+        let empty = h.state().view_rect.center() + egui::vec2(0.0, 250.0);
+        let (yaw, target) = (h.state().camera.yaw, h.state().camera.target);
+        let mut f = Fingers::default();
+        f.down(&mut h, 1, empty);
+        f.moves(&mut h, &[(1, egui::vec2(120.0, 0.0))], 6);
+        f.up(&mut h, 1);
+        assert!((h.state().camera.yaw - yaw).abs() > 0.3, "one finger orbits");
+        assert_eq!(h.state().camera.target, target, "and does not pan");
+
+        let (yaw, target) = (h.state().camera.yaw, h.state().camera.target);
+        f.down(&mut h, 1, empty);
+        f.down(&mut h, 2, empty + egui::vec2(80.0, 0.0));
+        f.moves(&mut h, &[(1, egui::vec2(0.0, -100.0)), (2, egui::vec2(0.0, -100.0))], 6);
+        f.up(&mut h, 2);
+        f.up(&mut h, 1);
+        assert!((h.state().camera.target - target).length() > 0.3, "two fingers pan: {:?} -> {:?}", target, h.state().camera.target);
+        assert!((h.state().camera.yaw - yaw).abs() < 1e-3 && h.state().touch_mode, "without orbiting; touch mode is on");
+    }
+
+    #[test]
+    fn a_pinch_zooms() {
+        let mut h = harness(projectile());
+        let c = h.state().view_rect.center() + egui::vec2(0.0, 200.0);
+        let d = h.state().camera.distance;
+        let mut f = Fingers::default();
+        f.down(&mut h, 1, c - egui::vec2(40.0, 0.0));
+        f.down(&mut h, 2, c + egui::vec2(40.0, 0.0));
+        f.moves(&mut h, &[(1, egui::vec2(-80.0, 0.0)), (2, egui::vec2(80.0, 0.0))], 6);
+        f.up(&mut h, 2);
+        f.up(&mut h, 1);
+        assert!(h.state().camera.distance < d * 0.7, "spreading the fingers zooms in: {d} -> {}", h.state().camera.distance);
+    }
+
+    /// Two fingers over the selected object change its parameter, as two-finger scrolling does on a trackpad.
+    #[test]
+    fn two_fingers_over_the_selected_object_change_its_parameter() {
+        let mut h = harness(projectile());
+        let (i, ball) = screen(&h, "ball");
+        h.state_mut().selected = Some(i);
+        h.step();
+        let k = h.state().param_for(i).expect("the ball has a parameter");
+        let name = h.state().spec.params[k].name().to_string();
+        let before = h.state().params[&name];
+        let mut f = Fingers::default();
+        f.down(&mut h, 1, ball);
+        f.down(&mut h, 2, ball + egui::vec2(6.0, 0.0));
+        f.moves(&mut h, &[(1, egui::vec2(0.0, 130.0)), (2, egui::vec2(0.0, 130.0))], 8);
+        f.up(&mut h, 2);
+        f.up(&mut h, 1);
+        assert_ne!(h.state().params[&name], before, "{name} changed");
+        let v = h.state().scene.world.body(h.state().objects[i].handle).linear_velocity;
+        assert!(v.length() < 13.0, "and the ball was not thrown: {v:?}");
+    }
+
+    #[test]
+    fn a_second_finger_cancels_a_throw() {
+        let mut h = harness(projectile());
+        let (i, ball) = screen(&h, "ball");
+        let v0 = h.state().scene.world.body(h.state().objects[i].handle).linear_velocity;
+        let mut f = Fingers::default();
+        f.down(&mut h, 1, ball);
+        f.moves(&mut h, &[(1, egui::vec2(60.0, -40.0))], 4);
+        assert!(h.state().throw_drag.is_some(), "one finger on the ball aims a throw");
+        f.down(&mut h, 2, ball + egui::vec2(150.0, 0.0));
+        f.moves(&mut h, &[(1, egui::vec2(10.0, 0.0)), (2, egui::vec2(10.0, 0.0))], 2);
+        assert!(h.state().throw_drag.is_none(), "a second finger cancels it");
+        f.up(&mut h, 2);
+        f.up(&mut h, 1);
+        assert_eq!(h.state().scene.world.body(h.state().objects[i].handle).linear_velocity, v0, "nothing was thrown");
+    }
+
+    /// Touch has no hover: tapping a landscape point keeps its values shown; tapping empty space clears them.
+    #[test]
+    fn tapping_a_data_point_pins_its_values() {
+        let csv = lumen_ingest::ingest_csv("planets.csv", &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/planets.csv")).unwrap()).unwrap();
+        let spec = lumen_gen::generate(&csv.graph, "data_landscape").unwrap();
+        let t = csv.tables[0].clone();
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_eframe(move |_| {
+            let mut v = Viewer::new(spec, false);
+            v.set_table("planets.csv", &t.columns, &t.rows, t.header_line).unwrap();
+            v.paused = true;
+            v
+        });
+        h.step();
+        let (at, info) = { let v = h.state(); let p = &v.landscape.as_ref().unwrap().points[2]; (v.camera.project(p.pos, v.view_rect).unwrap().0, p.info.clone()) };
+        let mut f = Fingers::default();
+        f.down(&mut h, 1, at);
+        f.up(&mut h, 1);
+        h.step();
+        assert_eq!(h.state().pinned_point.as_ref().map(|(_, i)| i.as_str()), Some(info.as_str()), "the tapped point's values stay shown");
+        let corner = h.state().view_rect.left_top() + egui::vec2(20.0, 20.0);
+        f.down(&mut h, 1, corner);
+        f.up(&mut h, 1);
+        assert!(h.state().pinned_point.is_none(), "a tap elsewhere clears it");
+    }
+
+    /// After the first touch, controls are finger-sized and the touch help is shown.
+    #[test]
+    fn touch_mode_enlarges_controls() {
+        let mut h = harness(projectile());
+        assert!(h.ctx.style_of(egui::Theme::Dark).spacing.interact_size.y < 36.0);
+        let mut f = Fingers::default();
+        let c = h.state().view_rect.center();
+        f.down(&mut h, 1, c);
+        f.up(&mut h, 1);
+        h.step();
+        assert!(h.state().touch_mode);
+        assert!(h.ctx.style_of(egui::Theme::Dark).spacing.interact_size.y >= 36.0, "finger-sized controls");
+        h.get_by_label_contains("Touch: one finger orbits");
+    }
+}
+
+
