@@ -96,20 +96,19 @@ pub fn gpu_frame(cam: &Camera, rect: Rect, items: &[Drawable]) -> gpu::Frame {
 /// CPU fallback: a floor grid, blob shadows, then moving objects far to near (painter's algorithm).
 pub fn draw_cpu(painter: &egui::Painter, cam: &Camera, rect: Rect, items: &[Drawable]) {
     let light = Vec3::new(0.4, 1.0, 0.3).normalized();
-    let floor: Vec<Pos2> = [(-8.0, -8.0), (8.0, -8.0), (8.0, 8.0), (-8.0, 8.0)].iter()
-        .filter_map(|&(x, z)| cam.project(Vec3::new(x, 0.0, z), rect).map(|p| p.0)).collect();
-    if floor.len() == 4 { painter.add(egui::Shape::convex_polygon(floor, Color32::from_rgb(52, 58, 66), Stroke::NONE)); }
-    for k in -8..=8 {
-        let k = k as f64;
-        for (a, b) in [(Vec3::new(k, 0.0, -8.0), Vec3::new(k, 0.0, 8.0)), (Vec3::new(-8.0, 0.0, k), Vec3::new(8.0, 0.0, k))] {
-            if let (Some(pa), Some(pb)) = (cam.project(a, rect), cam.project(b, rect)) {
-                painter.line_segment([pa.0, pb.0], Stroke::new(1.0, Color32::from_rgb(66, 73, 82)));
-            }
-        }
-    }
-    // The grid above stands in for floor slabs only; other fixed items (pivots, wave strings, plots) are drawn,
-    // without shadows.
+    // Floor slabs first, at their real size, with a 1 m grid on top (the GPU draws a checkerboard); other fixed
+    // items (pivots, wave strings, plots) are drawn with the objects, without shadows.
     let floor_like = |d: &Drawable| d.fixed && matches!(d.shape, Shape::Cuboid { half_extents: h } if d.transform.position.y + h.y <= 0.05);
+    for d in items.iter().filter(|d| floor_like(d)) {
+        let Shape::Cuboid { half_extents: h } = d.shape else { continue };
+        draw_box(painter, cam, rect, d.transform, h, d.color, light, Stroke::NONE);
+        let grid = Stroke::new(1.0, shade(d.color, 1.25));
+        let at = |x: f64, z: f64| d.transform.position + d.transform.orientation * Vec3::new(x, h.y + 0.002, z);
+        let step = (h.x.max(h.z) / 40.0).ceil().max(1.0); // at most about 80 lines a side
+        let lines = |half: f64| (0..).map(move |k| -half + k as f64 * step).take_while(move |v| *v <= half + 1e-9);
+        for x in lines(h.x) { if let Some(seg) = project_segment(cam, rect, at(x, -h.z), at(x, h.z)) { painter.line_segment(seg, grid); } }
+        for z in lines(h.z) { if let Some(seg) = project_segment(cam, rect, at(-h.x, z), at(h.x, z)) { painter.line_segment(seg, grid); } }
+    }
     let mut order: Vec<(&Drawable, f64)> = items.iter().filter(|d| !floor_like(d)).filter_map(|d| cam.project(d.transform.position, rect).map(|(_, z)| (d, z))).collect();
     for &(d, _) in order.iter().filter(|(d, _)| !d.fixed) {
         let t = d.transform;
@@ -140,6 +139,35 @@ pub fn draw_cpu(painter: &egui::Painter, cam: &Camera, rect: Rect, items: &[Draw
             }
         }
     }
+}
+
+/// Distance in front of the eye where polygons and lines are cut (`project` hides points nearer than 0.05).
+const NEAR: f64 = 0.06;
+
+/// A polygon on screen, cut at the camera's near plane: a face running past the camera is clipped, not dropped
+/// (a long floor under the camera would otherwise vanish).
+fn project_clipped(cam: &Camera, rect: Rect, pts: &[Vec3]) -> Vec<Pos2> {
+    let (_, _, f) = cam.basis();
+    let eye = cam.eye();
+    let z = |p: Vec3| (p - eye).dot(f);
+    let mut kept = Vec::with_capacity(pts.len() + 2);
+    for (i, &a) in pts.iter().enumerate() {
+        let b = pts[(i + 1) % pts.len()];
+        let (za, zb) = (z(a), z(b));
+        if za >= NEAR { kept.push(a); }
+        if (za >= NEAR) != (zb >= NEAR) { kept.push(a + (b - a) * ((NEAR - za) / (zb - za))); }
+    }
+    kept.into_iter().filter_map(|p| cam.project(p, rect).map(|q| q.0)).collect()
+}
+
+/// A line segment on screen, cut at the near plane; None when it is wholly behind the camera.
+fn project_segment(cam: &Camera, rect: Rect, a: Vec3, b: Vec3) -> Option<[Pos2; 2]> {
+    let (_, _, f) = cam.basis();
+    let eye = cam.eye();
+    let (za, zb) = ((a - eye).dot(f), (b - eye).dot(f));
+    if za < NEAR && zb < NEAR { return None; }
+    let cut = |p: Vec3, q: Vec3, zp: f64, zq: f64| if zp < NEAR { p + (q - p) * ((NEAR - zp) / (zq - zp)) } else { p };
+    Some([cam.project(cut(a, b, za, zb), rect)?.0, cam.project(cut(b, a, zb, za), rect)?.0])
 }
 
 /// Radius of a sphere enclosing the shape (picking, shadows).
@@ -188,8 +216,8 @@ fn draw_box(painter: &egui::Painter, cam: &Camera, rect: Rect, t: Transform, h: 
         let n = t.orientation * n_local;
         let centre = t.position + n * (n_local.x.abs() * h.x + n_local.y.abs() * h.y + n_local.z.abs() * h.z);
         if n.dot(eye - centre) <= 0.0 { continue; } // faces turned away are hidden (the box is convex)
-        let pts: Vec<Pos2> = corners.iter().filter_map(|&(a, b, c)| cam.project(corner(a, b, c), rect).map(|p| p.0)).collect();
-        if pts.len() == 4 {
+        let pts = project_clipped(cam, rect, &corners.map(|(a, b, c)| corner(a, b, c)));
+        if pts.len() >= 3 {
             painter.add(egui::Shape::convex_polygon(pts, shade(base, 0.4 + 0.6 * n.dot(light).max(0.0)), if outline == Stroke::NONE { Stroke::new(1.0, shade(base, 0.35)) } else { outline }));
         }
     }
@@ -242,6 +270,12 @@ mod tests {
 /// Render the scene to an RGBA8 image with no window and no GPU (PRD-3 §6 headless `capture_view`): the same
 /// shapes `draw_cpu` gives egui's painter are tessellated by egui and filled by a small software rasterizer.
 pub fn render_cpu_rgba(cam: &Camera, width: u32, height: u32, items: &[Drawable], background: Color32) -> Vec<u8> {
+    render_cpu_rgba_with(cam, width, height, items, background, &|_, _| {})
+}
+
+/// [`render_cpu_rgba`] with `overlay` painted over the scene (text included: the font atlas is sampled), e.g. a
+/// video's caption.
+pub fn render_cpu_rgba_with(cam: &Camera, width: u32, height: u32, items: &[Drawable], background: Color32, overlay: &dyn Fn(&egui::Painter, Rect)) -> Vec<u8> {
     let (w, h) = (width.max(1) as usize, height.max(1) as usize);
     let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(w as f32, h as f32));
     let ctx = egui::Context::default();
@@ -250,15 +284,26 @@ pub fn render_cpu_rgba(cam: &Camera, width: u32, height: u32, items: &[Drawable]
         let painter = ctx.layer_painter(egui::LayerId::background());
         painter.rect_filled(rect, 0.0, background);
         draw_cpu(&painter, cam, rect, items);
+        overlay(&painter, rect); // painted after the scene, so on top
     });
-    out.textures_delta.clear(); // only the font atlas, which plain shapes do not read
+    // The font atlas (solid shapes read its white texel), assembled from the whole image and any patches.
+    let mut atlas: Option<(usize, usize, Vec<Color32>)> = None;
+    for d in out.textures_delta.set.remove(&egui::TextureId::default()).unwrap_or_default() {
+        let egui::ImageData::Color(img) = &d.image;
+        match (d.pos, atlas.as_mut()) {
+            (None, _) => atlas = Some((img.width(), img.height(), img.pixels().to_vec())),
+            (Some([x0, y0]), Some((aw, _, px))) => for y in 0..img.height() { for x in 0..img.width() { px[(y0 + y) * *aw + x0 + x] = img.pixels()[y * img.width() + x]; } },
+            (Some(_), None) => {}
+        }
+    }
     let mut px = vec![0f32; w * h * 4]; // premultiplied, 0..1
     for p in ctx.tessellate(std::mem::take(&mut out.shapes), 1.0) {
         let egui::epaint::Primitive::Mesh(mesh) = p.primitive else { continue };
         let clip = p.clip_rect.intersect(rect);
+        let tex = atlas.as_ref().filter(|_| mesh.texture_id == egui::TextureId::default());
         for tri in mesh.indices.as_chunks::<3>().0 {
             let [a, b, c] = tri.map(|i| mesh.vertices[i as usize]);
-            fill_triangle(&mut px, w, h, clip, a, b, c);
+            fill_triangle(&mut px, w, h, clip, a, b, c, tex);
         }
     }
     px.as_chunks::<4>().0.iter().flat_map(|p| {
@@ -267,8 +312,10 @@ pub fn render_cpu_rgba(cam: &Camera, width: u32, height: u32, items: &[Drawable]
     }).collect()
 }
 
-/// Fill one triangle, interpolating its premultiplied vertex colours and blending them over what is there.
-fn fill_triangle(px: &mut [f32], w: usize, h: usize, clip: Rect, a: egui::epaint::Vertex, b: egui::epaint::Vertex, c: egui::epaint::Vertex) {
+/// Fill one triangle, interpolating its premultiplied vertex colours (times the texture, nearest texel, when given)
+/// and blending them over what is there.
+#[allow(clippy::too_many_arguments)]
+fn fill_triangle(px: &mut [f32], w: usize, h: usize, clip: Rect, a: egui::epaint::Vertex, b: egui::epaint::Vertex, c: egui::epaint::Vertex, tex: Option<&(usize, usize, Vec<Color32>)>) {
     let edge = |p: Pos2, q: Pos2, x: f32, y: f32| (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
     let area = edge(a.pos, b.pos, c.pos.x, c.pos.y);
     if area.abs() < 1e-9 { return; }
@@ -282,7 +329,13 @@ fn fill_triangle(px: &mut [f32], w: usize, h: usize, clip: Rect, a: egui::epaint
             let (wa, wb, wc) = (edge(b.pos, c.pos, sx, sy) / area, edge(c.pos, a.pos, sx, sy) / area, edge(a.pos, b.pos, sx, sy) / area);
             if wa < 0.0 || wb < 0.0 || wc < 0.0 { continue; }
             let i = (y * w + x) * 4;
-            let src = [0, 1, 2, 3].map(|k| ca[k] * wa + cb[k] * wb + cc[k] * wc);
+            let mut src = [0, 1, 2, 3].map(|k| ca[k] * wa + cb[k] * wb + cc[k] * wc);
+            if let Some((tw, th, texels)) = tex {
+                let uv = a.uv.to_vec2() * wa + b.uv.to_vec2() * wb + c.uv.to_vec2() * wc;
+                let (tx, ty) = (((uv.x * *tw as f32) as usize).min(tw - 1), ((uv.y * *th as f32) as usize).min(th - 1));
+                let t = texels[ty * tw + tx].to_array();
+                for k in 0..4 { src[k] *= t[k] as f32 / 255.0; }
+            }
             for k in 0..4 { px[i + k] = src[k] + px[i + k] * (1.0 - src[3]); }
         }
     }
@@ -312,15 +365,23 @@ mod cpu_fixed_tests {
     use super::*;
     use lumen_sim::{Quat, Transform};
 
-    /// Headless captures show fixed items that are not floors (wave strings, plots, pivots); the floor slab is
-    /// replaced by the grid.
+    /// Headless captures show fixed items (wave strings, plots, pivots) and floor slabs at their real size, as
+    /// the GPU does; a floor running under the camera is clipped, not dropped; no floor means no grid.
     #[test]
-    fn the_cpu_renderer_draws_fixed_items_except_floors() {
+    fn the_cpu_renderer_draws_fixed_items_and_floors_at_their_size() {
         let cam = Camera { yaw: 0.0, pitch: 0.2, distance: 8.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() };
         let bg = Color32::from_rgb(28, 32, 40);
         let red = |fixed, shape, y| Drawable { shape, transform: Transform { position: Vec3::new(0.0, y, 0.0), orientation: Quat::IDENTITY }, color: Color32::from_rgb(230, 30, 30), fixed, selected: false };
         let reds = |items: &[Drawable]| render_cpu_rgba(&cam, 200, 150, items, bg).as_chunks::<4>().0.iter().filter(|p| p[0] > 150 && p[1] < 80).count();
         assert!(reds(&[red(true, Shape::Sphere { radius: 0.5 }, 1.5)]) > 100, "a fixed sphere is drawn");
-        assert_eq!(reds(&[red(true, Shape::Cuboid { half_extents: Vec3::new(8.0, 0.05, 8.0) }, 0.0)]), 0, "a fixed floor slab is not");
+        let slab = reds(&[red(true, Shape::Cuboid { half_extents: Vec3::new(2.0, 0.05, 2.0) }, -0.05)]);
+        let big = reds(&[red(true, Shape::Cuboid { half_extents: Vec3::new(60.0, 0.05, 60.0) }, -0.05)]);
+        assert!(slab > 200, "a floor slab is drawn: {slab}");
+        assert!(big > 3 * slab && big > 200 * 150 / 4, "a floor reaching past the camera fills the lower view: {big}");
+        assert!(render_cpu_rgba(&cam, 200, 150, &[], bg).as_chunks::<4>().0.iter().all(|p| p[..3] == [28, 32, 40]), "no floor, no grid");
+        // Text in an overlay is drawn from the font atlas: white glyph pixels appear, and only there.
+        let text = render_cpu_rgba_with(&cam, 200, 150, &[], bg, &|p, r| { p.text(r.center(), egui::Align2::CENTER_CENTER, "Step 1", egui::FontId::proportional(24.0), Color32::WHITE); });
+        let white = text.as_chunks::<4>().0.iter().filter(|p| p[0] > 200 && p[1] > 200 && p[2] > 200).count();
+        assert!((40..3000).contains(&white), "glyphs, not a filled box: {white} white pixels");
     }
 }

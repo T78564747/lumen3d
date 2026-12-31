@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 mod i18n;
 pub mod bundles;
 pub use i18n::{language, set_language, LANGUAGES};
+pub mod video;
 mod landscape;
 mod map;
 mod editor;
@@ -56,6 +57,7 @@ pub struct Loaded {
     pub bundle: Option<lumen_core::bundle::Trust>,
 }
 
+#[derive(Clone, Debug)]
 pub struct LoadedTable { pub source: String, pub columns: Vec<String>, pub rows: Vec<Vec<String>>, pub header_line: u64 }
 
 /// The open document: where it is, the archetype offer (when the selector was unsure) and the one shown.
@@ -171,13 +173,15 @@ pub struct Viewer {
     trust: Option<lumen_core::bundle::Trust>,
     /// The author name typed for export; read from the author key on first use.
     author_name: Option<String>,
-    /// The table behind a data landscape (columns, rows), exported with the session.
-    table: Option<(Vec<String>, Vec<Vec<String>>)>,
+    /// The table behind a data landscape, exported with the session (bundle, video).
+    table: Option<LoadedTable>,
     /// A touch screen was used: larger hit targets and the touch help line (PRD-3 §8).
     touch_mode: bool,
     touch_seen: bool,
     /// The current two-finger gesture (by start time): the parameter it changes, or None to pan.
     touch_target: Option<(f64, Option<usize>)>,
+    /// A video export running in the background.
+    video_job: Option<std::thread::JoinHandle<()>>,
     /// The landscape point tapped or clicked last, whose values stay shown (touch has no hover).
     pinned_point: Option<(Vec3, String)>,
 }
@@ -199,7 +203,7 @@ impl Viewer {
         let scene = build(&spec, &params).expect("callers check the Spec builds");
         let map = map::layout(&spec);
         let mut v = Self { spec, params, step: 0, scene, objects: Vec::new(), selected: None, map, selected_node: None, landscape: None, paused: false, throw_drag: None, key_throw: None, focused_param: 0, guided: true, grab: None, scroll_acc: 0.0, history: Default::default(), cursor: None, sim_time: 0.0, keys_in_panel: false, loader: None, picker: None, doc: None, clicked: None, events: Vec::new(), changed_param: None, plotting: None, input_frame_secs: Default::default(), last_frame_had_input: false,
-            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None, touch_mode: false, touch_seen: false, touch_target: None, pinned_point: None,
+            save_path: "lumen-session.ron".into(), status: Default::default(), text_size: 1.0, high_contrast: false, reduced_motion: false, alpha: 0.0, gpu, bench: None, view_rect: Rect::NOTHING, editor: None, tools: Default::default(), quiz: Vec::new(), graph: Default::default(), describe_open: false, library: None, library_query: String::new(), battery: false, bundle_keys: None, trust: None, author_name: None, table: None, touch_mode: false, touch_seen: false, touch_target: None, video_job: None, pinned_point: None,
             camera: Camera { yaw: 0.6, pitch: 0.45, distance: 14.0, target: Vec3::new(0.0, 1.0, 0.0), fov_y: 50f32.to_radians() } };
         v.quiz = vec![QuizState::default(); v.spec.quizzes.len()];
         if v.spec.steps.is_empty() { v.reset(); } else { v.go_to_step(0); }
@@ -247,7 +251,7 @@ impl Viewer {
     /// Give a `Surface(source: Dataset(..))` its table (the Spec references the file; the app reads it).
     pub fn set_table(&mut self, source: &str, columns: &[String], rows: &[Vec<String>], header_line: u64) -> Result<(), String> {
         self.landscape = Some(landscape::from_table(source, columns, rows, header_line)?);
-        self.table = Some((columns.to_vec(), rows.to_vec()));
+        self.table = Some(LoadedTable { source: source.to_string(), columns: columns.to_vec(), rows: rows.to_vec(), header_line });
         Ok(())
     }
 
@@ -451,7 +455,7 @@ impl Viewer {
             let author = match &self.bundle_keys { Some(k) => Some(k.author_named(self.author_name.as_deref().unwrap_or_default())?), None => None };
             let spec = self.current_spec();
             let mut files = std::collections::BTreeMap::new();
-            if let (Some(d), Some((cols, rows))) = (bundles::dataset_name(&spec), &self.table) { files.insert(d, bundles::csv(cols, rows)); }
+            if let (Some(d), Some(t)) = (bundles::dataset_name(&spec), &self.table) { files.insert(d, bundles::csv(&t.columns, &t.rows)); }
             std::fs::write(&path, lumen_core::bundle::write(&spec, &files, author.as_ref())?).map_err(|e| e.to_string())?;
             Ok(author.map(|a| a.name))
         })();
@@ -460,6 +464,25 @@ impl Viewer {
             Ok(None) => tr!("bundle-exported", path = path.display()),
             Err(e) => tr!("bundle-export-failed", path = path.display(), error = e),
         };
+    }
+
+    /// Export the guided lesson as a narrated MP4 next to the save path, in the background; progress and the
+    /// result appear in the status line.
+    fn export_video(&mut self, ctx: &egui::Context) {
+        if self.video_job.as_ref().is_some_and(|j| !j.is_finished()) { *self.status.lock().expect("status lock") = tr!("video-busy"); return; }
+        let stem = self.save_path.file_name().map(|n| n.to_string_lossy().trim_end_matches(".ron").trim_end_matches(".session").to_string()).unwrap_or_default();
+        let out = self.save_path.with_file_name(format!("{stem}.mp4"));
+        let (spec, table, status, ctx, lang) = (self.current_spec(), self.table.clone(), self.status.clone(), ctx.clone(), language());
+        self.video_job = Some(std::thread::spawn(move || {
+            set_language(lang);
+            let say = |m: String| { *status.lock().expect("status lock") = m; ctx.request_repaint(); };
+            let r = video::export(spec, table, &out, &video::VideoOptions::default(), &|i, n| if i % 15 == 0 || i == n { say(tr!("video-progress", i = i, n = n)); });
+            say(match r {
+                Ok(r) if r.narrated => tr!("video-done", path = r.video.display(), seconds = format!("{:.0}", r.seconds)),
+                Ok(r) => tr!("video-done-silent", path = r.video.display(), seconds = format!("{:.0}", r.seconds)),
+                Err(e) => tr!("video-failed", path = out.display(), error = e),
+            });
+        }));
     }
 
     /// Restricted-mode notice for an open bundle, with a way to trust its author (the bundle then reopens fully).
@@ -1379,6 +1402,9 @@ impl Viewer {
             let stem = self.save_path.file_name().map(|n| n.to_string_lossy().trim_end_matches(".ron").trim_end_matches(".session").to_string()).unwrap_or_default();
             if ui.button(tr!("export-bundle")).on_hover_text(tr!("export-bundle-hint", path = self.save_path.with_file_name(format!("{stem}.lumen")).display())).clicked() { self.export_bundle(); }
         });
+        let stem = self.save_path.file_name().map(|n| n.to_string_lossy().trim_end_matches(".ron").trim_end_matches(".session").to_string()).unwrap_or_default();
+        let busy = self.video_job.as_ref().is_some_and(|j| !j.is_finished());
+        if ui.add_enabled(!busy, egui::Button::new(tr!("export-video"))).on_hover_text(tr!("export-video-hint", path = self.save_path.with_file_name(format!("{stem}.mp4")).display())).clicked() { self.export_video(&ui.ctx().clone()); }
         let status = self.status.lock().expect("status lock").clone();
         if !status.is_empty() { ui.label(egui::RichText::new(status).small()); }
         self.library_panel(ui);
@@ -1564,6 +1590,18 @@ impl Viewer {
     /// Render the 3D view to RGBA8 with no window or GPU.
     pub fn capture_rgba(&self, width: u32, height: u32) -> Vec<u8> {
         lumen_render::render_cpu_rgba(&self.camera, width, height, &self.drawables(), Color32::from_rgb(28, 32, 40))
+    }
+
+    /// [`Self::capture_rgba`] with `caption` on screen: white text on a dark band along the bottom (a video's step).
+    pub fn capture_rgba_captioned(&self, width: u32, height: u32, caption: &str) -> Vec<u8> {
+        let draw = |p: &egui::Painter, r: Rect| {
+            let (size, margin) = (r.height() / 24.0, r.height() / 30.0);
+            let galley = p.layout(caption.to_string(), egui::FontId::proportional(size), Color32::WHITE, r.width() - 4.0 * margin);
+            let band = Rect::from_min_max(egui::pos2(r.min.x, r.max.y - galley.size().y - 2.0 * margin), r.max);
+            p.rect_filled(band, 0.0, Color32::from_black_alpha(170));
+            p.galley(egui::pos2(r.min.x + 2.0 * margin, band.min.y + margin), galley, Color32::WHITE);
+        };
+        lumen_render::render_cpu_rgba_with(&self.camera, width, height, &self.drawables(), Color32::from_rgb(28, 32, 40), &draw)
     }
 }
 

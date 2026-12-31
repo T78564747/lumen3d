@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn the_ftl_parses_and_every_id_the_code_uses_exists() {
         assert!(FluentResource::try_new(EN_US.to_string()).is_ok(), "main.ftl has syntax errors");
-        let src = [include_str!("lib.rs"), include_str!("landscape.rs")].concat();
+        let src = [include_str!("lib.rs"), include_str!("landscape.rs"), include_str!("video.rs")].concat();
         let mut missing = Vec::new();
         for (i, _) in src.match_indices("tr!(\"") {
             if src[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_') { continue; } // e.g. include_str!(

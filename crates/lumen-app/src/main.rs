@@ -11,6 +11,9 @@
 //! agent's sessions can be shown in the window (`show_session`) and the user's changes reach the agent as
 //! notifications. GRANTS are the `lumen` CLI's: --allow-read DIR, --allow-write DIR, --tools a,b,c.
 //!
+//! `lumen-app [file] --export-video OUT.mp4` writes the guided lesson as a narrated, captioned MP4 (with ffmpeg)
+//! and exits.
+//!
 //! The interface is in English or Spanish: `LUMEN_LANG=es` (or the system language) chooses; Display switches it.
 //!
 //! Measurement modes for the M0 comparison (PRD §8.2):
@@ -109,12 +112,21 @@ fn main() -> eframe::Result {
     let serve_port: Option<u16> = flag_value(&mut rest, "--serve-http").map(|p| p.parse().unwrap_or_else(|_| { eprintln!("lumen-app: --serve-http needs a port"); std::process::exit(2) }));
     let token_file = flag_value(&mut rest, "--token-file").map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".lumen").join("agent-token"));
+    let export_video = flag_value(&mut rest, "--export-video").map(std::path::PathBuf::from);
     let arg = rest.first().map(std::path::PathBuf::from);
     let loaded = match load(arg.as_deref(), None) {
         Ok(l) => l,
         Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(2) }
     };
     if let Err(e) = build(&loaded.spec, &defaults(&loaded.spec)) { eprintln!("lumen-app: cannot build the Spec:\n{e}"); std::process::exit(2) }
+    // `--export-video OUT.mp4`: the narrated walkthrough, with no window, then exit.
+    if let Some(out) = export_video {
+        lumen_ui::set_language(&std::env::var("LUMEN_LANG").ok().or_else(sys_locale::get_locale).unwrap_or_default());
+        match lumen_ui::video::export(loaded.spec, loaded.table, &out, &lumen_ui::video::VideoOptions::default(), &|i, n| if i % 30 == 0 || i == n { eprintln!("lumen-app: frame {i} of {n}"); }) {
+            Ok(r) => { println!("{} ({:.1} s, {} steps{}); captions: {}", r.video.display(), r.seconds, r.steps, if r.narrated { ", narrated" } else { ", silent: no system voice" }, r.captions.display()); std::process::exit(0) }
+            Err(e) => { eprintln!("lumen-app: {e}"); std::process::exit(1) }
+        }
+    }
     let bench: Option<usize> = std::env::var("LUMEN_BENCH").ok().and_then(|v| v.parse().ok());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 760.0]).with_title("Lumen3D — physics viewer (M0)"),
