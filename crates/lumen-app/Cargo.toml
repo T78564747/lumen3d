@@ -21,7 +21,8 @@ serde_json = "1.0.157"
 sys-locale = "0.3"
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "net"] }
 
-# The Linux installer (packaging/package.sh linux, with cargo-deb).
+# The Linux installer (packaging/package.sh linux, with cargo-deb). Asset paths are relative to this crate, except
+# target/release, which cargo-deb resolves itself.
 [package.metadata.deb]
 name = "lumen3d"
 maintainer = "Lumen3D contributors <221320720+T78564747@users.noreply.github.com>"
@@ -31,7 +32,7 @@ section = "science"
 priority = "optional"
 assets = [
   ["target/release/lumen-app", "usr/bin/lumen3d", "755"],
-  ["packaging/linux/lumen3d.desktop", "usr/share/applications/", "644"],
-  ["README.md", "usr/share/doc/lumen3d/README.md", "644"],
-  ["examples/*", "usr/share/lumen3d/examples/", "644"],
+  ["../../packaging/linux/lumen3d.desktop", "usr/share/applications/", "644"],
+  ["../../README.md", "usr/share/doc/lumen3d/README.md", "644"],
+  ["../../examples/*", "usr/share/lumen3d/examples/", "644"],
 ]
